@@ -108,7 +108,8 @@ struct ScribbledLoop: Shape {
     func path(in rect: CGRect) -> Path {
         let center = CGPoint(x: rect.midX, y: rect.midY)
         let rx = rect.width / 2 + 7
-        let ry = rect.height / 2 + 6
+        // A name on two lines nearly fills its row, so stay inside it.
+        let ry = min(rect.height / 2 + 6, 19)
         let tilt = 0.04 * jitter[0]
         let start = -2.4 + 0.4 * jitter[1]
         let sweep = 2 * CGFloat.pi + 0.5 + 0.2 * jitter[2]

@@ -86,14 +86,14 @@ struct PlayersView: View {
                     Form { table }
                 } trailing: {
                     Form { names }
-                        .safeAreaBar(edge: .bottom) { nextButton }
+                        .safeAreaInset(edge: .bottom) { nextButton }
                 }
             } else {
                 Form {
                     table
                     names
                 }
-                .safeAreaBar(edge: .bottom) { nextButton }
+                .safeAreaInset(edge: .bottom) { nextButton }
             }
         }
         .scrollContentBackground(.hidden)
@@ -188,11 +188,11 @@ struct HandView: View {
                     cards([.suspect, .weapon])
                 } trailing: {
                     cards([.room])
-                        .safeAreaBar(edge: .bottom) { startButton }
+                        .safeAreaInset(edge: .bottom) { startButton }
                 }
             } else {
                 cards(ClueEngine.Category.allCases)
-                    .safeAreaBar(edge: .bottom) { startButton }
+                    .safeAreaInset(edge: .bottom) { startButton }
             }
         }
         .safeAreaBar(edge: .top) { pilePicker }
@@ -318,8 +318,17 @@ struct StepButton: View {
         }
         .frame(maxWidth: 360)
         .padding(.horizontal, SheetLayout.margin)
-        .padding(.vertical, 10)
+        .padding(.top, 24)
+        .padding(.bottom, 10)
         .frame(maxWidth: .infinity)
+        // What scrolls behind fades out before it reaches the button.
+        .background {
+            LinearGradient(stops: [.init(color: Theme.background.opacity(0), location: 0),
+                                   .init(color: Theme.background, location: 0.3)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+        }
     }
 }
 

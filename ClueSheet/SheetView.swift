@@ -255,9 +255,10 @@ struct SheetGrid: View {
                     .font(.headline)
                     .foregroundStyle(Theme.primaryText)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.7)
             }
             .padding(.leading, SheetLayout.nameLeading - 4)
+            .padding(.trailing, 6)
             .frame(width: metrics.nameColumn, alignment: .leading)
             ForEach(game.columns, id: \.self) { i in
                 let isMe = i == game.me
@@ -305,13 +306,16 @@ struct SheetGrid: View {
         return HStack(spacing: 0) {
             // Tap the name to cross it out or circle it, like on the paper
             // pad. It's the player's call; the sheet never does it for them.
-            Text(card.name)
-                .font(.system(size: metrics.nameSize))
+            // Themed versions have long names, such as "Tractor Beam
+            // Generator": one line if it fits, a little smaller if need be,
+            // and only then two lines.
+            ViewThatFits(in: .horizontal) {
+                Text(card.name).lineLimit(1).font(.system(size: metrics.nameSize))
+                Text(card.name).lineLimit(1).font(.system(size: metrics.nameSize * 0.87))
+                Text(card.name).lineLimit(2).font(.system(size: metrics.nameSize * 0.93))
+                    .minimumScaleFactor(0.8)
+            }
                 .foregroundStyle(mark == .crossedOut ? Theme.secondaryText : Theme.primaryText)
-                // Themed versions have long names, such as "Tractor Beam
-                // Generator". Two lines still fit the row.
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
                 .overlay {
                     if let mark {
                         NameMarkView(mark: mark, seed: card.name)
