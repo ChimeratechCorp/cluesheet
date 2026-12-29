@@ -1,12 +1,12 @@
 import Foundation
 
-public enum Mark: Hashable {
+public enum Mark: Sendable, Hashable {
     case unknown, has, lacks
 }
 
 /// The deduced clue sheet: for every card and every owner (each player, then
 /// the envelope, then any cards put aside), whether that owner has it, lacks it, or is still unknown.
-public struct Sheet: Hashable {
+public struct Sheet: Sendable, Hashable {
     public let cards: [Card]
     public let playerCount: Int
     /// Whether cards were put aside. They count as one more owner.

@@ -1,3 +1,4 @@
+import ClueEngine
 import SwiftUI
 
 /// Help, from the title screen or the game's ⋯ menu: the deductions
@@ -9,6 +10,8 @@ struct HelpView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var page = Page.advanced
+    /// Ties each example to its enlarged version.
+    @Namespace private var zoom
 
     var body: some View {
         VStack(spacing: 0) {
@@ -38,50 +41,20 @@ struct HelpView: View {
         }
     }
 
-    /// What Solver.swift does, in words. Keep the two in step.
+    /// What the solver does, in words and pictures.
     @ViewBuilder
     private var techniques: some View {
-        Section("Count the hand") {
-            row("person.fill.checkmark", Theme.accent, "Close out a full hand",
-                "If a player holds 3 cards and you know all 3, every other square in their column is an X.")
-            row("square.grid.3x1.below.line.grid.1x2", Theme.accent, "Fill the last open squares",
-                "If a player holds 3 cards and only 3 squares in their column aren't X'd, they have all 3.")
-            row("rectangle.split.3x1.fill", Theme.accent, "Use up the hand with separate turns",
-                "Say a player has 2 cards left to find, and they showed a card on two turns with no cards in common. If you don't already know they have any of those six, one came from each turn, and the rest of their open squares are X's.")
-        }
-        Section("One card, one place") {
-            row("arrow.left.and.right", Theme.accent, "X out the row",
-                "Once you know who has a card, it's an X for everyone else, and it can't be the answer.")
-            row("envelope.fill", Theme.accent, "X'd all the way across",
-                "If a card is an X in every column, nobody has it. It's the answer.")
-            row("person.fill.questionmark", Theme.accent, "Last one standing",
-                "If every suspect but one is ruled out as the answer, the one left is the answer, even with blanks in its row. The blanks become X's. The same goes for weapons and rooms.")
-            row("arrow.uturn.down", Theme.accent, "Work back from the answer",
-                "Once you know the murder weapon, every other weapon belongs to someone. If the Rope is an X in every column but one, that's who has it.")
-        }
-        Section("Narrow down what was shown") {
-            row("number", Theme.accent, "Two out, one left",
-                "When a player shows one of three cards and two of them turn out to be X's, they have the third. This is what the small numbers are for.")
-            row("circle.lefthalf.filled", Theme.accent, "The 2-3 rule",
-                "Say a player showed one of three cards, and you also know they have one of just two of those. The second fact already explains the first turn, so its number on the third card doesn't matter anymore. Don't put an X there, because they could still have it. The Helper fades that number but never erases it.")
-            row("circle.grid.cross.fill", Theme.accent, "Find the overlap",
-                "If a player has 1 card left to find but showed a card on two different turns, it's the card both turns share. This only works if you don't already know they have one of the cards from either turn.")
-            row("person.2.fill", Theme.accent, "The 2x2 rule: two players, two cards",
-                "If two players each showed a card that can only be Plum or the Rope, they hold both between them. Put X's for everyone else and cross out both names, because neither is the answer. First make sure neither player could have shown the third card from their turn, and don't guess who has which. It works with three players and three cards too.")
-            row("arrow.left.arrow.right", Theme.accent, "Reflection: follow a good guess",
-                "Say you think a player probably has the Rope. If another player showed either the Rope or Plum, they probably have Plum. It's still a guess, so mark it with a ? and never an X. If the first guess turns out wrong, drop the second one too.")
-            row("hand.raised.fill", Theme.accent, "When nobody answers someone else",
-                "If another player asks and nobody shows a card, each of the three is either in their own hand or the answer. If you know they don't have one of them, it's the answer, unless your version sets leftover cards face down.")
-        }
-        Section {
-            row("arrow.triangle.branch", Theme.accent, "Try it both ways",
-                "Pretend a player has the Rope and follow it through. If someone ends up with too many cards, or there's no weapon left to be the answer, they can't have it.")
-            row("xmark.seal.fill", Theme.accent, "Learn from a wrong accusation",
-                "At least one of those three cards isn't the answer. If you're sure two of them are, rule out the third.")
-        } header: {
-            Text("Put it all together")
-        } footer: {
-            Text("These all work on a paper sheet too. The Helper does them for you; turn it off in Settings to work them out yourself.")
+        let sections = Technique.all.reduce(into: [String]()) { if $0.last != $1.section { $0.append($1.section) } }
+        ForEach(sections, id: \.self) { name in
+            Section {
+                ForEach(Technique.all.filter { $0.section == name }) { TechniqueRow(technique: $0, zoom: zoom) }
+            } header: {
+                Text(name)
+            } footer: {
+                if name == sections.last {
+                    Text("These all work on a paper sheet too. The Helper does them for you; turn it off in Settings to work them out yourself.")
+                }
+            }
         }
     }
 
@@ -138,6 +111,19 @@ struct HelpView: View {
     }
 
     private func row(_ icon: String, _ color: Color, _ title: String, _ detail: String) -> some View {
+        HelpRow(icon: icon, color: color, title: title, detail: detail)
+            .accessibilityElement(children: .combine)
+    }
+}
+
+/// A symbol, a heading and an explanation.
+struct HelpRow: View {
+    let icon: String
+    var color = Theme.accent
+    let title: String
+    let detail: String
+
+    var body: some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon)
                 .font(.body.weight(.semibold))
@@ -151,6 +137,5 @@ struct HelpView: View {
                 Text(detail).font(.subheadline).foregroundStyle(Theme.secondaryText)
             }
         }
-        .accessibilityElement(children: .combine)
     }
 }

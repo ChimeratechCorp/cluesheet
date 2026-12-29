@@ -1,7 +1,7 @@
 import Foundation
 
 /// What already explains a turn, so its number says nothing more.
-public enum Cover: Hashable {
+public enum Cover: Sendable, Hashable {
     /// A narrower number in the same column.
     case number(Int)
     /// One of the turn's cards, now that the player is known to have it.

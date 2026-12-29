@@ -2,7 +2,7 @@ import Foundation
 
 /// Tips on top of what's proved: which cards a player probably holds, and
 /// what to ask next. Nothing here is certain, so it never marks the sheet.
-public struct Advice: Hashable {
+public struct Advice: Sendable, Hashable {
     /// A card worth suggesting, and why.
     public struct Pick: Hashable {
         public let card: Card

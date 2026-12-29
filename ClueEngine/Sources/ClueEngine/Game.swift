@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Player: Hashable, Codable, Identifiable {
+public struct Player: Sendable, Hashable, Codable, Identifiable {
     public var id: UUID
     public var name: String
     public var handSize: Int
@@ -17,7 +17,7 @@ public struct Player: Hashable, Codable, Identifiable {
 /// Players are asked in turn order, starting after the suggester, until one
 /// of them shows a card. Everyone asked before that player had none of the
 /// three cards, so only the shower needs to be entered.
-public struct Suggestion: Hashable, Codable, Identifiable {
+public struct Suggestion: Sendable, Hashable, Codable, Identifiable {
     public var id: UUID
     /// Index into `Game.players`.
     public var suggester: Int
@@ -50,7 +50,7 @@ public struct Suggestion: Hashable, Codable, Identifiable {
 
 /// Everything entered during a game. The sheet is always recomputed from
 /// this log, so deleting an event is a full undo.
-public enum Event: Hashable, Codable, Identifiable {
+public enum Event: Sendable, Hashable, Codable, Identifiable {
     /// A player is known to hold a card (dealt to you, or seen some other way).
     case hasCard(id: UUID = UUID(), player: Int, card: String)
     /// A player is known not to hold a card.
@@ -77,7 +77,7 @@ public enum Event: Hashable, Codable, Identifiable {
     }
 }
 
-public struct Game: Hashable, Codable {
+public struct Game: Sendable, Hashable, Codable {
     public var edition: Edition
     public var players: [Player]
     /// Index of the person using the app.
@@ -164,7 +164,7 @@ public struct Game: Hashable, Codable {
 }
 
 /// One square on the sheet.
-public struct CellKey: Hashable {
+public struct CellKey: Sendable, Hashable {
     public let card: String
     public let owner: Int
 
@@ -276,7 +276,7 @@ extension Game {
 }
 
 /// A turn number written in a square.
-public struct PencilMark: Hashable {
+public struct PencilMark: Sendable, Hashable {
     public let turn: Int
     public let suggestion: UUID
     public let card: String

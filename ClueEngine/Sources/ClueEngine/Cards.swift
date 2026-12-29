@@ -7,7 +7,7 @@ public enum Category: String, Codable, CaseIterable, Hashable {
     case suspect, weapon, room
 }
 
-public struct Card: Hashable, Codable, Identifiable {
+public struct Card: Sendable, Hashable, Codable, Identifiable {
     public let name: String
     public let category: Category
 
@@ -31,7 +31,7 @@ public enum Leftovers: String, Codable, CaseIterable, Hashable {
 
 /// The set of cards in play. Different versions of Clue rename cards,
 /// so the list is data rather than hard-coded cases.
-public struct Edition: Hashable, Codable, Identifiable {
+public struct Edition: Sendable, Hashable, Codable, Identifiable {
     /// What a version calls one kind of card, such as "Planet" and "Planets".
     public struct Word: Hashable, Codable {
         public var one: String
