@@ -10,7 +10,6 @@ struct HelpView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var page = Page.advanced
-    @State private var appeared = Date.distantPast
 
     var body: some View {
         VStack(spacing: 0) {
@@ -35,14 +34,9 @@ struct HelpView: View {
         .noirTitle("Help")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                ConfirmButton("Done") {
-                    // Folded, Done lands where an example's Back button was,
-                    // so a quick second tap on Back shouldn't close Help.
-                    if Date.now.timeIntervalSince(appeared) > 0.7 { dismiss() }
-                }
+                ConfirmButton("Done") { dismiss() }
             }
         }
-        .onAppear { appeared = .now }
     }
 
     /// What the solver does, in words and pictures.

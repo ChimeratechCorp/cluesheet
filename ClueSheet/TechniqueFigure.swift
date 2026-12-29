@@ -1,9 +1,8 @@
 import ClueEngine
 import SwiftUI
 
-/// One technique in Help, with a small sheet. The ones that take several
-/// steps loop by themselves; the simple ones are a still of the result. Tap
-/// for a larger one with every step.
+/// One technique in Help, with a small sheet that plays an example on a loop.
+/// With motion turned off, it's a still of the result.
 struct TechniqueRow: View {
     let technique: Technique
 
@@ -11,19 +10,12 @@ struct TechniqueRow: View {
     @Environment(\.accessibilityPlayAnimatedImages) private var playsAnimatedImages
 
     var body: some View {
-        NavigationLink {
-            TechniqueView(technique: technique)
-        } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                HelpRow(icon: technique.icon, title: technique.title, detail: technique.detail)
-                ExamplePicture(technique: technique,
-                               isLooping: technique.isBestInMotion && !reduceMotion && playsAnimatedImages)
-                    .accessibilityHidden(true)
-            }
-            .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 12) {
+            HelpRow(icon: technique.icon, title: technique.title, detail: technique.detail)
+            ExamplePicture(technique: technique, isLooping: !reduceMotion && playsAnimatedImages)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Example. " + technique.frameTexts.dropFirst().joined(separator: " "))
         }
-        .buttonStyle(.plain)
-        .accessibilityHint("Shows an example, step by step")
     }
 }
 
@@ -36,15 +28,10 @@ private final class Clip {
     private(set) var index = 0
 
     var picture: Technique.Picture? { frames.indices.contains(index) ? frames[index].picture : nil }
-    var isAtEnd: Bool { index == frames.count - 1 }
+    private var isAtEnd: Bool { index == frames.count - 1 }
 
     func load(_ technique: Technique) async {
         if frames.isEmpty { frames = await TechniqueCache.frames(of: technique) }
-    }
-
-    func show(_ i: Int, animated: Bool) {
-        guard frames.indices.contains(i) else { return }
-        withAnimation(!animated ? nil : i == 0 ? .easeInOut(duration: 0.5) : .snappy(duration: 0.35)) { index = i }
     }
 
     private var pause: Double {
@@ -54,12 +41,14 @@ private final class Clip {
     }
 
     /// Goes on from the current step, over and over, until the task is cancelled.
-    func loop(animated: Bool) async {
+    func loop() async {
         while frames.count > 1 {
             do {
                 try await Task.sleep(for: .seconds(pause))
             } catch { return }
-            show(isAtEnd ? 0 : index + 1, animated: animated)
+            withAnimation(isAtEnd ? .easeInOut(duration: 0.5) : .snappy(duration: 0.35)) {
+                index = isAtEnd ? 0 : index + 1
+            }
         }
     }
 }
@@ -80,7 +69,7 @@ private struct ExamplePicture: View {
 
     var body: some View {
         let size = TechniqueFigure.size(of: technique)
-        let scale = min(1, max(0.3, width / size.width))
+        let scale = min(1.15, max(0.3, width / size.width))
         VStack(spacing: 10) {
             ZStack {
                 if let picture = isLooping ? clip.picture : clip.frames.last?.picture {
@@ -105,7 +94,7 @@ private struct ExamplePicture: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .task(id: Phase(isLooping: isLooping, isVisible: isVisible)) {
             await clip.load(technique)
-            if isLooping && isVisible { await clip.loop(animated: true) }
+            if isLooping && isVisible { await clip.loop() }
         }
     }
 }
@@ -125,143 +114,6 @@ private struct StepCaption: View {
         }
         .foregroundStyle(Theme.primaryText)
         .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// The larger example, on a loop with every step beside or under it. Tap a
-/// step to stop there.
-struct TechniqueView: View {
-    let technique: Technique
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityPlayAnimatedImages) private var playsAnimatedImages
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var clip = Clip()
-    @State private var isPlaying = false
-    @State private var width: CGFloat = 0
-    @State private var height: CGFloat = 0
-    @State private var position = ScrollPosition(edge: .top)
-
-    private var size: CGSize { TechniqueFigure.size(of: technique) }
-    /// Room for the steps beside the sheet. The largest text needs the full width.
-    private var isWide: Bool { width > size.width + 260 && !typeSize.isAccessibilitySize }
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(technique.title)
-                        .font(Theme.heading(.title2))
-                        .foregroundStyle(Theme.primaryText)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 0)
-                    playButton
-                }
-                let layout = isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: 20))
-                    : AnyLayout(VStackLayout(spacing: 16))
-                layout {
-                    VStack(spacing: 12) {
-                        // Under a tall sheet the list can be off the screen,
-                        // so the words for this step go on top. At the largest
-                        // text sizes they'd push the sheet off instead.
-                        if !isWide && !typeSize.isAccessibilitySize {
-                            StepCaption(technique: technique, index: clip.index)
-                                .font(.subheadline)
-                                .multilineTextAlignment(.center)
-                        }
-                        figure
-                    }
-                    .accessibilityHidden(true)
-                    steps
-                }
-                Text(technique.detail)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondaryText)
-            }
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .padding(20)
-        }
-        .scrollPosition($position)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        .background(Theme.background.ignoresSafeArea())
-        .cleanTop()
-        .noirTitle("Example")
-        .task {
-            guard clip.frames.isEmpty else { return }
-            await clip.load(technique)
-            // With motion turned off, it opens on the answer and waits.
-            if reduceMotion || !playsAnimatedImages {
-                clip.show(clip.frames.count - 1, animated: false)
-            } else {
-                isPlaying = true
-            }
-        }
-        .task(id: isPlaying) {
-            if isPlaying { await clip.loop(animated: !reduceMotion) }
-        }
-    }
-
-    private var figure: some View {
-        // As large as fits without scrolling, up to a third over the size on
-        // the real sheet, but not so short that it's hard to read.
-        let room = isWide ? width - 260 : width
-        let tall = max(0.75, (height - (isWide ? 100 : 140)) / size.height)
-        let scale = max(0.5, min(1.35, room / size.width, tall))
-        return ZStack {
-            if let picture = clip.picture {
-                TechniqueFigure(technique: technique, picture: picture).scaled(from: size, by: scale)
-            }
-        }
-        .frame(width: size.width * scale, height: size.height * scale)
-        .frame(minWidth: isWide ? nil : 0, maxWidth: isWide ? nil : .infinity)
-    }
-
-    private var steps: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(Array(technique.frameTexts.enumerated().dropFirst()), id: \.offset) { i, text in
-                let isCurrent = i == clip.index
-                Button {
-                    isPlaying = false
-                    clip.show(i, animated: !reduceMotion)
-                    // Back to the sheet, if the step was below it.
-                    withAnimation(reduceMotion ? nil : .snappy) { position.scrollTo(edge: .top) }
-                } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text("\(i)")
-                            .font(.footnote.weight(.bold).monospacedDigit())
-                            .foregroundStyle(isCurrent ? Theme.accent : Theme.secondaryText)
-                            .frame(minWidth: 14)
-                            .accessibilityHidden(true)
-                        Text(text)
-                            .font(.subheadline)
-                            .foregroundStyle(isCurrent ? Theme.primaryText : Theme.secondaryText)
-                            .multilineTextAlignment(.leading)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .background(isCurrent ? Theme.accent.opacity(0.14) : .clear,
-                                in: RoundedRectangle(cornerRadius: Theme.smallRadius, style: .continuous))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isCurrent ? .isSelected : [])
-            }
-        }
-    }
-
-    private var playButton: some View {
-        Button(isPlaying ? "Pause" : "Play", systemImage: isPlaying ? "pause.fill" : "play.fill") {
-            if !isPlaying && clip.isAtEnd { clip.show(0, animated: !reduceMotion) }
-            isPlaying.toggle()
-        }
-        .labelStyle(.iconOnly)
-        .font(.title3)
-        .foregroundStyle(Theme.accent)
-        .frame(width: 44, height: 44)
-        .contentShape(Rectangle())
-        .buttonStyle(.plain)
     }
 }
 

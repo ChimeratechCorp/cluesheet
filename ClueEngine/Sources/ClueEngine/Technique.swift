@@ -99,13 +99,6 @@ public struct Technique: Sendable, Identifiable, Hashable {
         [""] + steps.map(\.text) + [foundText] + (followsText.map { [$0] } ?? [])
     }
 
-    /// The ones that take several turns or clues to follow, so Help plays
-    /// them. The rest are clear from one picture.
-    public var isBestInMotion: Bool {
-        ["separateTurns", "twoOut", "twoThree", "overlap", "twoByTwo", "reflection",
-         "nobodyAnswers", "bothWays"].contains(id)
-    }
-
     /// Everything the app would show for a game.
     private struct Solved {
         let sheet: Sheet
