@@ -68,6 +68,11 @@ struct HistoryView: View {
             return "\(turn)\(name(s.suggester)) suggested \(cards). \(name(shower)) showed a card\(shown)."
         case .wrongAccusation(_, let p, let cards):
             return "\(name(p)) wrongly accused \(cards.joined(separator: ", "))."
+        case .numbered(_, let number, let p, let cards):
+            let list = cards.joined(separator: ", ")
+            return cards.count > 1
+                ? "You wrote \(number) for \(name(p)): \(list). \(name(p)) has at least one of these."
+                : "You wrote \(number) for \(name(p)): \(list). Give another card the same number to make it count."
         case .crossedOut(_, let suggestion, let card):
             let turn = game.turnNumbers()[suggestion].map { "turn \($0)" } ?? "a deleted turn"
             return "Crossed out \(card) for \(turn)."

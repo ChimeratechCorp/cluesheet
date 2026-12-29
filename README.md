@@ -28,6 +28,9 @@ what.
 - **Tips:** what to ask next and why, which cards players probably hold (a "?" in the
   square), and when few enough answers are left to consider guessing. Tips are good bets,
   not proof, so they never fill in an X or a check. They need the Helper to be on.
+- **Your own numbers:** tap a square and choose Write a number, then pick the cards that
+  share it. It means that player has at least one of them. The solver uses it, and it's
+  listed in the history.
 - **Notes:** a blank notepad for hunches and reminders.
 - **iPhone Duo (foldable):** unfolded, the screen splits in two: notes on the left, the
   clue sheet on the right. Opened wide, the split sits on the fold. A switch at

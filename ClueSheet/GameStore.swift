@@ -82,6 +82,14 @@ final class GameStore {
         game = updated
     }
 
+    func write(number: Int, player: Int, cards: [String]) {
+        game?.write(number: number, player: player, cards: cards)
+    }
+
+    func erase(entry: UUID, card: String) {
+        game?.erase(entry: entry, card: card)
+    }
+
     func remove(_ event: Event) {
         game?.events.removeAll { $0.id == event.id }
     }

@@ -27,9 +27,10 @@ public struct Advice: Hashable {
 
 public enum Advisor {
     /// A turn where someone showed a card you didn't see, and it's still
-    /// open which one.
+    /// open which one. Or the same thing noted by hand.
     private struct OpenTurn {
-        let suggestion: Suggestion
+        /// Nil when the player wrote the number by hand.
+        let suggestion: Suggestion?
         let turn: Int
         let owner: Int
         let cards: [String]
@@ -56,6 +57,11 @@ public enum Advisor {
         var common = Set<CellKey>()
         var openTurns: [OpenTurn] = []
         for event in game.events {
+            if case .numbered(_, let number, let player, let cards) = event, cards.count > 1, player != game.me,
+               !cards.contains(where: { sheet.mark(card: $0, owner: player) == .has }) {
+                openTurns.append(OpenTurn(suggestion: nil, turn: number, owner: player,
+                                          cards: cards.filter { sheet.mark(card: $0, owner: player) == .unknown }))
+            }
             guard case .suggestion(let s) = event else { continue }
             for p in s.passers(playerCount: count) {
                 for card in s.cards { common.insert(CellKey(card: card, owner: p)) }
@@ -81,8 +87,9 @@ public enum Advisor {
         // Whoever was shown a card rarely asks about it again, so asking
         // again about the others points to the one left.
         for open in openTurns {
-            let asker = open.suggestion.suggester
-            guard let at = game.events.firstIndex(where: { $0.id == open.suggestion.id }) else { continue }
+            guard let suggestion = open.suggestion,
+                  let at = game.events.firstIndex(where: { $0.id == suggestion.id }) else { continue }
+            let asker = suggestion.suggester
             var askedAgain = Set<String>()
             for event in game.events[(at + 1)...] {
                 switch event {

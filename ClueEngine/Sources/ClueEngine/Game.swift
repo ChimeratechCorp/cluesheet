@@ -62,11 +62,14 @@ public enum Event: Hashable, Codable, Identifiable {
     /// A turn number crossed out of a square: on that turn, the player who
     /// showed a card didn't show this one.
     case crossedOut(id: UUID = UUID(), suggestion: UUID, card: String)
+    /// A number the player wrote by hand next to several cards in one
+    /// player's column: that player holds at least one of them.
+    case numbered(id: UUID = UUID(), number: Int, player: Int, cards: [String])
 
     public var id: UUID {
         switch self {
         case .hasCard(let id, _, _), .lacksCard(let id, _, _), .wrongAccusation(let id, _, _),
-             .crossedOut(let id, _, _):
+             .crossedOut(let id, _, _), .numbered(let id, _, _, _):
             return id
         case .suggestion(let s):
             return s.id
@@ -127,13 +130,59 @@ public struct CellKey: Hashable {
 }
 
 extension Game {
-    /// Turn numbers for the suggestions in the log, counting from 1.
+    /// Turn numbers for the suggestions in the log, counting from 1 and
+    /// carrying on after any higher number written by hand, so a new turn
+    /// never reuses one.
     public func turnNumbers() -> [UUID: Int] {
         var numbers: [UUID: Int] = [:]
+        var highest = 0
         for event in events {
-            if case .suggestion(let s) = event { numbers[s.id] = numbers.count + 1 }
+            switch event {
+            case .suggestion(let s):
+                highest += 1
+                numbers[s.id] = highest
+            case .numbered(_, let number, _, _):
+                highest = max(highest, number)
+            default:
+                break
+            }
         }
         return numbers
+    }
+
+    /// The next unused number, for writing one by hand.
+    public var nextNumber: Int {
+        let written = events.compactMap { event -> Int? in
+            if case .numbered(_, let number, _, _) = event { return number }
+            return nil
+        }
+        return max(turnNumbers().values.max() ?? 0, written.max() ?? 0) + 1
+    }
+
+    /// Write a number next to cards in a player's column. Cards given the
+    /// same number for the same player join into one entry.
+    public mutating func write(number: Int, player: Int, cards: [String]) {
+        guard !cards.isEmpty else { return }
+        for (i, event) in events.enumerated() {
+            if case .numbered(let id, number, player, let existing) = event {
+                let added = cards.filter { !existing.contains($0) }
+                events[i] = .numbered(id: id, number: number, player: player, cards: existing + added)
+                return
+            }
+        }
+        events.append(.numbered(number: number, player: player, cards: cards))
+    }
+
+    /// Erase a handwritten number from one square.
+    public mutating func erase(entry: UUID, card: String) {
+        guard let i = events.firstIndex(where: { $0.id == entry }),
+              case .numbered(let id, let number, let player, let cards) = events[i] else { return }
+        let left = cards.filter { $0 != card }
+        if left.isEmpty {
+            events.remove(at: i)
+        } else {
+            events[i] = .numbered(id: id, number: number, player: player, cards: left)
+        }
     }
 
     /// Cards crossed out of each suggestion's pencil marks.
@@ -161,11 +210,19 @@ extension Game {
         let crossed = crossedOutCards()
         var marks: [CellKey: [PencilMark]] = [:]
         for event in events {
+            if case .numbered(let id, let number, let player, let cards) = event {
+                for card in cards {
+                    marks[CellKey(card: card, owner: player), default: []].append(
+                        PencilMark(turn: number, suggestion: id, card: card,
+                                   isCrossedOut: false, isSeen: false, isHandwritten: true))
+                }
+                continue
+            }
             guard case .suggestion(let s) = event, let shower = s.shower, let turn = turns[s.id] else { continue }
             for card in s.shownCard.map({ [$0] }) ?? s.cards {
                 let mark = PencilMark(turn: turn, suggestion: s.id, card: card,
                                       isCrossedOut: crossed[s.id]?.contains(card) ?? false,
-                                      isSeen: s.shownCard != nil)
+                                      isSeen: s.shownCard != nil, isHandwritten: false)
                 marks[CellKey(card: card, owner: shower), default: []].append(mark)
             }
         }
@@ -182,4 +239,6 @@ public struct PencilMark: Hashable {
     public let isCrossedOut: Bool
     /// You saw this card, so there's nothing to cross out.
     public let isSeen: Bool
+    /// Written by the player; `suggestion` is then the entry's own id.
+    public let isHandwritten: Bool
 }

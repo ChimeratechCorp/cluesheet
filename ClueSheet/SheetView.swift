@@ -12,6 +12,7 @@ struct SheetView: View {
     @State private var showingTips = false
     @State private var confirmingNewGame = false
     @State private var editing: Cell?
+    @State private var numbering: Cell?
 
     struct Cell: Identifiable {
         let card: String
@@ -74,6 +75,9 @@ struct SheetView: View {
             .sheet(isPresented: $showingNotes) {
                 NavigationStack { NotesView() }
             }
+            .sheet(item: $numbering) { cell in
+                NavigationStack { NumberView(game: game, player: cell.owner, card: cell.card) }
+            }
             .sheet(isPresented: $showingTips) {
                 NavigationStack { TipsView() }
             }
@@ -92,8 +96,15 @@ struct SheetView: View {
                 if let entry = manualEntry(for: cell, game: game) {
                     Button("Clear my entry", role: .destructive) { store.remove(entry) }
                 }
+                if cell.owner != game.me {
+                    Button("Write a number") { numbering = cell }
+                }
                 ForEach(game.pencilMarks()[CellKey(card: cell.card, owner: cell.owner)] ?? [], id: \.self) { mark in
-                    if mark.isCrossedOut, let entry = game.crossOut(suggestion: mark.suggestion, card: mark.card) {
+                    if mark.isHandwritten {
+                        Button("Erase number \(mark.turn)") {
+                            store.erase(entry: mark.suggestion, card: mark.card)
+                        }
+                    } else if mark.isCrossedOut, let entry = game.crossOut(suggestion: mark.suggestion, card: mark.card) {
                         Button("Put back turn \(mark.turn)") { store.remove(entry) }
                     } else if !mark.isSeen {
                         Button("Cross out turn \(mark.turn)") {

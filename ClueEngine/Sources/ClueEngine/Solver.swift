@@ -130,7 +130,8 @@ private struct AtLeastOne {
     let owner: Int
     let cards: [Int]
     let reason: String
-    let turn: Int
+    /// Said of the card once the others are ruled out.
+    let why: String
 }
 
 /// "The envelope does not hold all of these cards."
@@ -212,13 +213,21 @@ private struct Engine {
                         let remaining = try s.cards.filter { !(crossed[s.id]?.contains($0) ?? false) }
                             .map { try index(of: $0) }
                         atLeastOne.append(AtLeastOne(owner: shower, cards: remaining,
-                            reason: "\(ownerName(shower)) showed a card for \(s.cards.joined(separator: ", ")) but can't hold any of them.", turn: turn))
+                            reason: "\(ownerName(shower)) showed a card for \(s.cards.joined(separator: ", ")) but can't hold any of them.",
+                            why: "\(ownerName(shower)) showed a card on turn \(turn) and can't have the others."))
                     }
                 }
             case .wrongAccusation(_, _, let cards):
                 let cs = try cards.map { try index(of: $0) }
                 notAll.append(NotAll(cards: cs,
                     reason: "A wrong accusation of \(cards.joined(separator: ", ")) conflicts with the solution."))
+            case .numbered(_, let number, let player, let cards):
+                // One card on its own is a note, not a clue: the rest of
+                // the group may not have been written yet.
+                guard cards.count > 1 else { continue }
+                atLeastOne.append(AtLeastOne(owner: player, cards: try cards.map { try index(of: $0) },
+                    reason: "You numbered cards \(number) for \(ownerName(player)), who can't hold any of them.",
+                    why: "\(ownerName(player)) can't have the other cards you numbered \(number)."))
             case .crossedOut:
                 break // Applied to the suggestion's clause above.
             }
@@ -332,7 +341,7 @@ private struct Engine {
             if open.isEmpty { throw Solver.Contradiction(reason: clause.reason) }
             if open.count == 1 {
                 changed = try set(open[0], clause.owner, .has, clause.reason,
-                                  why: "\(ownerName(clause.owner)) showed a card on turn \(clause.turn) and can't have the others.") || changed
+                                  why: clause.why) || changed
             }
         }
         let e = sheet.envelope

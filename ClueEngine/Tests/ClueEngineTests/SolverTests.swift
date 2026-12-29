@@ -74,6 +74,31 @@ final class SolverTests: XCTestCase {
         XCTAssertEqual(sheet.mark(card: "Col. Mustard", owner: 1), .unknown)
     }
 
+    func testHandwrittenNumbersCountAsClues() throws {
+        var game = makeGame(handSizes: [3, 3, 3, 3, 3, 3], myCards: ["Miss Scarlet", "Knife", "Kitchen"])
+        game.write(number: 4, player: 2, cards: ["Rope"])
+        XCTAssertEqual(Solver.solve(game).mark(card: "Rope", owner: 2), .unknown, "one card alone proves nothing")
+        game.write(number: 4, player: 2, cards: ["Hall", "Mr. Green"])
+        XCTAssertEqual(game.events.count, 4, "same number, same player: one entry")
+        XCTAssertEqual(game.pencilMarks()[CellKey(card: "Rope", owner: 2)]?.map(\.turn), [4])
+        XCTAssertEqual(game.nextNumber, 5)
+
+        game.events.append(.lacksCard(player: 2, card: "Hall"))
+        game.events.append(.lacksCard(player: 2, card: "Mr. Green"))
+        XCTAssertEqual(Solver.solve(game).mark(card: "Rope", owner: 2), .has)
+
+        // The next logged turn carries on from the handwritten number.
+        let turn = Suggestion(suggester: 0, cards: ["Prof. Plum", "Wrench", "Study"], shower: 1)
+        game.events.append(.suggestion(turn))
+        XCTAssertEqual(game.turnNumbers()[turn.id], 5)
+        XCTAssertEqual(try JSONDecoder().decode(Game.self, from: JSONEncoder().encode(game)), game)
+
+        let entry = try XCTUnwrap(game.pencilMarks()[CellKey(card: "Rope", owner: 2)]?.first)
+        XCTAssertTrue(entry.isHandwritten)
+        for card in ["Rope", "Hall", "Mr. Green"] { game.erase(entry: entry.suggestion, card: card) }
+        XCTAssertEqual(game.turnNumbers()[turn.id], 1)
+    }
+
     // MARK: Deductions from the six-player strategy guide
 
     /// Six players with three cards each; I hold Scarlet, Knife, Kitchen.
