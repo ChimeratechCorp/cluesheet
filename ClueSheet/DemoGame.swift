@@ -50,7 +50,7 @@ enum DemoGame {
         let names = ["Me", "Ann", "Bo", "Cy", "Dee", "Eli"]
         let players = zip(names, Game.defaultHandSizes(playerCount: 6)).map { Player(name: $0, handSize: $1) }
         var game = Game(players: players, me: 0, myCards: ["Mr. Green", "Candlestick", "Kitchen"])
-        game.events = [
+        game.events += [
             .suggestion(Suggestion(suggester: 1, cards: ["Col. Mustard", "Rope", "Billiard Room"], shower: 4)),
             .suggestion(Suggestion(suggester: 2, cards: ["Mrs. Peacock", "Rope", "Billiard Room"], shower: 5)),
         ]
