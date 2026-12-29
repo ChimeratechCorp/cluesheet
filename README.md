@@ -21,8 +21,8 @@ what.
   3. **Your cards:** tap the ones in your hand, and any that lie face up.
 - **Settings:** match the system's light or dark mode or pick one, the Helper,
   the "?" marks and small numbers on or off, your name, keep the screen on, haptics, and
-  Send Feedback and Report a Bug, which start an email (the address is in `Feedback.swift`). **About** shows why the app was made,
-  from `ClueSheet/About.txt`.
+  Send Feedback and Report a Bug, which start an email (the address is in `Feedback.swift`). **About**, also on the title screen, shows why the app
+  was made, from `ClueSheet/About.txt`.
 - **The sheet:** a row for every suspect, weapon and room, and a column for every player.
   ✓ means that player has the card, ✗ means they don't, blank means not known yet. Tap any square to record something you learned yourself.
 - **Log turn:** after each suggestion, pick who suggested, the three cards, and who showed

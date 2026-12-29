@@ -21,7 +21,7 @@ enum DemoGame {
     /// With `-demoGame`, a Star Wars game with two cards face up.
     static let starWarsArgument = "-starWars"
 
-    /// For screenshots: `-screen` opens versions, custom, players, hand, settings or help,
+    /// For screenshots: `-screen` opens versions, custom, players, hand, settings, help or about,
     /// and `-version "Star Wars"` picks the version being set up.
     static var screen: String? { UserDefaults.standard.string(forKey: "screen") }
 

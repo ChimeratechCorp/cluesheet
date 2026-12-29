@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The title screen: the name, Continue, New Game, help, and a cog for
-/// settings.
+/// The title screen: the name, Continue, New Game, About, help, and a cog
+/// for settings.
 /// Unfolded, nothing sits on the fold: the name goes on one side and the
 /// buttons on the other.
 struct TitleView: View {
@@ -15,6 +15,7 @@ struct TitleView: View {
 
     @State private var showingSettings = DemoGame.screen == "settings"
     @State private var showingHelp = DemoGame.screen == "help"
+    @State private var showingAbout = DemoGame.screen == "about"
     @State private var arrived = false
 
     var body: some View {
@@ -47,7 +48,7 @@ struct TitleView: View {
                 VStack(spacing: 0) {
                     centered { name }
                     centered { buttons }
-                        .frame(height: sizeClass == .regular ? proxy.size.height / 2 : 220)
+                        .frame(height: sizeClass == .regular ? proxy.size.height / 2 : 264)
                 }
             }
         }
@@ -66,6 +67,16 @@ struct TitleView: View {
         }
         .sheet(isPresented: $showingHelp) {
             NavigationStack { HelpView() }
+        }
+        .sheet(isPresented: $showingAbout) {
+            NavigationStack {
+                AboutView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            ConfirmButton("Done") { showingAbout = false }
+                        }
+                    }
+            }
         }
         .onAppear {
             withAnimation(reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.2)) { arrived = true }
@@ -115,6 +126,16 @@ struct TitleView: View {
                 Button(action: startNew) { newGameLabel }
                     .buttonStyle(NoirButtonStyle())
             }
+            // Quieter than the two buttons that start a game.
+            Button { showingAbout = true } label: {
+                Text("About")
+                    .font(Theme.heading(.body))
+                    .foregroundStyle(Theme.secondaryText)
+                    .padding(.horizontal, 24)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
         .frame(maxWidth: 320)
         .opacity(arrived ? 1 : 0)

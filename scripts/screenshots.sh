@@ -64,6 +64,7 @@ shoot 7-log-turn-folded -demoGame -logTurn
 shoot 8-six-players-folded -demoGame -sixPlayers
 shoot 27-settings-folded -screen settings
 shoot 29-help-folded -screen help
+shoot 33-about-folded -screen about
 duoctl rotate landscape
 shoot 9-sheet-folded-landscape -demoGame
 shoot 19-title-folded-landscape -demoGame -screen title
