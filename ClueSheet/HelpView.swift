@@ -1,0 +1,106 @@
+import SwiftUI
+
+/// Help, from the title screen or the game's ⋯ menu: advanced tips, and what
+/// every mark on the sheet means.
+struct HelpView: View {
+    private enum Page: String, CaseIterable {
+        case tips = "Advanced Tips", sheet = "Using the Sheet"
+    }
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var page = Page.tips
+
+    var body: some View {
+        List {
+            Section {
+                Picker("Help", selection: $page) {
+                    ForEach(Page.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+            switch page {
+            case .tips: tips
+            case .sheet: marks
+            }
+        }
+        .navigationTitle("Help")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done", systemImage: "checkmark") { dismiss() }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var tips: some View {
+        Section("Learn more each turn") {
+            row("scope", Theme.accent, "Test one card at a time",
+                "Name two cards you hold and one you don't. If someone shows a card, it has to be the one you're testing.")
+            row("hand.raised.fill", Theme.accent, "Watch who passes",
+                "A player who can't show a card has none of the three. That's three X's, as useful as seeing a card.")
+            row("arrow.trianglehead.clockwise", Theme.accent, "Think about seat order",
+                "The next player answers first. To hear from someone further around, name cards the players before them don't have.")
+            row("eye.fill", Theme.accent, "Listen on every turn",
+                "Log other players' turns too. Who showed a card, and who couldn't, solves more squares than your own turns do.")
+        }
+        Section("Read the sheet") {
+            row("number", Theme.accent, "Chase the small numbers",
+                "One of the squares with the same number in a player's column is a card they showed. Rule out the others and you have it.")
+            row("person.fill.checkmark", Theme.accent, "Count each hand",
+                "Once you know all of a player's cards, everything else in their column is an X. The Helper does this for you.")
+            row("sparkle.magnifyingglass", Theme.accent, "When nobody shows a card",
+                "Any of the three that you don't hold is in the envelope, unless your version sets leftover cards aside.")
+        }
+        Section("Give away less") {
+            row("rectangle.on.rectangle", Theme.accent, "Show the same card again",
+                "If you have to show a card, pick one that player has already seen.")
+            row("theatermasks.fill", Theme.accent, "Bluff with your own cards",
+                "Name a card you hold now and then. Others may think it's in the envelope and waste turns on it.")
+            row("ear.fill", Theme.accent, "Notice what others repeat",
+                "A player who keeps naming a card is either hunting for it or holding it. Your sheet often tells you which.")
+        }
+        Section("Win the race") {
+            row("house.fill", Theme.accent, "Start on the rooms early",
+                "There are usually more rooms than anything else, and you have to be in a room to ask about it.")
+            row("flag.checkered", Theme.accent, "Know when to guess",
+                "A wrong accusation puts you out, so wait until you're sure. If someone else is about to win and only a few answers are left, a guess can be worth it.")
+        }
+    }
+
+    @ViewBuilder
+    private var marks: some View {
+        Section("On the sheet") {
+            row("checkmark.circle.fill", Theme.has, "Has the card", "Tap any square to enter what you know.")
+            row("xmark", Theme.secondaryText, "Doesn't have it", "Tap the square to see why.")
+            row("questionmark", Color(uiColor: .systemOrange), "Probably has it", "A good guess, not proof.")
+            row("number", Theme.accent, "Small numbers",
+                "On that turn, the player showed one of the cards with the number. Tap a square to write your own.")
+        }
+        Section("During the game") {
+            row("plus", Theme.accent, "Log each turn", "Pick the three cards and who showed one. The rest is worked out for you.")
+            row("lightbulb.fill", Color(uiColor: .systemOrange), "Tips", "What to ask next in this game, and why.")
+            row("clock", Theme.accent, "History", "Swipe an entry to delete a mistake.")
+            row("arrow.uturn.backward", Theme.accent, "Undo", "Take back your last entry from the ⋯ menu.")
+            row("scribble", Theme.primaryText, "Card names", "Tap a name to cross it out, again to circle it, again to clear it.")
+        }
+    }
+
+    private func row(_ icon: String, _ color: Color, _ title: String, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: icon)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(color)
+                .frame(width: 26, height: 22)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

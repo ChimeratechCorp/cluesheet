@@ -17,7 +17,11 @@ enum Theme {
     static let secondaryText = Color.secondary
     static let tertiaryText = Color(uiColor: .tertiaryLabel)
 
-    static let accent = dynamic(light: 0x4F46E5, dark: 0x8B8CFF)
+    /// The colour chosen in Settings.
+    @MainActor static var accent: Color { color(of: AppSettings.shared.accent) }
+    static func color(of accent: AppSettings.Accent) -> Color {
+        dynamic(light: accent.light, dark: accent.dark)
+    }
     /// Text on the accent colour, which is pale in dark mode.
     static let onAccent = dynamic(light: 0xFFFFFF, dark: 0x000000)
     /// "Has it".
@@ -68,7 +72,7 @@ enum Theme {
         case Edition.simpsons.name: return Color(uiColor: .systemOrange)
         case Edition.cluedo.name: return Color(uiColor: .systemGreen)
         case Edition.masterDetective.name: return Color(uiColor: .systemBrown)
-        default: return accent
+        default: return color(of: .indigo)
         }
     }
 

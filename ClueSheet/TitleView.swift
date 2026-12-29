@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The title screen: the name, Continue, New Game, and a cog for settings.
+/// The title screen: the name, Continue, New Game, help, and a cog for
+/// settings.
 /// Unfolded, nothing sits on the fold: the name goes on one side and the
 /// buttons on the other.
 struct TitleView: View {
@@ -13,6 +14,7 @@ struct TitleView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var showingSettings = DemoGame.screen == "settings"
+    @State private var showingHelp = DemoGame.screen == "help"
     @State private var arrived = false
 
     var body: some View {
@@ -51,12 +53,16 @@ struct TitleView: View {
         }
         .background { backdrop }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button("Help and tips", systemImage: "questionmark") { showingHelp = true }
                 Button("Settings", systemImage: "gearshape") { showingSettings = true }
             }
         }
         .sheet(isPresented: $showingSettings) {
             NavigationStack { SettingsView() }
+        }
+        .sheet(isPresented: $showingHelp) {
+            NavigationStack { HelpView() }
         }
         .onAppear {
             withAnimation(reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.2)) { arrived = true }

@@ -1,5 +1,6 @@
 import ClueEngine
 import SwiftUI
+import UIKit
 
 /// The clue sheet: a row per card, a column per player.
 struct SheetView: View {
@@ -14,6 +15,7 @@ struct SheetView: View {
     @State private var showingNotes = false
     @State private var showingTips = false
     @State private var showingSettings = false
+    @State private var showingHelp = false
     @State private var editing: Cell?
     @State private var numbering: Cell?
 
@@ -64,7 +66,16 @@ struct SheetView: View {
                         Button("History", systemImage: "clock") { showingHistory = true }
                         Button("Tips", systemImage: "lightbulb") { showingTips = true }
                     }
-                    Button("New Game", systemImage: "arrow.counterclockwise", action: startNew)
+                    Button("Undo Last Entry", systemImage: "arrow.uturn.backward") { store.undo() }
+                        .disabled(!store.canUndo)
+                    Picker(selection: appearance) {
+                        ForEach(AppSettings.Appearance.allCases, id: \.self) { Text($0.title).tag($0) }
+                    } label: {
+                        Label("Appearance", systemImage: "circle.lefthalf.filled")
+                    }
+                    .pickerStyle(.menu)
+                    Button("New Game", systemImage: "plus.square.on.square", action: startNew)
+                    Button("Help", systemImage: "questionmark.circle") { showingHelp = true }
                     Button("Settings", systemImage: "gearshape") { showingSettings = true }
                 }
             }
@@ -86,6 +97,12 @@ struct SheetView: View {
             .sheet(isPresented: $showingSettings) {
                 NavigationStack { SettingsView() }
             }
+            .sheet(isPresented: $showingHelp) {
+                NavigationStack { HelpView() }
+            }
+            .onAppear { UIApplication.shared.isIdleTimerDisabled = settings.keepsAwake }
+            .onChange(of: settings.keepsAwake) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
+            .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
             .confirmationDialog(editTitle(game: game), isPresented: isEditing, titleVisibility: .visible,
                                 presenting: editing) { cell in
                 Button("Has it") {
@@ -130,6 +147,10 @@ struct SheetView: View {
 
     private var helperOn: Binding<Bool> {
         Binding(get: { store.helperOn }, set: { store.helperOn = $0 })
+    }
+
+    private var appearance: Binding<AppSettings.Appearance> {
+        Binding(get: { settings.appearance }, set: { settings.appearance = $0 })
     }
 
     private var isEditing: Binding<Bool> {
@@ -333,7 +354,7 @@ struct SheetGrid: View {
                 let turns = (pencilMarks[CellKey(card: card.name, owner: owner)] ?? [])
                     .filter { !$0.isCrossedOut }.map(\.turn)
                 SquareView(mark: sheet.mark(card: card.name, owner: owner),
-                           turns: turns,
+                           turns: settings.showsNumbers ? turns : [],
                            isLikely: isLikely(card, owner))
                     .frame(width: metrics.square, height: SheetLayout.rowHeight)
                     .contentShape(Rectangle())

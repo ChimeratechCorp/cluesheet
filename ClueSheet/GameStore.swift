@@ -76,40 +76,58 @@ final class GameStore {
         isLoaded = true
     }
 
+    /// The game before each change, newest last, so a slip can be undone.
+    private var past: [Game] = []
+    var canUndo: Bool { !past.isEmpty }
+
+    func undo() {
+        if let last = past.popLast() { game = last }
+    }
+
+    /// Every entry goes through here.
+    private func change(_ edit: (inout Game) -> Void) {
+        guard let old = game else { return }
+        var updated = old
+        edit(&updated)
+        past = Array((past + [old]).suffix(50))
+        game = updated
+    }
+
     func add(_ event: Event) {
-        game?.events.append(event)
+        change { $0.events.append(event) }
     }
 
     /// Record what the player says about one square, replacing anything they
     /// said about it before, so changing your mind isn't a contradiction.
     func setEntry(player: Int, card: String, has: Bool) {
-        guard var updated = game else { return }
-        updated.events.removeAll { event in
-            switch event {
-            case .hasCard(_, player, card), .lacksCard(_, player, card): return true
-            default: return false
+        change { updated in
+            updated.events.removeAll { event in
+                switch event {
+                case .hasCard(_, player, card), .lacksCard(_, player, card): return true
+                default: return false
+                }
             }
+            updated.events.append(has ? .hasCard(player: player, card: card) : .lacksCard(player: player, card: card))
         }
-        updated.events.append(has ? .hasCard(player: player, card: card) : .lacksCard(player: player, card: card))
-        game = updated
     }
 
     func write(number: Int, player: Int, cards: [String]) {
-        game?.write(number: number, player: player, cards: cards)
+        change { $0.write(number: number, player: player, cards: cards) }
     }
 
     func erase(entry: UUID, card: String) {
-        game?.erase(entry: entry, card: card)
+        change { $0.erase(entry: entry, card: card) }
     }
 
     func remove(_ event: Event) {
-        game?.events.removeAll { $0.id == event.id }
+        change { $0.events.removeAll { $0.id == event.id } }
     }
 
     /// Replace the game in progress, its notes and its name marks.
     func start(_ newGame: Game) {
         notes = ""
         nameMarks = [:]
+        past = []
         game = newGame
     }
 

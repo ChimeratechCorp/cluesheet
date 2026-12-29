@@ -4,14 +4,13 @@ import SwiftUI
 @main
 struct ClueSheetApp: App {
     @State private var store = GameStore()
-    @State private var settings = AppSettings()
+    @State private var settings = AppSettings.shared
 
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .environment(store)
                 .environment(settings)
-                .tint(Theme.accent)
                 .onAppear { settings.applyAppearance() }
         }
     }
@@ -53,6 +52,7 @@ struct ContentView: View {
                     }
                 }
         }
+        .tint(Theme.accent)
     }
 
     /// The game in progress stays until the new one starts.

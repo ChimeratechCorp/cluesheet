@@ -10,14 +10,23 @@ struct SettingsView: View {
         @Bindable var store = store
         @Bindable var settings = settings
         Form {
+            Section("Appearance") {
+                Picker("Appearance", selection: $settings.appearance) {
+                    ForEach(AppSettings.Appearance.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+                AccentPicker(choice: $settings.accent)
+            }
             Section {
                 Toggle("Helper", isOn: $store.helperOn)
                 Toggle("Show likely cards", isOn: $settings.showsLikely)
                     .disabled(!store.helperOn)
+                Toggle("Show small numbers", isOn: $settings.showsNumbers)
             } header: {
-                Text("Solver")
+                Text("Sheet")
             } footer: {
-                Text("The Helper fills in everything your entries prove. Likely cards show as an orange ? and are only a good guess.")
+                Text("The Helper fills in everything your entries prove. Likely cards show as an orange ? and are only a good guess. Small numbers are the turns when a player may have shown that card.")
             }
             Section("You") {
                 LabeledContent("Your name") {
@@ -26,14 +35,15 @@ struct SettingsView: View {
                         .submitLabel(.done)
                 }
             }
-            Section("Look and feel") {
-                Picker("Appearance", selection: $settings.appearance) {
-                    ForEach(AppSettings.Appearance.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
+            Section {
+                Toggle("Keep screen on", isOn: $settings.keepsAwake)
                 Toggle("Haptics", isOn: $settings.haptics)
+            } header: {
+                Text("During a game")
+            } footer: {
+                Text("The screen stays lit while the sheet is open. This uses more battery.")
             }
             Section {
-                NavigationLink("How to use the sheet") { HelpView() }
                 LabeledContent("App version", value: Self.appVersion)
             } footer: {
                 Text("An unofficial companion for the board game. Not made or endorsed by the makers of Clue, Cluedo or any version listed.")
@@ -54,40 +64,36 @@ struct SettingsView: View {
     }
 }
 
-/// What every mark means and how to make it.
-struct HelpView: View {
-    var body: some View {
-        List {
-            Section("On the sheet") {
-                row("checkmark.circle.fill", Theme.has, "Has the card", "Tap any square to enter what you know.")
-                row("xmark", Theme.secondaryText, "Doesn't have it", "Tap the square to see why.")
-                row("questionmark", Color(uiColor: .systemOrange), "Probably has it", "A good guess, not proof.")
-                row("number", Theme.accent, "Small numbers",
-                    "On that turn, the player showed one of the cards with the number. Tap a square to write your own.")
-            }
-            Section("During the game") {
-                row("plus", Theme.accent, "Log each turn", "Pick the three cards and who showed one. The rest is worked out for you.")
-                row("lightbulb.fill", Color(uiColor: .systemOrange), "Tips", "What to ask next, and why.")
-                row("clock", Theme.accent, "History", "Swipe an entry to delete a mistake.")
-                row("scribble", Theme.primaryText, "Card names", "Tap a name to cross it out, again to circle it, again to clear it.")
-            }
-        }
-        .navigationTitle("How to Use the Sheet")
-        .navigationBarTitleDisplayMode(.inline)
-    }
+/// A row of colours to pick the accent from.
+private struct AccentPicker: View {
+    @Binding var choice: AppSettings.Accent
 
-    private func row(_ icon: String, _ color: Color, _ title: String, _ detail: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: icon)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(color)
-                .frame(width: 26, height: 22)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Color")
+            HStack(spacing: 0) {
+                ForEach(AppSettings.Accent.allCases, id: \.self) { accent in
+                    let isPicked = accent == choice
+                    Button { choice = accent } label: {
+                        Circle()
+                            .fill(Theme.color(of: accent))
+                            .frame(width: 30, height: 30)
+                            .overlay {
+                                if isPicked {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 13, weight: .bold))
+                                        .foregroundStyle(Theme.onAccent)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    // Without this, a tap anywhere in the row presses them all.
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(accent.title)
+                    .accessibilityAddTraits(isPicked ? .isSelected : [])
+                }
             }
         }
-        .accessibilityElement(children: .combine)
     }
 }

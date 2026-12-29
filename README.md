@@ -6,7 +6,8 @@ what.
 
 ## What it does
 
-- **Title screen:** Continue your saved game, or New Game. The cog opens Settings.
+- **Title screen:** Continue your saved game, or New Game. The ? opens Help, with advanced
+  tips and what every mark means, and the cog opens Settings.
 - **New game**, in three short screens:
   1. **Version:** Classic Clue, Clue (2023), Star Wars, Harry Potter, The Office, The
      Simpsons, Cluedo (UK) or Master Detective. It sets every card in the app, and what the
@@ -16,8 +17,8 @@ what.
      or face down; it starts on that version's own rule. Cards put aside get their own
      column on the sheet.
   3. **Your cards:** tap the ones in your hand, and any that lie face up.
-- **Settings:** the Helper, the "?" marks, your name, light or dark, haptics, and a page on
-  how to use the sheet. Also in the ⋯ menu during a game.
+- **Settings:** match the system's light or dark mode or pick one, six colors, the Helper,
+  the "?" marks and small numbers on or off, your name, keep the screen on, and haptics.
 - **The sheet:** a row for every suspect, weapon and room, and a column for every player.
   ✓ means that player has the card, ✗ means they don't, blank means not known yet. Tap any square to record something you learned yourself.
 - **Log turn:** after each suggestion, pick who suggested, the three cards, and who showed

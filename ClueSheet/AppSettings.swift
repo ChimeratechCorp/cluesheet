@@ -6,14 +6,48 @@ import UIKit
 @MainActor
 @Observable
 final class AppSettings {
+    /// One set for the whole app, so `Theme` can read the chosen colour.
+    static let shared = AppSettings()
+
     enum Appearance: String, CaseIterable {
         case system, light, dark
 
         var title: String {
             switch self {
-            case .system: return "Automatic"
+            case .system: return "Match System"
             case .light: return "Light"
             case .dark: return "Dark"
+            }
+        }
+    }
+
+    /// The colour of buttons, your column and the numbers. Each is dark enough
+    /// for white text in light mode and pale enough for black in dark mode.
+    /// Green and orange are left out: on the sheet they mean "has it" and "?".
+    enum Accent: String, CaseIterable {
+        case indigo, blue, teal, red, pink, graphite
+
+        var title: String { rawValue.capitalized }
+
+        var light: UInt32 {
+            switch self {
+            case .indigo: return 0x4F46E5
+            case .blue: return 0x0062CC
+            case .teal: return 0x00737D
+            case .red: return 0xC62839
+            case .pink: return 0xC2257A
+            case .graphite: return 0x48484A
+            }
+        }
+
+        var dark: UInt32 {
+            switch self {
+            case .indigo: return 0x8B8CFF
+            case .blue: return 0x5AB0FF
+            case .teal: return 0x4FD0DA
+            case .red: return 0xFF7A85
+            case .pink: return 0xFF85BF
+            case .graphite: return 0xD1D1D6
             }
         }
     }
@@ -22,6 +56,11 @@ final class AppSettings {
     var name: String { didSet { save(name, "yourName") } }
     /// Whether squares show a "?" for a card a player probably has.
     var showsLikely: Bool { didSet { save(showsLikely, "showsLikely") } }
+    /// Whether squares show the small turn numbers.
+    var showsNumbers: Bool { didSet { save(showsNumbers, "showsNumbers") } }
+    /// Whether the phone stays lit while the sheet is open.
+    var keepsAwake: Bool { didSet { save(keepsAwake, "keepsAwake") } }
+    var accent: Accent { didSet { save(accent.rawValue, "accent") } }
     var haptics: Bool { didSet { save(haptics, "haptics") } }
     var appearance: Appearance {
         didSet {
@@ -30,10 +69,13 @@ final class AppSettings {
         }
     }
 
-    init() {
+    private init() {
         let saved = UserDefaults.standard
         name = saved.string(forKey: "yourName") ?? "Me"
         showsLikely = saved.object(forKey: "showsLikely") as? Bool ?? true
+        showsNumbers = saved.object(forKey: "showsNumbers") as? Bool ?? true
+        keepsAwake = saved.bool(forKey: "keepsAwake")
+        accent = Accent(rawValue: saved.string(forKey: "accent") ?? "") ?? .indigo
         haptics = saved.object(forKey: "haptics") as? Bool ?? true
         appearance = Appearance(rawValue: saved.string(forKey: "appearance") ?? "") ?? .system
     }
