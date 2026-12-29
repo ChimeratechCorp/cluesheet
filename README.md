@@ -31,7 +31,8 @@ what.
   Wrong accusations can be logged too.
 - **Name marks:** tap a card name to cross it out, again to circle it, again to clear it.
 - **History:** every entry, newest first. Swipe to delete a mistake and the sheet is
-  recalculated. If entries contradict each other, a red warning tells you what conflicts.
+  recalculated. If entries contradict each other, a red warning tells you what
+  conflicts and offers to undo, and nothing is worked out until it's fixed.
 - **Helper switch** (⋯ menu, on by default): when on, the sheet fills in everything that
   follows from your entries, such as X'ing out the rest of a column once a player's whole
   hand is known. When off, it shows only what you entered, like a paper sheet.

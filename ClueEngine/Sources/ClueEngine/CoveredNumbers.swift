@@ -4,11 +4,11 @@ extension Game {
     /// The 2-3 rule. A player showed one of three cards, and another number
     /// says they have one of just two of those. The second fact is narrower
     /// and explains the first turn too, so the first turn's number says
-    /// nothing about the third card and can be erased there. The card isn't
+    /// nothing about the third card and can be faded there. The card isn't
     /// ruled out: they may still have it.
     ///
-    /// For each square, the turns to erase, each with the number that covers
-    /// it. Numbers written by hand can cover a turn but are never erased.
+    /// For each square, the turns to fade, each with the number that covers
+    /// it. Numbers written by hand can cover a turn but are never faded.
     public func coveredNumbers(sheet: Sheet) -> [CellKey: [UUID: Int]] {
         guard sheet.contradiction == nil else { return [:] }
         struct Group {
@@ -41,7 +41,7 @@ extension Game {
         }
         var covered: [CellKey: [UUID: Int]] = [:]
         for group in groups where !group.isHandwritten {
-            // Only one other number may cover it. Going by two could erase
+            // Only one other number may cover it. Going by two could fade
             // all but one of its squares, which would look like proof.
             guard let cover = groups
                 .filter({ $0.owner == group.owner && !$0.cards.isEmpty && $0.cards.isStrictSubset(of: group.cards) })

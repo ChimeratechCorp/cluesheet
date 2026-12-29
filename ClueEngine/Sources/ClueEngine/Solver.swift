@@ -74,6 +74,10 @@ public enum Solver {
     ///
     /// With `deduce` off, only facts entered directly are marked: cards
     /// known to be held, players who passed, and cards you were shown.
+    ///
+    /// When the entries can't all be true, one of them is a mistake, and
+    /// anything worked out from it could be wrong too. So the deductions are
+    /// dropped and only the entries themselves are marked, as with `deduce` off.
     public static func solve(_ game: Game, deduce: Bool = true, lookahead: Bool = true) -> Sheet {
         let cards = game.edition.cards
         let squares = cards.count * (game.players.count + (game.pile == nil ? 1 : 2))
@@ -89,7 +93,10 @@ public enum Solver {
             }
             sheet = engine.sheet
         } catch let error as Contradiction {
-            sheet = engine.sheet
+            var entriesOnly = Engine(sheet: sheet, game: game)
+            entriesOnly.keepsGoing = true
+            try? entriesOnly.applyEvents()
+            sheet = entriesOnly.sheet
             sheet.contradiction = error.reason
         } catch {
             sheet.contradiction = "\(error)"
@@ -147,6 +154,8 @@ private struct Engine {
     let game: Game
     var atLeastOne: [AtLeastOne] = []
     var notAll: [NotAll] = []
+    /// Skip an entry that disagrees with an earlier one instead of stopping.
+    var keepsGoing = false
 
     init(sheet: Sheet, game: Game) {
         self.sheet = sheet
@@ -173,6 +182,7 @@ private struct Engine {
         let current = get(card, owner)
         if current == mark { return false }
         if current != .unknown {
+            if keepsGoing { return false }
             throw Solver.Contradiction(reason: reason)
         }
         sheet.marks[card * owners + owner] = mark

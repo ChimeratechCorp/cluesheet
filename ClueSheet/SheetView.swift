@@ -173,8 +173,17 @@ struct SheetGrid: View {
             ScrollView {
                 LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
                     if let problem = sheet.contradiction {
-                        Label("Something doesn't add up: \(problem) Check the history for a mistyped entry.",
-                              systemImage: "exclamationmark.triangle.fill")
+                        VStack(alignment: .leading, spacing: 4) {
+                            Label("Something doesn't add up: \(problem) Only your own entries are marked until it's fixed. Undo the last one, or delete the wrong one in the history.",
+                                  systemImage: "exclamationmark.triangle.fill")
+                            if store.canUndo {
+                                Button("Undo Last Entry") { store.undo() }
+                                    .fontWeight(.semibold)
+                                    .buttonStyle(.plain)
+                                    .frame(minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                        }
                             .font(.subheadline)
                             .foregroundStyle(Theme.warning)
                             .padding(14)
@@ -317,7 +326,8 @@ struct SheetGrid: View {
             ForEach(game.columns, id: \.self) { owner in
                 let marks = pencilMarks[CellKey(card: card.name, owner: owner)] ?? []
                 let covered = store.coveredNumbers[CellKey(card: card.name, owner: owner)] ?? [:]
-                let turns = marks.filter { !$0.isCrossedOut && covered[$0.suggestion] == nil }.map(\.turn)
+                let turns = marks.filter { !$0.isCrossedOut }
+                    .map { TurnNumber(number: $0.turn, isFaded: covered[$0.suggestion] != nil) }
                 SquareView(mark: sheet.mark(card: card.name, owner: owner),
                            turns: settings.showsNumbers ? turns : [],
                            isLikely: isLikely(card, owner))
@@ -330,7 +340,7 @@ struct SheetGrid: View {
                     .accessibilityLabel("\(game.ownerName(owner)), \(card.name)")
                     .accessibilityValue((isLikely(card, owner)
                         ? "Probably has it" : markDescription(sheet.mark(card: card.name, owner: owner)))
-                        + (turns.isEmpty ? "" : ", numbered " + turns.map(String.init).joined(separator: ", ")))
+                        + (turns.isEmpty ? "" : ", numbered " + turns.map { $0.isFaded ? "\($0.number) faded" : "\($0.number)" }.joined(separator: ", ")))
                     .accessibilityAddTraits(.isButton)
             }
         }
@@ -427,15 +437,15 @@ private struct SquareMenu: ViewModifier {
     private var explanation: String {
         if let proved = sheet.reason(card: cell.card, owner: cell.owner) { return proved }
         let key = CellKey(card: cell.card, owner: cell.owner)
-        return likelihood(key) + erased(key)
+        return likelihood(key) + faded(key)
     }
 
-    /// Which numbers the 2-3 rule took out of the square, and why.
-    private func erased(_ key: CellKey) -> String {
+    /// Which numbers in the square the 2-3 rule faded, and why.
+    private func faded(_ key: CellKey) -> String {
         let covered = store.coveredNumbers[key] ?? [:]
         return marks.compactMap { mark in
             guard !mark.isCrossedOut, let by = covered[mark.suggestion] else { return nil }
-            return " The \(mark.turn) is erased here because the \(by)s already explain that turn."
+            return " The \(mark.turn) is faded because the \(by)s already explain that turn. They could still have this card."
         }.joined()
     }
 
@@ -458,15 +468,32 @@ private struct SquareMenu: ViewModifier {
     }
 }
 
+/// A small number in a square. Faded when it no longer tells you anything.
+struct TurnNumber: Hashable {
+    let number: Int
+    let isFaded: Bool
+}
+
 /// One square: the deduced mark in the middle, and in the top corner the
 /// turns when this player showed a card that might have been this one.
 struct SquareView: View {
     let mark: Mark
-    let turns: [Int]
+    let turns: [TurnNumber]
     /// The player probably has it, though it isn't proved: a "?".
     var isLikely = false
 
     private var showsTurns: Bool { !turns.isEmpty && mark != .lacks }
+
+    private var numbers: AttributedString {
+        let color = mark == .has ? Theme.secondaryText : Theme.accent
+        var text = AttributedString()
+        for turn in turns {
+            var number = AttributedString(text.characters.isEmpty ? "\(turn.number)" : " \(turn.number)")
+            number.foregroundColor = turn.isFaded ? color.opacity(0.4) : color
+            text += number
+        }
+        return text
+    }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -487,9 +514,8 @@ struct SquareView: View {
             }
             if showsTurns {
                 // Turn numbers, small, like pencil marks in the corner.
-                Text(turns.map(String.init).joined(separator: " "))
+                Text(numbers)
                     .font(.system(size: 10, weight: .bold).monospacedDigit())
-                    .foregroundStyle(mark == .has ? Theme.secondaryText : Theme.accent)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                     .padding(.horizontal, 5)

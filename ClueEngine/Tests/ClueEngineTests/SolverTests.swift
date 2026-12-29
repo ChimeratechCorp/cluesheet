@@ -156,6 +156,21 @@ final class SolverTests: XCTestCase {
         XCTAssertEqual(sheet.mark(card: "Mr. Green", owner: 2), .unknown)
     }
 
+    /// The guide's Reflection rule: a likely card points to the other card
+    /// someone else could have shown, and both guesses go away together.
+    func testLikelyCardReflectsToTheOtherPlayer() {
+        let overlap = [turn(5, "Mr. Green", "Rope", "Hall", by: 2), turn(4, "Mr. Green", "Wrench", "Study", by: 2)]
+        let pair: [Event] = [.lacksCard(player: 3, card: "Library"), turn(2, "Mr. Green", "Lead Pipe", "Library", by: 3)]
+        var game = six(overlap + pair)
+        var sheet = Solver.solve(game)
+        XCTAssertNotNil(Advisor.advise(game, sheet: sheet).likely[CellKey(card: "Lead Pipe", owner: 3)])
+        XCTAssertEqual(sheet.mark(card: "Lead Pipe", owner: 3), .unknown, "a guess never marks the sheet")
+        XCTAssertEqual(sheet.mark(card: "Lead Pipe", owner: sheet.envelope), .unknown)
+        game = six([overlap[0]] + pair)
+        sheet = Solver.solve(game)
+        XCTAssertNil(Advisor.advise(game, sheet: sheet).likely[CellKey(card: "Lead Pipe", owner: 3)])
+    }
+
     func testAskingAgainPointsToTheOtherCard() {
         let game = six([turn(1, "Mr. Green", "Rope", "Hall", by: 2), turn(1, "Mr. Green", "Rope", "Study", by: 2)])
         let sheet = Solver.solve(game)
@@ -257,7 +272,7 @@ final class SolverTests: XCTestCase {
 
     /// The 2-3 rule: P2 has Plum, Wrench or Study, and also Plum or Study,
     /// so the first turn says nothing about the Wrench.
-    func testNarrowerTurnErasesTheExtraNumber() throws {
+    func testNarrowerTurnFadesTheExtraNumber() throws {
         var game = makeGame(handSizes: [3, 3, 3, 3, 3, 3], myCards: ["Miss Scarlet", "Knife", "Kitchen"])
         let wide = Suggestion(suggester: 1, cards: ["Prof. Plum", "Wrench", "Study"], shower: 2)
         game.events.append(.suggestion(wide))
@@ -266,7 +281,7 @@ final class SolverTests: XCTestCase {
         game.events.append(.suggestion(Suggestion(suggester: 1, cards: ["Prof. Plum", "Knife", "Study"], shower: 2)))
         let sheet = Solver.solve(game)
         XCTAssertEqual(game.coveredNumbers(sheet: sheet), [CellKey(card: "Wrench", owner: 2): [wide.id: 2]])
-        XCTAssertEqual(sheet.mark(card: "Wrench", owner: 2), .unknown, "erased, not ruled out")
+        XCTAssertEqual(sheet.mark(card: "Wrench", owner: 2), .unknown, "faded, not ruled out")
         // The Wrench on another turn is no longer a card that fits two turns.
         game.events.append(.suggestion(Suggestion(suggester: 1, cards: ["Mr. Green", "Wrench", "Hall"], shower: 2)))
         let advice = Advisor.advise(game, sheet: Solver.solve(game))
@@ -282,6 +297,34 @@ final class SolverTests: XCTestCase {
         game.events.append(.suggestion(wide))
         game.write(number: 10, player: 2, cards: ["Wrench", "Study"])
         XCTAssertEqual(game.coveredNumbers(sheet: Solver.solve(game)), [CellKey(card: "Wrench", owner: 2): [wide.id: 8]])
+    }
+
+    /// A slip must not leave the marks it led to behind.
+    func testMistakenEntryLeavesNothingBehind() {
+        var game = six([turn(0, "Mr. Green", "Rope", "Hall", by: 1), turn(1, "Mrs. White", "Wrench", "Study", by: 2)])
+        game.write(number: 5, player: 3, cards: ["Rope", "Library"])
+        let before = Solver.solve(game)
+        // Fits the other entries, so the solver believes it and builds on it.
+        for card in ["Lounge", "Library", "Prof. Plum"] { game.events.append(.hasCard(player: 1, card: card)) }
+        XCTAssertNotNil(Solver.solve(game).contradiction, "P1's hand is full without a card from turn 1")
+        game.events.removeLast()
+        XCTAssertNotEqual(Solver.solve(game), before)
+        game.events.removeLast(2)
+        XCTAssertEqual(Solver.solve(game), before)
+    }
+
+    /// When entries disagree, the sheet shows them all but nothing worked out.
+    func testDisagreeingEntriesStopTheDeductions() {
+        var game = six([.hasCard(player: 1, card: "Rope"), .hasCard(player: 2, card: "Rope"), .lacksCard(player: 3, card: "Hall")])
+        let sheet = Solver.solve(game)
+        XCTAssertNotNil(sheet.contradiction)
+        XCTAssertEqual(sheet.mark(card: "Rope", owner: 1), .has)
+        XCTAssertEqual(sheet.mark(card: "Rope", owner: 2), .has)
+        XCTAssertEqual(sheet.mark(card: "Hall", owner: 3), .lacks, "entries after the mistake still show")
+        XCTAssertEqual(sheet.mark(card: "Rope", owner: 4), .unknown)
+        game.events.removeAll { if case .hasCard(_, 2, _) = $0 { return true } else { return false } }
+        XCTAssertNil(Solver.solve(game).contradiction)
+        XCTAssertEqual(Solver.solve(game).mark(card: "Rope", owner: 4), .lacks)
     }
 
     func testContradictionIsReported() {
