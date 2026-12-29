@@ -18,6 +18,8 @@ enum Theme {
     static let tertiaryText = Color(uiColor: .tertiaryLabel)
 
     static let accent = dynamic(light: 0x4F46E5, dark: 0x8B8CFF)
+    /// Text on the accent colour, which is pale in dark mode.
+    static let onAccent = dynamic(light: 0xFFFFFF, dark: 0x000000)
     /// "Has it".
     static let has = Color(uiColor: .systemGreen)
 

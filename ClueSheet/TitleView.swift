@@ -1,140 +1,143 @@
-import ClueEngine
 import SwiftUI
 
-/// Where the app's screens lead, from the title screen on.
-enum Route: Hashable {
-    /// Set up a new game of the version with this name.
-    case setup(String)
-    case sheet
-}
-
-/// The title screen: carry on with the saved game, or pick a version of
-/// Clue to start a new one. Unfolded, the title sits left of the fold and
-/// the versions right of it.
+/// The title screen: the name, Continue, New Game, and a cog for settings.
+/// Unfolded, nothing sits on the fold: the name goes on one side and the
+/// buttons on the other.
 struct TitleView: View {
+    let resume: () -> Void
+    let startNew: () -> Void
+
     @Environment(GameStore.self) private var store
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Binding var path: [Route]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var showingSettings = DemoGame.screen == "settings"
+    @State private var arrived = false
 
     var body: some View {
-        Group {
-            if sizeClass == .regular {
-                FoldSplit {
-                    ScrollView {
-                        hero.padding(24)
-                    }
-                    .defaultScrollAnchor(.center)
-                    .scrollBounceBehavior(.basedOnSize)
-                    .frame(maxWidth: .infinity)
+        GeometryReader { proxy in
+            let isWide = proxy.size.width > proxy.size.height
+            if sizeClass == .regular && isWide {
+                FoldSplit(showsDivider: false) {
+                    centered { name }
                 } trailing: {
-                    ScrollView {
-                        versions.padding(SheetLayout.margin)
-                    }
+                    centered { buttons }
+                }
+            } else if isWide {
+                // Folded and on its side: too short to stack.
+                HStack(spacing: 0) {
+                    centered { name }
+                    centered { buttons }
                 }
             } else {
-                ScrollView {
-                    VStack(spacing: 28) {
-                        hero
-                        versions
-                    }
-                    .padding(SheetLayout.margin)
+                // Upright. Unfolded, the fold runs across the middle.
+                VStack(spacing: 0) {
+                    centered { name }
+                    centered { buttons }
+                        .frame(height: sizeClass == .regular ? proxy.size.height / 2 : 220)
                 }
             }
         }
-        .background(Theme.background.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        .background { backdrop }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Settings", systemImage: "gearshape") { showingSettings = true }
+            }
+        }
+        .sheet(isPresented: $showingSettings) {
+            NavigationStack { SettingsView() }
+        }
+        .onAppear {
+            withAnimation(reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.2)) { arrived = true }
+        }
     }
 
-    private var hero: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 40, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 88, height: 88)
-                .background(Theme.accent.gradient, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    private func centered(@ViewBuilder _ content: () -> some View) -> some View {
+        content()
+            .padding(.horizontal, 28)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var name: some View {
+        VStack(spacing: 22) {
+            LogoMark()
+                .frame(width: 112, height: 112)
+                .shadow(color: Theme.accent.opacity(0.35), radius: 24, y: 12)
+                .scaleEffect(arrived ? 1 : 0.86)
                 .accessibilityHidden(true)
-            VStack(spacing: 4) {
-                Text("Clue Sheet")
-                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                    .accessibilityAddTraits(.isHeader)
-                Text("Your detective notepad")
-                    .foregroundStyle(.secondary)
-            }
-            .multilineTextAlignment(.center)
+            Text("Clue Sheet")
+                .font(.system(size: 42, weight: .bold, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+        }
+        .opacity(arrived ? 1 : 0)
+    }
+
+    private var buttons: some View {
+        VStack(spacing: 14) {
             if let game = store.game {
-                Button {
-                    path = [.sheet]
-                } label: {
+                Button(action: resume) {
                     VStack(spacing: 2) {
-                        Text("Continue game").font(.headline)
+                        Text("Continue").font(.title3.weight(.semibold))
                         Text("\(game.edition.name), \(game.players.count) players")
                             .font(.subheadline)
                             .opacity(0.85)
                     }
-                    .frame(maxWidth: 280)
+                    .frame(maxWidth: .infinity, minHeight: 48)
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .padding(.top, 8)
+                .buttonStyle(.glassProminent)
+                Button(action: startNew) { newGameLabel }
+                    .buttonStyle(.glass)
+            } else {
+                Button(action: startNew) { newGameLabel }
+                    .buttonStyle(.glassProminent)
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 12)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .frame(maxWidth: 320)
+        .opacity(arrived ? 1 : 0)
     }
 
-    private var versions: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("New game")
-                .font(.title2.bold())
-                .padding(.leading, 6)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(Edition.all) { edition in
-                Button {
-                    path = [.setup(edition.name)]
-                } label: {
-                    row(edition)
-                }
-                .buttonStyle(.plain)
-            }
-        }
+    private var newGameLabel: some View {
+        Text("New Game")
+            .font(.title3.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: 36)
     }
 
-    private func row(_ edition: Edition) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: Theme.icon(for: edition))
-                .font(.system(size: 19, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
-                .background(Theme.tint(for: edition).gradient,
-                            in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(edition.name).font(.headline)
-                Text(edition.summary)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Theme.tertiaryText)
-                .accessibilityHidden(true)
-        }
-        .padding(14)
-        .contentShape(Rectangle())
-        .cardBackground()
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
+    private var backdrop: some View {
+        LinearGradient(colors: [Theme.accent.opacity(0.16), Theme.accent.opacity(0.02)],
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
+            .background(Theme.background)
+            .ignoresSafeArea()
     }
 }
 
-extension Edition {
-    /// Such as "6 planets, 6 vehicles, 9 rooms".
-    var summary: String {
-        ClueEngine.Category.allCases
-            .map { "\(cards(in: $0).count) \(word(for: $0).many.lowercased())" }
-            .joined(separator: ", ")
+/// The app's mark: a magnifying glass that has found the answer. The app
+/// icon is the same drawing.
+struct LogoMark: View {
+    var body: some View {
+        Canvas { context, size in
+            let s = min(size.width, size.height)
+            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * s, y: y * s) }
+            let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s),
+                            cornerRadius: s * 0.24, style: .continuous)
+            context.fill(tile, with: .linearGradient(
+                Gradient(colors: [Color(red: 0.47, green: 0.44, blue: 0.98), Color(red: 0.25, green: 0.20, blue: 0.78)]),
+                startPoint: p(0.1, 0), endPoint: p(0.9, 1)))
+            var handle = Path()
+            handle.move(to: p(0.625, 0.625))
+            handle.addLine(to: p(0.775, 0.775))
+            context.stroke(handle, with: .color(.white), style: StrokeStyle(lineWidth: s * 0.095, lineCap: .round))
+            let lens = Path(ellipseIn: CGRect(x: 0.2 * s, y: 0.2 * s, width: 0.48 * s, height: 0.48 * s))
+            context.stroke(lens, with: .color(.white), lineWidth: s * 0.065)
+            var check = Path()
+            check.move(to: p(0.345, 0.445))
+            check.addLine(to: p(0.415, 0.515))
+            check.addLine(to: p(0.54, 0.375))
+            context.stroke(check, with: .color(.white),
+                           style: StrokeStyle(lineWidth: s * 0.06, lineCap: .round, lineJoin: .round))
+        }
     }
 }

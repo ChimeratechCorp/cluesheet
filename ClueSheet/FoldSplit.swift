@@ -17,6 +17,8 @@ import SwiftUI
 /// both ways, so this follows Apple's "split your content at a division"
 /// pattern instead.
 struct FoldSplit<Leading: View, Trailing: View>: View {
+    /// A hairline along the fold.
+    var showsDivider = true
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
 
@@ -34,6 +36,7 @@ struct FoldSplit<Leading: View, Trailing: View>: View {
                     Rectangle()
                         .fill(Theme.separator)
                         .frame(width: 0.5)
+                        .opacity(showsDivider ? 1 : 0)
                         // Down to the bottom edge, but not up through the title.
                         .ignoresSafeArea(edges: .bottom)
                 }

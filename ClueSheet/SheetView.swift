@@ -5,13 +5,14 @@ import SwiftUI
 struct SheetView: View {
     @Environment(GameStore.self) private var store
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Binding var path: [Route]
+    /// Goes to the new-game screens. This game stays until another starts.
+    let startNew: () -> Void
 
     @State private var showingSuggestion = DemoGame.has(DemoGame.logTurnArgument)
     @State private var showingHistory = false
     @State private var showingNotes = false
     @State private var showingTips = false
-    @State private var confirmingNewGame = false
+    @State private var showingSettings = false
     @State private var editing: Cell?
     @State private var numbering: Cell?
 
@@ -62,9 +63,8 @@ struct SheetView: View {
                         Button("History", systemImage: "clock") { showingHistory = true }
                         Button("Tips", systemImage: "lightbulb") { showingTips = true }
                     }
-                    Button("New game", systemImage: "arrow.counterclockwise", role: .destructive) {
-                        confirmingNewGame = true
-                    }
+                    Button("New Game", systemImage: "arrow.counterclockwise", action: startNew)
+                    Button("Settings", systemImage: "gearshape") { showingSettings = true }
                 }
             }
             .sheet(isPresented: $showingSuggestion) {
@@ -82,13 +82,8 @@ struct SheetView: View {
             .sheet(isPresented: $showingTips) {
                 NavigationStack { TipsView() }
             }
-            .confirmationDialog("Start a new game? This game will be cleared.",
-                                isPresented: $confirmingNewGame, titleVisibility: .visible) {
-                Button("New game", role: .destructive) {
-                    // Back to the title screen, to pick a version.
-                    path = []
-                    store.newGame()
-                }
+            .sheet(isPresented: $showingSettings) {
+                NavigationStack { SettingsView() }
             }
             .confirmationDialog(editTitle(game: game), isPresented: isEditing, titleVisibility: .visible,
                                 presenting: editing) { cell in
@@ -206,6 +201,7 @@ struct SheetGrid: View {
     @Binding var editing: SheetView.Cell?
 
     @Environment(GameStore.self) private var store
+    @Environment(AppSettings.self) private var settings
 
     var body: some View {
         GeometryReader { proxy in
@@ -241,6 +237,8 @@ struct SheetGrid: View {
                 .padding(.vertical, 8)
             }
         }
+        .tapFeedback(sheet, enabled: settings.haptics)
+        .tapFeedback(store.nameMarks, enabled: settings.haptics)
     }
 
     private func header(category: ClueEngine.Category, metrics: SheetLayout.Metrics) -> some View {
@@ -365,7 +363,7 @@ struct SheetGrid: View {
     }
 
     private func isLikely(_ card: Card, _ owner: Int) -> Bool {
-        store.advice?.likely[CellKey(card: card.name, owner: owner)] != nil
+        settings.showsLikely && store.advice?.likely[CellKey(card: card.name, owner: owner)] != nil
     }
 
     private func markDescription(_ mark: Mark) -> String {

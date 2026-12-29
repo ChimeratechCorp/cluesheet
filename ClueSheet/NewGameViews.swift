@@ -1,0 +1,311 @@
+import ClueEngine
+import SwiftUI
+
+/// Step 1 of a new game: which version of Clue is on the table.
+struct VersionsView: View {
+    let selected: Edition
+    let choose: (Edition) -> Void
+
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    var body: some View {
+        Group {
+            if sizeClass == .regular {
+                let half = (Edition.all.count + 1) / 2
+                FoldSplit(showsDivider: false) {
+                    list(Array(Edition.all.prefix(half)))
+                } trailing: {
+                    list(Array(Edition.all.dropFirst(half)))
+                }
+            } else {
+                list(Edition.all)
+            }
+        }
+        .background(Theme.background.ignoresSafeArea())
+        .navigationTitle("Choose a Version")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func list(_ editions: [Edition]) -> some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                ForEach(editions) { edition in
+                    Button { choose(edition) } label: { row(edition) }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(edition.name == selected.name ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, SheetLayout.margin)
+            .padding(.vertical, 8)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private func row(_ edition: Edition) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: Theme.icon(for: edition))
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 48, height: 48)
+                .background(Theme.tint(for: edition).gradient,
+                            in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(edition.name).font(.headline)
+                Text(edition.summary)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.tertiaryText)
+                .accessibilityHidden(true)
+        }
+        .padding(16)
+        .contentShape(Rectangle())
+        .cardBackground()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Step 2: who's playing, in turn order, and how many cards each holds.
+struct PlayersView: View {
+    @Bindable var newGame: NewGame
+    let next: () -> Void
+
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    var body: some View {
+        Group {
+            if sizeClass == .regular {
+                FoldSplit(showsDivider: false) {
+                    Form { table }
+                } trailing: {
+                    Form { names }
+                        .safeAreaInset(edge: .bottom) { nextButton }
+                }
+            } else {
+                Form {
+                    table
+                    names
+                }
+                .safeAreaInset(edge: .bottom) { nextButton }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background.ignoresSafeArea())
+        .navigationTitle("Players")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var nextButton: some View {
+        StepButton(title: "Next", hint: newGame.playerProblems.first, action: next)
+    }
+
+    @ViewBuilder
+    private var table: some View {
+        Section {
+            LabeledContent("Version", value: newGame.edition.name)
+            Stepper("\(newGame.players.count) players", value: $newGame.playerCount, in: 3...6)
+            Picker("I am", selection: $newGame.me) {
+                ForEach(newGame.players.indices, id: \.self) { i in
+                    Text(newGame.players[i].name).tag(i)
+                }
+            }
+        }
+        if newGame.leftoverCount > 0 {
+            Section {
+                Picker("Leftover cards", selection: Binding(get: { newGame.leftovers },
+                                                            set: { newGame.handle(leftovers: $0) })) {
+                    Text("Dealt out").tag(Leftovers.dealt)
+                    Text("Face up").tag(Leftovers.faceUp)
+                    Text("Face down").tag(Leftovers.faceDown)
+                }
+            } footer: {
+                Text(leftoverNote)
+            }
+        }
+    }
+
+    private var names: some View {
+        Section {
+            ForEach($newGame.players) { $player in
+                HStack {
+                    TextField("Name", text: $player.name)
+                        .submitLabel(.done)
+                    if newGame.leftovers == .dealt {
+                        Stepper("\(player.handSize) cards", value: $player.handSize, in: 0...newGame.edition.dealtCount)
+                            .fixedSize()
+                    } else {
+                        // Everyone gets the same, so there's nothing to set.
+                        Text("\(player.handSize) cards").foregroundStyle(.secondary)
+                    }
+                }
+            }
+        } header: {
+            Text("Turn order")
+        } footer: {
+            Text("Go around the table clockwise.")
+        }
+    }
+
+    private var leftoverNote: String {
+        let cards = newGame.leftoverCount == 1 ? "1 card doesn't" : "\(newGame.leftoverCount) cards don't"
+        switch newGame.leftovers {
+        case .dealt: return "\(cards) divide evenly, so some players get one more. Set who has what."
+        case .faceUp: return "\(cards) divide evenly. Everyone can see them, so you pick them next."
+        case .faceDown: return "\(cards) divide evenly. They get their own column on the sheet. When you see one, tap its square there."
+        }
+    }
+}
+
+/// Step 3: tap the cards you were dealt, and any that lie face up.
+struct HandView: View {
+    let newGame: NewGame
+    let start: () -> Void
+
+    @Environment(GameStore.self) private var store
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    @State private var pile = NewGame.Pile.hand
+    @State private var confirming = false
+
+    var body: some View {
+        Group {
+            if sizeClass == .regular {
+                FoldSplit(showsDivider: false) {
+                    cards([.suspect, .weapon])
+                } trailing: {
+                    cards([.room])
+                        .safeAreaInset(edge: .bottom) { startButton }
+                }
+            } else {
+                cards(ClueEngine.Category.allCases)
+                    .safeAreaInset(edge: .bottom) { startButton }
+            }
+        }
+        .safeAreaInset(edge: .top) { pilePicker }
+        .background(Theme.background.ignoresSafeArea())
+        .navigationTitle("Your Cards")
+        .navigationBarTitleDisplayMode(.inline)
+        .tapFeedback(newGame.hand.union(newGame.faceUp), enabled: settings.haptics)
+    }
+
+    @ViewBuilder
+    private var pilePicker: some View {
+        if newGame.faceUpCount > 0 {
+            Picker("Picking", selection: $pile) {
+                Text("My hand \(newGame.hand.count)/\(newGame.handSize)").tag(NewGame.Pile.hand)
+                Text("Face up \(newGame.faceUp.count)/\(newGame.faceUpCount)").tag(NewGame.Pile.faceUp)
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: 420)
+            .padding(.horizontal, SheetLayout.margin)
+            .padding(.bottom, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var startButton: some View {
+        StepButton(title: "Start Game", hint: newGame.nextStep) {
+            if store.game == nil { start() } else { confirming = true }
+        }
+        .confirmationDialog("Start this game? Your current game will be cleared.",
+                            isPresented: $confirming, titleVisibility: .visible) {
+            Button("Start Game", role: .destructive, action: start)
+        }
+    }
+
+    private func cards(_ categories: [ClueEngine.Category]) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(categories, id: \.self) { category in
+                    Label(newGame.edition.word(for: category).many,
+                          systemImage: Theme.icon(for: category, in: newGame.edition))
+                        .font(.headline)
+                        .foregroundStyle(Theme.tint(for: category))
+                        .padding(.leading, 6)
+                        .padding(.top, 6)
+                        .accessibilityAddTraits(.isHeader)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], spacing: 8) {
+                        ForEach(newGame.edition.cards(in: category)) { card in tile(card.name) }
+                    }
+                    .padding(.bottom, 8)
+                }
+            }
+            .padding(.horizontal, SheetLayout.margin)
+        }
+    }
+
+    private func tile(_ card: String) -> some View {
+        let isPicked = newGame.picked(pile).contains(card)
+        let isElsewhere = !isPicked && newGame.hand.union(newGame.faceUp).contains(card)
+        return Button {
+            newGame.toggle(card, in: pile)
+        } label: {
+            HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(card)
+                        .font(.subheadline.weight(isPicked ? .semibold : .regular))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                        .multilineTextAlignment(.leading)
+                    if isElsewhere {
+                        Text(pile == .hand ? "Face up" : "In your hand").font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 0)
+                if isPicked {
+                    Image(systemName: "checkmark").font(.footnote.weight(.bold))
+                }
+            }
+            .foregroundStyle(isPicked ? AnyShapeStyle(Theme.onAccent) : AnyShapeStyle(Theme.primaryText))
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(isPicked ? Theme.accent : Theme.card,
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!newGame.canToggle(card, in: pile))
+        .opacity(newGame.canToggle(card, in: pile) ? 1 : 0.45)
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
+    }
+}
+
+/// The button that moves setup along. While something's missing, it says
+/// what instead.
+struct StepButton: View {
+    let title: String
+    let hint: String?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(hint ?? title)
+                .font(.headline)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, minHeight: 32)
+        }
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .disabled(hint != nil)
+        .frame(maxWidth: 360)
+        .padding(.horizontal, SheetLayout.margin)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+extension Edition {
+    /// Such as "6 planets, 6 vehicles, 9 rooms".
+    var summary: String {
+        ClueEngine.Category.allCases
+            .map { "\(cards(in: $0).count) \(word(for: $0).many.lowercased())" }
+            .joined(separator: ", ")
+    }
+}

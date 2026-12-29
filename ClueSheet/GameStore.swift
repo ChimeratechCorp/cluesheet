@@ -99,10 +99,11 @@ final class GameStore {
         game?.events.removeAll { $0.id == event.id }
     }
 
-    func newGame() {
-        game = nil
+    /// Replace the game in progress, its notes and its name marks.
+    func start(_ newGame: Game) {
         notes = ""
         nameMarks = [:]
+        game = newGame
     }
 
     /// Cross out, then circle, then clear a card name.

@@ -21,11 +21,22 @@ enum DemoGame {
     /// With `-demoGame`, a Star Wars game with two cards face up.
     static let starWarsArgument = "-starWars"
 
-    /// The title screen, unless a launch argument asks for something else:
-    /// `-setup "Star Wars"` opens the setup page for that version.
+    /// For screenshots: `-screen` opens versions, players, hand or settings,
+    /// and `-version "Star Wars"` picks the version being set up.
+    static var screen: String? { UserDefaults.standard.string(forKey: "screen") }
+
     static var startingPath: [Route] {
-        if let name = UserDefaults.standard.string(forKey: "setup") { return [.setup(name)] }
-        return has(launchArgument) ? [.sheet] : []
+        switch screen {
+        case "versions": return [.versions]
+        case "players": return [.versions, .players]
+        case "hand": return [.versions, .players, .hand]
+        default: return has(launchArgument) && screen == nil ? [.sheet] : []
+        }
+    }
+
+    static var startingEdition: Edition {
+        let name = UserDefaults.standard.string(forKey: "version")
+        return Edition.all.first { $0.name == name } ?? .classic
     }
 
     static var starWarsGame: Game {
