@@ -32,7 +32,8 @@ struct FoldSplit<Leading: View, Trailing: View>: View {
                     Rectangle()
                         .fill(Theme.separator)
                         .frame(width: 0.5)
-                        .ignoresSafeArea()
+                        // Down to the bottom edge, but not up through the title.
+                        .ignoresSafeArea(edges: .bottom)
                 }
                 .frame(width: gap.width)
                 trailing

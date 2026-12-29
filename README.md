@@ -2,21 +2,19 @@
 
 An iPhone app that replaces the paper detective notepad in the board game Clue (Cluedo).
 You enter what happens at the table, and the app crosses off cards, works out who holds
-what, and tells you when it knows what's in the envelope.
+what.
 
 ## What it does
 
 - **Setup:** enter the players in turn order, their hand sizes (filled in for you), which
   player you are, and the cards in your hand.
-- **The sheet:** a row for every suspect, weapon and room, and a column for every player
-  plus the envelope. ✓ means that player has the card, ✗ means they don't, blank means
+- **The sheet:** a row for every suspect, weapon and room, and a column for every player. ✓ means that player has the card, ✗ means they don't, blank means
   not known yet. Tap any square to record something you learned yourself.
 - **Log turn:** after each suggestion, pick who suggested, the three cards, and who showed
   a card (or nobody). If you made the suggestion, also pick the card you were shown.
   Players asked before the one who showed are recorded as having none of the three.
   Wrong accusations can be logged too.
-- **Solution banner:** shows each part of the answer once it's certain, or how many
-  candidates are left.
+- **Name marks:** tap a card name to cross it out, again to circle it, again to clear it.
 - **History:** every entry, newest first. Swipe to delete a mistake and the sheet is
   recalculated. If entries contradict each other, a red warning tells you what conflicts.
 - **Helper switch** (⋯ menu, on by default): when on, the sheet fills in everything that
@@ -28,11 +26,10 @@ what, and tells you when it knows what's in the envelope.
   one number from a turn is left, that's the card the player showed: check it off
   yourself, or let the Helper do it.
 - **Notes:** a blank notepad for hunches and reminders.
-- **iPhone Duo (foldable):** unfolded, the screen splits at the fold: notes on the left
-  half, the clue sheet on the right. (Any screen at least 600 points wide does the same,
-  such as an iPad or the folded Duo turned sideways.)
-  A switch at the top of the left half flips it to the history. On a folded phone, notes
-  and history are in the ⋯ menu.
+- **iPhone Duo (foldable):** unfolded, the screen splits in two: notes on the left, the
+  clue sheet on the right. Held upright, the split sits exactly on the fold. A switch at
+  the top of the left half flips it to the history. Folded, the sheet has the whole
+  screen, and notes and history are in the ⋯ menu.
 - The game and notes are saved automatically, so closing the app doesn't lose them.
 
 ### How it deduces
@@ -62,14 +59,14 @@ ClueEngine/            Swift package with the deduction logic and its tests
 
 ## Running it on a Mac
 
-You need a Mac with **Xcode 16 or later** (free from the Mac App Store). The app needs
-iOS 17 or later.
+You need a Mac with **Xcode 27.1 or later** (free from the Mac App Store). The app needs
+iOS 27.1 or later, the version the iPhone Duo shipped with.
 
 1. Get the code: in Terminal, run
    `git clone https://github.com/ChimeratechCorp/cluesheet.git`
    (or on GitHub click **Code → Download ZIP** and unzip it).
 2. Double-click `ClueSheet.xcodeproj` to open it in Xcode.
-3. At the top of the Xcode window, pick an iPhone simulator (for example "iPhone 16")
+3. At the top of the Xcode window, pick an iPhone simulator (for example "iPhone Duo")
    and press the ▶ Run button. The app opens in the simulator.
 
 ### On your own iPhone
