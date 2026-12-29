@@ -67,7 +67,6 @@ struct CustomView: View {
         return Section {
             ValueRow("Called") {
                 TextField(word, text: group.word)
-                    .multilineTextAlignment(.trailing)
                     .submitLabel(.done)
                     .accessibilityLabel("What these cards are called")
             }

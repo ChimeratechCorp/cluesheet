@@ -60,6 +60,7 @@ struct PickRow<Value: Hashable, Options: View>: View {
     let title: String
     @Binding var selection: Value
     @ViewBuilder var options: Options
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(_ title: String, selection: Binding<Value>, @ViewBuilder options: () -> Options) {
         self.title = title
@@ -68,18 +69,33 @@ struct PickRow<Value: Hashable, Options: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            Text(title)
-                .accessibilityHidden(true)
-            Spacer(minLength: 0)
-            Picker(title, selection: $selection) { options }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .tint(Theme.accent)
-                // The menu button's own padding would push it off the edge.
-                .padding(.trailing, -12)
-                .padding(.vertical, -6)
+        // The menu button's own padding would push it off the edge.
+        if typeSize.isAccessibilitySize {
+            // The largest text needs a line for each.
+            VStack(alignment: .leading, spacing: 4) {
+                label
+                picker.padding(.leading, -12)
+            }
+        } else {
+            HStack(spacing: 12) {
+                label
+                Spacer(minLength: 0)
+                picker
+                    .padding(.trailing, -12)
+                    .padding(.vertical, -6)
+            }
         }
+    }
+
+    private var label: some View {
+        Text(title).accessibilityHidden(true)
+    }
+
+    private var picker: some View {
+        Picker(title, selection: $selection) { options }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .tint(Theme.accent)
     }
 }
 
@@ -87,6 +103,7 @@ struct PickRow<Value: Hashable, Options: View>: View {
 struct ValueRow<Value: View>: View {
     let title: String
     @ViewBuilder var value: Value
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(_ title: String, @ViewBuilder value: () -> Value) {
         self.title = title
@@ -94,10 +111,17 @@ struct ValueRow<Value: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            Text(title)
-            Spacer(minLength: 0)
-            value
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                value.multilineTextAlignment(.leading)
+            }
+        } else {
+            HStack(spacing: 12) {
+                Text(title)
+                Spacer(minLength: 0)
+                value.multilineTextAlignment(.trailing)
+            }
         }
     }
 }
@@ -145,6 +169,8 @@ extension View {
     func noirTitle(_ title: String) -> some View {
         navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
+            // Scrolling one pane would hide the title and move the other pane.
+            .toolbarMinimizationBehavior(.never, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .title) {
                     Text(title)

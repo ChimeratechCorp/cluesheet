@@ -6,8 +6,12 @@ struct AboutView: View {
         ScrollView {
             VStack(spacing: 22) {
                 VStack(spacing: 6) {
+                    // On the dark of the app icon: the glass is see-through.
                     LogoMark()
-                        .frame(width: 96, height: 96)
+                        .padding(10)
+                        .frame(width: 104, height: 104)
+                        .background(Color("LaunchBackground"), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .padding(.bottom, 8)
                         .accessibilityHidden(true)
                     Text("Clue Sheet")
                         .font(.system(.title, design: .serif, weight: .bold))

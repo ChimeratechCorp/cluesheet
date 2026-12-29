@@ -31,6 +31,9 @@ enum Theme {
     /// Something that doesn't add up.
     static let warning = dynamic(light: 0xA3262E, dark: 0xF08A8A)
 
+    /// Behind the white of a swipe's Delete button, in both modes.
+    static let deleteAction = dynamic(light: 0xA3262E, dark: 0xB3363E)
+
     /// Corner radius of the cards.
     static let cornerRadius: CGFloat = 12
     /// Of buttons and tiles.

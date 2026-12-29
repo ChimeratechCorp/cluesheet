@@ -196,31 +196,31 @@ private struct Engine {
             switch event {
             case .hasCard(_, let player, let card):
                 let c = try index(of: card)
-                try set(c, player, .has, "\(ownerName(player)) can't both have and lack \(card).",
+                try set(c, player, .has, "\(subject(player)) can't both have and lack \(card).",
                         why: "You entered this.")
             case .lacksCard(_, let player, let card):
                 let c = try index(of: card)
-                try set(c, player, .lacks, "\(ownerName(player)) can't both have and lack \(card).",
+                try set(c, player, .lacks, "\(subject(player)) can't both have and lack \(card).",
                         why: "You entered this.")
             case .suggestion(let s):
                 let cs = try s.cards.map { try index(of: $0) }
                 let turn = turns[s.id] ?? 0
                 for p in s.passers(playerCount: game.players.count) {
                     for c in cs {
-                        try set(c, p, .lacks, "\(ownerName(p)) passed on \(sheet.cards[c].name) but is marked as having it.",
+                        try set(c, p, .lacks, "\(subject(p)) passed on \(sheet.cards[c].name) but \(p == game.me ? "are" : "is") marked as having it.",
                                 why: "\(subject(p)) couldn't show it on turn \(turn).")
                     }
                 }
                 if let shower = s.shower {
                     if let shown = s.shownCard {
                         let c = try index(of: shown)
-                        try set(c, shower, .has, "\(ownerName(shower)) showed \(shown) but is marked as lacking it.",
+                        try set(c, shower, .has, "\(subject(shower)) showed \(shown) but \(shower == game.me ? "are" : "is") marked as lacking it.",
                                 why: "\(ownerName(shower)) showed it to you on turn \(turn).")
                     } else {
                         let remaining = try s.cards.filter { !(crossed[s.id]?.contains($0) ?? false) }
                             .map { try index(of: $0) }
                         atLeastOne.append(AtLeastOne(owner: shower, cards: remaining,
-                            reason: "\(ownerName(shower)) showed a card for \(s.cards.joined(separator: ", ")) but can't hold any of them.",
+                            reason: "\(subject(shower)) showed a card for \(s.cards.joined(separator: ", ")) but can't hold any of them.",
                             why: "\(subject(shower)) showed a card on turn \(turn) and can't have the others."))
                     }
                 }

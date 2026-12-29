@@ -42,10 +42,10 @@ struct NumberView: View {
                 picker(.weapon)
                 picker(.room)
             } header: {
-                Text("Cards \(game.players[player].name) may have shown")
+                Text("Cards \(player == game.me ? "you" : game.players[player].name) may have shown")
             } footer: {
                 Text(cards.count > 1
-                     ? "\(game.players[player].name) has at least one of these."
+                     ? "\(player == game.me ? "You have" : "\(game.players[player].name) has") at least one of these."
                      : "Pick two or three cards. A number on one card is only a note.")
             }
         }

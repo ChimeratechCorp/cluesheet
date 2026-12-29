@@ -43,7 +43,6 @@ struct SettingsView: View {
             Section("You") {
                 ValueRow("Your name") {
                     TextField("Me", text: $settings.name)
-                        .multilineTextAlignment(.trailing)
                         .submitLabel(.done)
                 }
             }

@@ -230,6 +230,8 @@ struct SheetGrid: View {
                     .frame(width: 24, height: 26)
                 Text(game.edition.word(for: category).many)
                     .font(Theme.heading(.headline))
+                    // The column's width is fixed, so past this it's cut off.
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
                     .foregroundStyle(Theme.primaryText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)

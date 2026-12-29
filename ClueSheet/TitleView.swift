@@ -105,6 +105,7 @@ struct TitleView: View {
                             .font(.subheadline)
                             .opacity(0.85)
                     }
+                    .multilineTextAlignment(.center)
                     .padding(.vertical, 10)
                 }
                 .buttonStyle(NoirButtonStyle())

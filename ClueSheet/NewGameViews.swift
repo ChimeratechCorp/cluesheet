@@ -111,6 +111,7 @@ struct PlayersView: View {
     @Bindable var newGame: NewGame
     let next: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
@@ -166,16 +167,19 @@ struct PlayersView: View {
     }
 
     private var names: some View {
-        Section {
+        // The largest text needs a line for the name and one for the cards.
+        let isLarge = typeSize.isAccessibilitySize
+        let row = isLarge ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        return Section {
             ForEach($newGame.players) { $player in
-                HStack {
+                row {
                     TextField("Name", text: $player.name)
                         .submitLabel(.done)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
                     if newGame.leftovers == .dealt {
                         CountStepper("^[\(player.handSize) card](inflect: true)", value: $player.handSize, in: 0...newGame.edition.dealtCount)
-                            .fixedSize()
+                            .fixedSize(horizontal: !isLarge, vertical: true)
                             .accessibilityLabel("Cards for \(player.name)")
                             .accessibilityValue("\(player.handSize)")
                     } else {

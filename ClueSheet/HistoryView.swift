@@ -39,6 +39,7 @@ struct HistoryView: View {
                         .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                         .swipeActions {
                             Button("Delete", role: .destructive) { store.remove(event) }
+                                .tint(Theme.deleteAction)
                         }
                         .listRowInsets(EdgeInsets(top: 9, leading: SheetLayout.margin + 16, bottom: 9, trailing: SheetLayout.margin + 16))
                         .listRowBackground(rowBackground(isFirst: event.id == events.first?.id,
@@ -79,13 +80,16 @@ struct HistoryView: View {
 
     private func describe(_ event: Event, game: Game) -> String {
         func name(_ i: Int) -> String {
-            game.ownerName(i)
+            i == game.me ? "You" : game.ownerName(i)
+        }
+        func has(_ i: Int) -> String {
+            i == game.me ? "You have" : "\(game.ownerName(i)) has"
         }
         switch event {
         case .hasCard(_, let p, let card):
-            return "\(name(p)) has \(card)"
+            return "\(has(p)) \(card)"
         case .lacksCard(_, let p, let card):
-            return "\(name(p)) doesn't have \(card)"
+            return "\(name(p)) \(p == game.me ? "don't" : "doesn't") have \(card)"
         case .suggestion(let s):
             let cards = s.cards.joined(separator: ", ")
             let turn = game.turnNumbers()[s.id].map { "Turn \($0): " } ?? ""
@@ -98,9 +102,10 @@ struct HistoryView: View {
             return "\(name(p)) wrongly accused \(cards.joined(separator: ", "))."
         case .numbered(_, let number, let p, let cards):
             let list = cards.joined(separator: ", ")
+            let whom = p == game.me ? "yourself" : game.ownerName(p)
             return cards.count > 1
-                ? "You wrote \(number) for \(name(p)): \(list). \(name(p)) has at least one of these."
-                : "You wrote \(number) for \(name(p)): \(list). Give another card the same number to make it count."
+                ? "You wrote \(number) for \(whom): \(list). \(has(p)) at least one of these."
+                : "You wrote \(number) for \(whom): \(list). Give another card the same number to make it count."
         case .crossedOut(_, let suggestion, let card):
             let turn = game.turnNumbers()[suggestion].map { "turn \($0)" } ?? "a deleted turn"
             return "Crossed out \(card) for \(turn)."
