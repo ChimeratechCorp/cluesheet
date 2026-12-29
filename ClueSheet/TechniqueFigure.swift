@@ -135,6 +135,7 @@ struct TechniqueView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityPlayAnimatedImages) private var playsAnimatedImages
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var clip = Clip()
     @State private var isPlaying = false
     @State private var width: CGFloat = 0
@@ -142,8 +143,8 @@ struct TechniqueView: View {
     @State private var position = ScrollPosition(edge: .top)
 
     private var size: CGSize { TechniqueFigure.size(of: technique) }
-    /// Room for the steps beside the sheet.
-    private var isWide: Bool { width > size.width + 260 }
+    /// Room for the steps beside the sheet. The largest text needs the full width.
+    private var isWide: Bool { width > size.width + 260 && !typeSize.isAccessibilitySize }
 
     var body: some View {
         ScrollView {
@@ -161,8 +162,9 @@ struct TechniqueView: View {
                 layout {
                     VStack(spacing: 12) {
                         // Under a tall sheet the list can be off the screen,
-                        // so the words for this step go on top.
-                        if !isWide {
+                        // so the words for this step go on top. At the largest
+                        // text sizes they'd push the sheet off instead.
+                        if !isWide && !typeSize.isAccessibilitySize {
                             StepCaption(technique: technique, index: clip.index)
                                 .font(.subheadline)
                                 .multilineTextAlignment(.center)
