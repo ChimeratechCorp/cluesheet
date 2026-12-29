@@ -6,7 +6,6 @@ import SwiftUI
 /// for a larger one with every step.
 struct TechniqueRow: View {
     let technique: Technique
-    let zoom: Namespace.ID
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityPlayAnimatedImages) private var playsAnimatedImages
@@ -14,13 +13,11 @@ struct TechniqueRow: View {
     var body: some View {
         NavigationLink {
             TechniqueView(technique: technique)
-                .navigationTransition(.zoom(sourceID: technique.id, in: zoom))
         } label: {
             VStack(alignment: .leading, spacing: 12) {
                 HelpRow(icon: technique.icon, title: technique.title, detail: technique.detail)
                 ExamplePicture(technique: technique,
                                isLooping: technique.isBestInMotion && !reduceMotion && playsAnimatedImages)
-                    .matchedTransitionSource(id: technique.id, in: zoom)
                     .accessibilityHidden(true)
             }
             .contentShape(Rectangle())

@@ -10,8 +10,6 @@ struct HelpView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var page = Page.advanced
-    /// Ties each example to its enlarged version.
-    @Namespace private var zoom
 
     var body: some View {
         VStack(spacing: 0) {
@@ -47,7 +45,7 @@ struct HelpView: View {
         let sections = Technique.all.reduce(into: [String]()) { if $0.last != $1.section { $0.append($1.section) } }
         ForEach(sections, id: \.self) { name in
             Section {
-                ForEach(Technique.all.filter { $0.section == name }) { TechniqueRow(technique: $0, zoom: zoom) }
+                ForEach(Technique.all.filter { $0.section == name }) { TechniqueRow(technique: $0) }
             } header: {
                 Text(name)
             } footer: {
