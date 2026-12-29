@@ -231,8 +231,9 @@ final class SolverTests: XCTestCase {
     }
 
     func testWithoutDeductionOnlyEntriesAreMarked() {
+        // I can show the Knife, so the entries agree.
         var game = makeGame(myCards: myHand)
-        game.events.append(.suggestion(Suggestion(suggester: 1, cards: ["Prof. Plum", "Wrench", "Study"], shower: 0)))
+        game.events.append(.suggestion(Suggestion(suggester: 1, cards: ["Prof. Plum", "Knife", "Study"], shower: 0)))
         let sheet = Solver.solve(game, deduce: false)
         XCTAssertEqual(sheet.mark(card: "Knife", owner: 0), .has)
         XCTAssertEqual(sheet.mark(card: "Knife", owner: 1), .unknown, "no one-owner-per-card rule")
