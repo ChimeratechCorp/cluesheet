@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// Help, from the title screen or the game's ⋯ menu: advanced tips, and what
-/// every mark on the sheet means.
+/// Help, from the title screen or the game's ⋯ menu: the deductions
+/// that solve the sheet, tips on playing, and what every mark means.
 struct HelpView: View {
     private enum Page: String, CaseIterable {
-        case tips = "Advanced Tips", sheet = "Using the Sheet"
+        case advanced = "Advanced", tips = "Tips", sheet = "Using the Sheet"
     }
 
     @Environment(\.dismiss) private var dismiss
-    @State private var page = Page.tips
+    @State private var page = Page.advanced
 
     var body: some View {
         VStack(spacing: 0) {
@@ -21,6 +21,7 @@ struct HelpView: View {
             .padding(.vertical, 8)
             NoirForm {
                 switch page {
+                case .advanced: techniques
                 case .tips: tips
                 case .sheet: marks
                 }
@@ -32,6 +33,49 @@ struct HelpView: View {
             ToolbarItem(placement: .confirmationAction) {
                 ConfirmButton("Done") { dismiss() }
             }
+        }
+    }
+
+    /// What Solver.swift does, in words. Keep the two in step.
+    @ViewBuilder
+    private var techniques: some View {
+        Section("Count the hand") {
+            row("person.fill.checkmark", Theme.accent, "Close out a full hand",
+                "Bo holds 3 cards and you know all 3. Every other square in Bo's column is an X.")
+            row("square.grid.3x1.below.line.grid.1x2", Theme.accent, "Fill the last open squares",
+                "Bo holds 3 cards and only 3 squares in Bo's column aren't X'd. Bo has all 3.")
+            row("rectangle.split.3x1.fill", Theme.accent, "Use up the hand with separate turns",
+                "Bo has 2 cards left to find and showed a card on two turns that had no cards in common. If you don't already know Bo has any of those six, one came from each turn, and the rest of Bo's open squares are X's.")
+        }
+        Section("One card, one place") {
+            row("arrow.left.and.right", Theme.accent, "X out the row",
+                "Once you know who has a card, it's an X for everyone else, and it can't be the answer.")
+            row("envelope.fill", Theme.accent, "X'd all the way across",
+                "If a card is an X in every column, nobody has it. It's the answer.")
+            row("person.fill.questionmark", Theme.accent, "Last one standing",
+                "If every suspect but one is ruled out as the answer, the one left is the answer, even with blanks in its row. The blanks become X's. The same goes for weapons and rooms.")
+            row("arrow.uturn.down", Theme.accent, "Work back from the answer",
+                "Once you know the murder weapon, every other weapon belongs to someone. If the Rope is an X in every column but one, that's who has it.")
+        }
+        Section("Narrow down what was shown") {
+            row("number", Theme.accent, "Two out, one left",
+                "Bo showed Plum, Rope or Hall. When two of them turn out to be X's, Bo has the third. This is what the small numbers are for.")
+            row("circle.grid.cross.fill", Theme.accent, "Find the overlap",
+                "Bo has 1 card left to find, but showed one of Green, Rope or Hall on one turn and one of Green, Wrench or Study on another. Unless a card you already know Bo has explains one of those turns, the last card is Green.")
+            row("person.2.fill", Theme.accent, "Two players, two cards",
+                "Bo and Cy each have the Rope or the Knife, and you don't know which. Between them they hold both, so both are X's for everyone else and neither is the answer. It works with three players and three cards too.")
+            row("hand.raised.fill", Theme.accent, "When nobody answers someone else",
+                "Cy asked and nobody showed a card. Each of the three is either in Cy's own hand or the answer. X one out for Cy and it's the answer, unless your version sets leftover cards face down.")
+        }
+        Section {
+            row("arrow.triangle.branch", Theme.accent, "Try it both ways",
+                "Pretend Bo has the Rope and follow it through. If someone ends up with too many cards, or there's no weapon left to be the answer, Bo can't have it.")
+            row("xmark.seal.fill", Theme.accent, "Learn from a wrong accusation",
+                "At least one of those three cards isn't the answer. If you're sure two of them are, rule out the third.")
+        } header: {
+            Text("Put it all together")
+        } footer: {
+            Text("These all work on a paper sheet too. The Helper does them for you; turn it off in Settings to work them out yourself.")
         }
     }
 
@@ -50,8 +94,6 @@ struct HelpView: View {
         Section("Read the sheet") {
             row("number", Theme.accent, "Chase the small numbers",
                 "One of the squares with the same number in a player's column is a card they showed. Rule out the others and you have it.")
-            row("person.fill.checkmark", Theme.accent, "Count each hand",
-                "Once you know all of a player's cards, everything else in their column is an X. The Helper does this for you.")
             row("sparkle.magnifyingglass", Theme.accent, "When nobody shows a card",
                 "Any of the three that you don't hold is in the envelope, unless your version sets leftover cards aside.")
         }

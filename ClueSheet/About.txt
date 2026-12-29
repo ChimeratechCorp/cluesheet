@@ -6,4 +6,4 @@ I started by adding just my favorite versions of Clue, but over time I kept addi
 
 I've never loved the other clue sheet apps out there. I'm not a fan of just keying in my turn and letting the app do the rest. I like taking notes myself. But I did add an optional Helper, based on techniques I've learned, for when you want a hand solving the game.
 
-You can read some of the advanced techniques I use under Advanced Tips in Help.
+You can read some of the advanced techniques I use under Advanced in Help.

@@ -6,8 +6,8 @@ what.
 
 ## What it does
 
-- **Title screen:** Continue your saved game, or New Game. The ? opens Help, with advanced
-  tips and what every mark means, and the cog opens Settings.
+- **Title screen:** Continue your saved game, or New Game. The ? opens Help, with the
+  deductions that solve a sheet, tips on playing and what every mark means, and the cog opens Settings.
 - **New game**, in three short screens:
   1. **Version:** Classic Clue, Clue (2023), Star Wars, Harry Potter, The Office, The
      Simpsons, Cluedo (UK) or Master Detective. Or make a **Custom Game**: type
