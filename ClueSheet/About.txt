@@ -1,1 +1,9 @@
-[Write why you made the app here, in place of this line. Nothing shows in the app until you do.]
+Welcome to my Clue Sheet app!
+
+First and foremost, I love Clue, so I wanted to make something that I personally wanted for myself. I like deducing the cards and making good suggestions to win the game. To me, Clue is like Sudoku combined with other logic puzzles: it's all deduction. Over the years, I've developed techniques that I think are very helpful. And with this app, you never have to worry about running out of clue sheets.
+
+I started by adding just my favorite versions of Clue, but over time I kept adding and adding until it felt like a good product to put on the App Store.
+
+I've never loved the other clue sheet apps out there. I'm not a fan of just keying in my turn and letting the app do the rest. I like taking notes myself. But I did add an optional Helper, based on techniques I've learned, for when you want a hand solving the game.
+
+You can read some of the advanced techniques I use under Advanced Tips in Help.
