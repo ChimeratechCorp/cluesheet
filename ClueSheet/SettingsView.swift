@@ -43,7 +43,7 @@ struct SettingsView: View {
             } footer: {
                 Text("The screen stays lit while the sheet is open. This uses more battery.")
             }
-            if !Feedback.address.isEmpty { FeedbackSection() }
+            FeedbackSection()
             Section {
                 LabeledContent("App version", value: Feedback.appVersion)
             } footer: {

@@ -7,7 +7,8 @@ import UIKit
 enum Feedback: CaseIterable, Identifiable {
     case idea, bug
 
-    static let address = ""
+    /// Where they go. The only place to change it.
+    static let address = "robertclaycruz@icloud.com"
 
     var id: Self { self }
 
