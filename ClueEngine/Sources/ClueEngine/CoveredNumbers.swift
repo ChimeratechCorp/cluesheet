@@ -1,5 +1,13 @@
 import Foundation
 
+/// What already explains a turn, so its number says nothing more.
+public enum Cover: Hashable {
+    /// A narrower number in the same column.
+    case number(Int)
+    /// One of the turn's cards, now that the player is known to have it.
+    case card(String)
+}
+
 extension Game {
     /// The 2-3 rule. A player showed one of three cards, and another number
     /// says they have one of just two of those. The second fact is narrower
@@ -7,9 +15,11 @@ extension Game {
     /// nothing about the third card and can be faded there. The card isn't
     /// ruled out: they may still have it.
     ///
-    /// For each square, the turns to fade, each with the number that covers
-    /// it. Numbers written by hand can cover a turn but are never faded.
-    public func coveredNumbers(sheet: Sheet) -> [CellKey: [UUID: Int]] {
+    /// The same goes once the player is known to have one of the three: the
+    /// turn is explained, and says nothing about the other two.
+    ///
+    /// For each square, the turns to fade, each with what covers it. Numbers written by hand can cover a turn but are never faded.
+    public func coveredNumbers(sheet: Sheet) -> [CellKey: [UUID: Cover]] {
         guard sheet.contradiction == nil else { return [:] }
         struct Group {
             let id: UUID
@@ -21,10 +31,15 @@ extension Game {
         let turns = turnNumbers()
         let crossed = crossedOutCards()
         var groups: [Group] = []
+        var covered: [CellKey: [UUID: Cover]] = [:]
         func add(_ id: UUID, _ number: Int, _ owner: Int, _ cards: [String], isHandwritten: Bool) {
-            // Once they're known to have one of the cards, nothing is open.
-            guard !cards.contains(where: { sheet.mark(card: $0, owner: owner) == .has }) else { return }
             let open = cards.filter { sheet.mark(card: $0, owner: owner) == .unknown }
+            if let known = cards.first(where: { sheet.mark(card: $0, owner: owner) == .has }) {
+                for card in open where !isHandwritten {
+                    covered[CellKey(card: card, owner: owner), default: [:]][id] = .card(known)
+                }
+                return
+            }
             groups.append(Group(id: id, number: number, owner: owner, cards: Set(open), isHandwritten: isHandwritten))
         }
         for event in events {
@@ -39,7 +54,6 @@ extension Game {
                 break
             }
         }
-        var covered: [CellKey: [UUID: Int]] = [:]
         for group in groups where !group.isHandwritten {
             // Only one other number may cover it. Going by two could fade
             // all but one of its squares, which would look like proof.
@@ -47,7 +61,7 @@ extension Game {
                 .filter({ $0.owner == group.owner && !$0.cards.isEmpty && $0.cards.isStrictSubset(of: group.cards) })
                 .min(by: { ($0.cards.count, $0.number) < ($1.cards.count, $1.number) }) else { continue }
             for card in group.cards.subtracting(cover.cards) {
-                covered[CellKey(card: card, owner: group.owner), default: [:]][group.id] = cover.number
+                covered[CellKey(card: card, owner: group.owner), default: [:]][group.id] = .number(cover.number)
             }
         }
         return covered

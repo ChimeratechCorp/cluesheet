@@ -440,12 +440,16 @@ private struct SquareMenu: ViewModifier {
         return likelihood(key) + faded(key)
     }
 
-    /// Which numbers in the square the 2-3 rule faded, and why.
+    /// Which numbers in the square are faded, and why.
     private func faded(_ key: CellKey) -> String {
         let covered = store.coveredNumbers[key] ?? [:]
         return marks.compactMap { mark in
             guard !mark.isCrossedOut, let by = covered[mark.suggestion] else { return nil }
-            return " The \(mark.turn) is faded because the \(by)s already explain that turn. They could still have this card."
+            let cause = switch by {
+            case .number(let number): "the \(number)s already explain that turn"
+            case .card(let card): "\(card) already explains that turn"
+            }
+            return " The \(mark.turn) is faded because \(cause). They could still have this card."
         }.joined()
     }
 

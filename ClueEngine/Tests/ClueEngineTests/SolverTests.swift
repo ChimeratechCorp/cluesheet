@@ -281,8 +281,15 @@ final class SolverTests: XCTestCase {
         // Only I have the Knife, so this turn leaves two cards.
         game.events.append(.suggestion(Suggestion(suggester: 1, cards: ["Prof. Plum", "Knife", "Study"], shower: 2)))
         let sheet = Solver.solve(game)
-        XCTAssertEqual(game.coveredNumbers(sheet: sheet), [CellKey(card: "Wrench", owner: 2): [wide.id: 2]])
+        XCTAssertEqual(game.coveredNumbers(sheet: sheet), [CellKey(card: "Wrench", owner: 2): [wide.id: .number(2)]])
         XCTAssertEqual(sheet.mark(card: "Wrench", owner: 2), .unknown, "faded, not ruled out")
+        // Once P2 is known to have the Study, both turns are explained.
+        var known = game
+        known.events.append(.hasCard(player: 2, card: "Study"))
+        let faded = known.coveredNumbers(sheet: Solver.solve(known))
+        XCTAssertEqual(faded[CellKey(card: "Wrench", owner: 2)], [wide.id: .card("Study")])
+        XCTAssertEqual(faded[CellKey(card: "Prof. Plum", owner: 2)]?.count, 2)
+        XCTAssertNil(faded[CellKey(card: "Study", owner: 2)])
         // The Wrench on another turn is no longer a card that fits two turns.
         game.events.append(.suggestion(Suggestion(suggester: 1, cards: ["Mr. Green", "Wrench", "Hall"], shower: 2)))
         let advice = Advisor.advise(game, sheet: Solver.solve(game))
@@ -297,7 +304,7 @@ final class SolverTests: XCTestCase {
         let wide = Suggestion(suggester: 1, cards: ["Prof. Plum", "Wrench", "Study"], shower: 2)
         game.events.append(.suggestion(wide))
         game.write(number: 10, player: 2, cards: ["Wrench", "Study"])
-        XCTAssertEqual(game.coveredNumbers(sheet: Solver.solve(game)), [CellKey(card: "Wrench", owner: 2): [wide.id: 8]])
+        XCTAssertEqual(game.coveredNumbers(sheet: Solver.solve(game)), [CellKey(card: "Wrench", owner: 2): [wide.id: .number(8)]])
     }
 
     /// A slip must not leave the marks it led to behind.
