@@ -399,6 +399,21 @@ final class SolverTests: XCTestCase {
             }
         }
     }
+
+    /// The sheet circles a name once the answer must be that card, and
+    /// crosses it out once someone holds it.
+    func testCardNobodyHasIsTheAnswerAndHeldCardIsNot() {
+        let players = zip(["Me", "Ann", "Bo"], [6, 6, 6]).map { Player(name: $0, handSize: $1) }
+        var game = Game(players: players, me: 0,
+                        myCards: ["Mr. Green", "Knife", "Rope", "Hall", "Study", "Lounge"])
+        game.events += [.lacksCard(player: 1, card: "Col. Mustard"), .lacksCard(player: 2, card: "Col. Mustard")]
+        let sheet = Solver.solve(game)
+        XCTAssertNil(sheet.contradiction)
+        XCTAssertEqual(sheet.mark(card: "Col. Mustard", owner: sheet.envelope), .has)
+        XCTAssertEqual(sheet.mark(card: "Mr. Green", owner: sheet.envelope), .lacks)
+        XCTAssertEqual(sheet.mark(card: "Miss Scarlet", owner: sheet.envelope), .lacks)
+        XCTAssertEqual(sheet.mark(card: "Wrench", owner: sheet.envelope), .unknown)
+    }
 }
 
 struct Deal {

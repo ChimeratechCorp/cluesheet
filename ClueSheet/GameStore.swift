@@ -131,6 +131,25 @@ final class GameStore {
         game = newGame
     }
 
+    /// The mark a card name shows. What the sheet proves comes first: a
+    /// circle once the card must be the answer (every player has an X), and
+    /// a line once it can't be (someone has it). Otherwise it's whatever the
+    /// player drew. With the Helper off, nothing is marked for them.
+    func nameMark(for card: String) -> NameMark? {
+        provenMark(for: card) ?? nameMarks[card]
+    }
+
+    /// Worked out from the sheet each time, never saved, so it goes away by
+    /// itself when the entry behind it is undone.
+    func provenMark(for card: String) -> NameMark? {
+        guard helperOn, let sheet, sheet.contradiction == nil else { return nil }
+        switch sheet.mark(card: card, owner: sheet.envelope) {
+        case .has: return .circled
+        case .lacks: return .crossedOut
+        case .unknown: return nil
+        }
+    }
+
     /// Cross out, then circle, then clear a card name.
     func cycleMark(for card: String) {
         nameMarks[card] = NameMark.next(after: nameMarks[card])

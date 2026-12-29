@@ -85,7 +85,7 @@ struct HelpView: View {
             row("lightbulb.fill", Color(uiColor: .systemOrange), "Tips", "What to ask next in this game, and why.")
             row("clock", Theme.accent, "History", "Swipe an entry to delete a mistake.")
             row("arrow.uturn.backward", Theme.accent, "Undo", "Take back your last entry from the ⋯ menu.")
-            row("scribble", Theme.primaryText, "Card names", "Tap a name to cross it out, again to circle it, again to clear it.")
+            row("scribble", Theme.primaryText, "Card names", "The Helper circles a name once it must be the answer and crosses it out once it can't be. Tap any other name to mark it yourself: cross out, circle, then clear.")
         }
     }
 

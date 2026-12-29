@@ -26,7 +26,7 @@ struct SettingsView: View {
             } header: {
                 Text("Sheet")
             } footer: {
-                Text("The Helper fills in everything your entries prove. Likely cards show as an orange ? and are only a good guess. Small numbers are the turns when a player may have shown that card.")
+                Text("The Helper fills in everything your entries prove, and circles or crosses out names to match. Likely cards show as an orange ? and are only a good guess. Small numbers are the turns when a player may have shown that card.")
             }
             Section("You") {
                 LabeledContent("Your name") {

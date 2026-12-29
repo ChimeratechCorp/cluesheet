@@ -224,6 +224,8 @@ struct SheetGrid: View {
 
     @Environment(GameStore.self) private var store
     @Environment(AppSettings.self) private var settings
+    /// The card whose automatic mark is being explained.
+    @State private var explaining: Card?
 
     var body: some View {
         GeometryReader { proxy in
@@ -261,6 +263,22 @@ struct SheetGrid: View {
         }
         .tapFeedback(sheet, enabled: settings.haptics)
         .tapFeedback(store.nameMarks, enabled: settings.haptics)
+        .alert(explaining?.name ?? "", isPresented: isExplaining, presenting: explaining) { _ in
+            Button("OK") {}
+        } message: { card in
+            Text(verdict(on: card))
+        }
+    }
+
+    private var isExplaining: Binding<Bool> {
+        Binding(get: { explaining != nil }, set: { if !$0 { explaining = nil } })
+    }
+
+    /// Why a name was circled or crossed out for the player.
+    private func verdict(on card: Card) -> String {
+        let why = sheet.reason(card: card.name, owner: sheet.envelope) ?? ""
+        return sheet.mark(card: card.name, owner: sheet.envelope) == .has
+            ? "This is the answer. \(why)" : "This can't be the answer. \(why)"
     }
 
     private func header(category: ClueEngine.Category, metrics: SheetLayout.Metrics) -> some View {
@@ -323,10 +341,12 @@ struct SheetGrid: View {
 
     private func row(card: Card, pencilMarks: [CellKey: [PencilMark]], metrics: SheetLayout.Metrics,
                      isFirst: Bool, isLast: Bool) -> some View {
-        let mark = store.nameMarks[card.name]
+        let proven = store.provenMark(for: card.name)
+        let mark = store.nameMark(for: card.name)
         return HStack(spacing: 0) {
             // Tap the name to cross it out or circle it, like on the paper
-            // pad. It's the player's call; the sheet never does it for them.
+            // pad. Once the sheet proves it either way the mark is drawn for
+            // you, and tapping says why instead.
             // Themed versions have long names, such as "Tractor Beam
             // Generator": one line if it fits, a little smaller if need be,
             // and only then two lines.
@@ -347,7 +367,9 @@ struct SheetGrid: View {
                 .padding(.trailing, SheetLayout.nameTrailing)
                 .frame(width: metrics.nameColumn, height: SheetLayout.rowHeight, alignment: .leading)
                 .contentShape(Rectangle())
-                .onTapGesture { store.cycleMark(for: card.name) }
+                .onTapGesture {
+                    if proven == nil { store.cycleMark(for: card.name) } else { explaining = card }
+                }
                 .accessibilityAddTraits(.isButton)
                 .accessibilityValue(nameMarkDescription(mark))
             ForEach(game.columns, id: \.self) { owner in
