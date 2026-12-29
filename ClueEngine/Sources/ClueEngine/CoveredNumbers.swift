@@ -18,7 +18,8 @@ extension Game {
     /// The same goes once the player is known to have one of the three: the
     /// turn is explained, and says nothing about the other two.
     ///
-    /// For each square, the turns to fade, each with what covers it. Numbers written by hand can cover a turn but are never faded.
+    /// For each square, the turns to fade, each with what covers it. Numbers
+    /// written by hand count the same as logged turns. Fading never removes one.
     public func coveredNumbers(sheet: Sheet) -> [CellKey: [UUID: Cover]] {
         guard sheet.contradiction == nil else { return [:] }
         struct Group {
@@ -26,35 +27,33 @@ extension Game {
             let number: Int
             let owner: Int
             let cards: Set<String>
-            let isHandwritten: Bool
         }
         let turns = turnNumbers()
         let crossed = crossedOutCards()
         var groups: [Group] = []
         var covered: [CellKey: [UUID: Cover]] = [:]
-        func add(_ id: UUID, _ number: Int, _ owner: Int, _ cards: [String], isHandwritten: Bool) {
+        func add(_ id: UUID, _ number: Int, _ owner: Int, _ cards: [String]) {
             let open = cards.filter { sheet.mark(card: $0, owner: owner) == .unknown }
             if let known = cards.first(where: { sheet.mark(card: $0, owner: owner) == .has }) {
-                for card in open where !isHandwritten {
+                for card in open {
                     covered[CellKey(card: card, owner: owner), default: [:]][id] = .card(known)
                 }
                 return
             }
-            groups.append(Group(id: id, number: number, owner: owner, cards: Set(open), isHandwritten: isHandwritten))
+            groups.append(Group(id: id, number: number, owner: owner, cards: Set(open)))
         }
         for event in events {
             switch event {
             case .suggestion(let s):
                 guard let shower = s.shower, s.shownCard == nil else { continue }
-                add(s.id, turns[s.id] ?? 0, shower, s.cards.filter { crossed[s.id]?.contains($0) != true },
-                    isHandwritten: false)
+                add(s.id, turns[s.id] ?? 0, shower, s.cards.filter { crossed[s.id]?.contains($0) != true })
             case .numbered(let id, let number, let player, let cards) where cards.count > 1:
-                add(id, number, player, cards, isHandwritten: true)
+                add(id, number, player, cards)
             default:
                 break
             }
         }
-        for group in groups where !group.isHandwritten {
+        for group in groups {
             // Only one other number may cover it. Going by two could fade
             // all but one of its squares, which would look like proof.
             guard let cover = groups

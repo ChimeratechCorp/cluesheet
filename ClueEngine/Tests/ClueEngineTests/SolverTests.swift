@@ -296,15 +296,26 @@ final class SolverTests: XCTestCase {
         XCTAssertNil(advice.likely[CellKey(card: "Wrench", owner: 2)])
     }
 
-    func testOnlyOneNumberCoversATurnAndHandwrittenOnesStay() {
+    func testHandwrittenNumbersFadeLikeLoggedTurns() throws {
         var game = makeGame(handSizes: [3, 3, 3, 3, 3, 3], myCards: ["Miss Scarlet", "Knife", "Kitchen"])
         game.write(number: 7, player: 2, cards: ["Prof. Plum", "Wrench", "Study"])
         game.write(number: 8, player: 2, cards: ["Prof. Plum", "Study"])
-        XCTAssertEqual(game.coveredNumbers(sheet: Solver.solve(game)), [:])
+        let wrench = CellKey(card: "Wrench", owner: 2), study = CellKey(card: "Study", owner: 2)
+        let seven = try XCTUnwrap(game.pencilMarks()[wrench]?.first).suggestion
+        XCTAssertEqual(game.coveredNumbers(sheet: Solver.solve(game)), [wrench: [seven: .number(8)]])
         let wide = Suggestion(suggester: 1, cards: ["Prof. Plum", "Wrench", "Study"], shower: 2)
         game.events.append(.suggestion(wide))
         game.write(number: 10, player: 2, cards: ["Wrench", "Study"])
-        XCTAssertEqual(game.coveredNumbers(sheet: Solver.solve(game)), [CellKey(card: "Wrench", owner: 2): [wide.id: .number(8)]])
+        XCTAssertEqual(game.coveredNumbers(sheet: Solver.solve(game)), [wrench: [seven: .number(8), wide.id: .number(8)]],
+                       "only one number covers a turn")
+        // Nothing is erased, and erasing the narrower number brings them back.
+        XCTAssertEqual(game.pencilMarks()[wrench]?.map(\.turn), [7, 9, 10])
+        let eight = try XCTUnwrap(game.pencilMarks()[study]?.first { $0.turn == 8 }).suggestion
+        for card in ["Prof. Plum", "Study"] { game.erase(entry: eight, card: card) }
+        XCTAssertEqual(game.coveredNumbers(sheet: Solver.solve(game))[wrench], nil)
+        // A card they're known to have explains a handwritten number too.
+        game.events.append(.hasCard(player: 2, card: "Study"))
+        XCTAssertEqual(game.coveredNumbers(sheet: Solver.solve(game))[wrench]?[seven], .card("Study"))
     }
 
     /// A slip must not leave the marks it led to behind.
