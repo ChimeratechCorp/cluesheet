@@ -95,13 +95,14 @@ struct TitleView: View {
                             .font(.subheadline)
                             .opacity(0.85)
                     }
+                    .foregroundStyle(Theme.onAccent)
                     .frame(maxWidth: .infinity, minHeight: 48)
                 }
                 .buttonStyle(.glassProminent)
                 Button(action: startNew) { newGameLabel }
                     .buttonStyle(.glass)
             } else {
-                Button(action: startNew) { newGameLabel }
+                Button(action: startNew) { newGameLabel.foregroundStyle(Theme.onAccent) }
                     .buttonStyle(.glassProminent)
             }
         }

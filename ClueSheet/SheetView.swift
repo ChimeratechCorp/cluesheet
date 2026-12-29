@@ -265,7 +265,7 @@ struct SheetGrid: View {
                 VStack(spacing: 2) {
                     Group {
                         if i == game.pile {
-                            Image(systemName: "square.stack.fill")
+                            Image(systemName: "rectangle.portrait.on.rectangle.portrait.fill")
                         } else {
                             Text(initials(game.ownerName(i)))
                         }

@@ -7,6 +7,7 @@ struct VersionsView: View {
     let choose: (Edition) -> Void
 
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Group {
@@ -55,6 +56,8 @@ struct VersionsView: View {
                 Text(edition.summary)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .minimumScaleFactor(0.8)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
@@ -83,14 +86,14 @@ struct PlayersView: View {
                     Form { table }
                 } trailing: {
                     Form { names }
-                        .safeAreaInset(edge: .bottom) { nextButton }
+                        .safeAreaBar(edge: .bottom) { nextButton }
                 }
             } else {
                 Form {
                     table
                     names
                 }
-                .safeAreaInset(edge: .bottom) { nextButton }
+                .safeAreaBar(edge: .bottom) { nextButton }
             }
         }
         .scrollContentBackground(.hidden)
@@ -113,6 +116,8 @@ struct PlayersView: View {
                     Text(newGame.players[i].name).tag(i)
                 }
             }
+        } header: {
+            Text("Game")
         }
         if newGame.leftoverCount > 0 {
             Section {
@@ -183,14 +188,14 @@ struct HandView: View {
                     cards([.suspect, .weapon])
                 } trailing: {
                     cards([.room])
-                        .safeAreaInset(edge: .bottom) { startButton }
+                        .safeAreaBar(edge: .bottom) { startButton }
                 }
             } else {
                 cards(ClueEngine.Category.allCases)
-                    .safeAreaInset(edge: .bottom) { startButton }
+                    .safeAreaBar(edge: .bottom) { startButton }
             }
         }
-        .safeAreaInset(edge: .top) { pilePicker }
+        .safeAreaBar(edge: .top) { pilePicker }
         .background(Theme.background.ignoresSafeArea())
         .navigationTitle("Your Cards")
         .navigationBarTitleDisplayMode(.inline)
@@ -290,16 +295,27 @@ struct StepButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(hint ?? title)
-                .font(.headline)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 32)
+        Group {
+            if let hint {
+                Text(hint)
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 20)
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .background(Theme.card, in: Capsule())
+            } else {
+                Button(action: action) {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(Theme.onAccent)
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+            }
         }
-        .buttonStyle(.glassProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
-        .disabled(hint != nil)
         .frame(maxWidth: 360)
         .padding(.horizontal, SheetLayout.margin)
         .padding(.vertical, 10)
