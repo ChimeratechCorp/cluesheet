@@ -26,6 +26,8 @@ struct HelpView: View {
                 case .sheet: marks
                 }
             }
+            // A new page, so it starts at the top.
+            .id(page)
         }
         .background(Theme.background.ignoresSafeArea())
         .noirTitle("Help")
@@ -136,6 +138,8 @@ struct HelpView: View {
             Image(systemName: icon)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(color)
+                // As large as fits the frame, so it can't crowd the words.
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .frame(width: 26, height: 22)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {

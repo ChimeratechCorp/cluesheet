@@ -74,7 +74,11 @@ struct PickRow<Value: Hashable, Options: View>: View {
             // The largest text needs a line for each.
             VStack(alignment: .leading, spacing: 4) {
                 label
-                picker.padding(.leading, -12)
+                // The system cuts off a menu's second line, so its text
+                // stops growing while the longest names still fit on one.
+                picker
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .padding(.leading, -12)
             }
         } else {
             HStack(spacing: 12) {

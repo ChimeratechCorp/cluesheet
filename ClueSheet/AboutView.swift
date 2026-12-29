@@ -45,6 +45,7 @@ struct AboutView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Theme.background.ignoresSafeArea())
+        .cleanTop()
         .noirTitle("About")
     }
 
