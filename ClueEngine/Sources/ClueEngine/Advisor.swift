@@ -106,8 +106,12 @@ public enum Advisor {
         }
 
         // One card that fits two turns is likelier than two separate cards.
-        for (i, a) in openTurns.enumerated() {
-            for b in openTurns[(i + 1)...] where a.owner == b.owner {
+        // A turn that a narrower one already explains is no evidence here.
+        let telling = openTurns.filter { turn in
+            !openTurns.contains { $0.owner == turn.owner && Set($0.cards).isStrictSubset(of: turn.cards) }
+        }
+        for (i, a) in telling.enumerated() {
+            for b in telling[(i + 1)...] where a.owner == b.owner {
                 let both = a.cards.filter { b.cards.contains($0) }
                 guard both.count == 1 else { continue }
                 let key = CellKey(card: both[0], owner: a.owner)

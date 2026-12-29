@@ -62,10 +62,12 @@ struct HelpView: View {
         Section("Narrow down what was shown") {
             row("number", Theme.accent, "Two out, one left",
                 "When a player shows one of three cards and two of them turn out to be X's, they have the third. This is what the small numbers are for.")
+            row("eraser.fill", Theme.accent, "The 2-3 rule",
+                "Say a player showed one of three cards, and you also know they have one of just two of those. The second fact already explains the first turn, so erase its number from the third card. Don't put an X there, because they could still have it.")
             row("circle.grid.cross.fill", Theme.accent, "Find the overlap",
                 "If a player has 1 card left to find but showed a card on two different turns, it's the card both turns share. This only works if you don't already know they have one of the cards from either turn.")
-            row("person.2.fill", Theme.accent, "Two players, two cards",
-                "If two players each have the Rope or the Knife, they hold both between them, even if you don't know who has which. Both are X's for everyone else, and neither is the answer. It works with three players and three cards too.")
+            row("person.2.fill", Theme.accent, "The 2x2 rule: two players, two cards",
+                "If two players each showed a card that can only be Plum or the Rope, they hold both between them. Put X's for everyone else and cross out both names, because neither is the answer. First make sure neither player could have shown the third card from their turn, and don't guess who has which. It works with three players and three cards too.")
             row("hand.raised.fill", Theme.accent, "When nobody answers someone else",
                 "If another player asks and nobody shows a card, each of the three is either in their own hand or the answer. If you know they don't have one of them, it's the answer, unless your version sets leftover cards face down.")
         }

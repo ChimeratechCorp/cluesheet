@@ -255,6 +255,35 @@ final class SolverTests: XCTestCase {
         XCTAssertNotNil(game.crossOut(suggestion: turn.id, card: "Wrench"))
     }
 
+    /// The 2-3 rule: P2 has Plum, Wrench or Study, and also Plum or Study,
+    /// so the first turn says nothing about the Wrench.
+    func testNarrowerTurnErasesTheExtraNumber() throws {
+        var game = makeGame(handSizes: [3, 3, 3, 3, 3, 3], myCards: ["Miss Scarlet", "Knife", "Kitchen"])
+        let wide = Suggestion(suggester: 1, cards: ["Prof. Plum", "Wrench", "Study"], shower: 2)
+        game.events.append(.suggestion(wide))
+        XCTAssertEqual(game.coveredNumbers(sheet: Solver.solve(game)), [:])
+        // Only I have the Knife, so this turn leaves two cards.
+        game.events.append(.suggestion(Suggestion(suggester: 1, cards: ["Prof. Plum", "Knife", "Study"], shower: 2)))
+        let sheet = Solver.solve(game)
+        XCTAssertEqual(game.coveredNumbers(sheet: sheet), [CellKey(card: "Wrench", owner: 2): [wide.id: 2]])
+        XCTAssertEqual(sheet.mark(card: "Wrench", owner: 2), .unknown, "erased, not ruled out")
+        // The Wrench on another turn is no longer a card that fits two turns.
+        game.events.append(.suggestion(Suggestion(suggester: 1, cards: ["Mr. Green", "Wrench", "Hall"], shower: 2)))
+        let advice = Advisor.advise(game, sheet: Solver.solve(game))
+        XCTAssertNil(advice.likely[CellKey(card: "Wrench", owner: 2)])
+    }
+
+    func testOnlyOneNumberCoversATurnAndHandwrittenOnesStay() {
+        var game = makeGame(handSizes: [3, 3, 3, 3, 3, 3], myCards: ["Miss Scarlet", "Knife", "Kitchen"])
+        game.write(number: 7, player: 2, cards: ["Prof. Plum", "Wrench", "Study"])
+        game.write(number: 8, player: 2, cards: ["Prof. Plum", "Study"])
+        XCTAssertEqual(game.coveredNumbers(sheet: Solver.solve(game)), [:])
+        let wide = Suggestion(suggester: 1, cards: ["Prof. Plum", "Wrench", "Study"], shower: 2)
+        game.events.append(.suggestion(wide))
+        game.write(number: 10, player: 2, cards: ["Wrench", "Study"])
+        XCTAssertEqual(game.coveredNumbers(sheet: Solver.solve(game)), [CellKey(card: "Wrench", owner: 2): [wide.id: 8]])
+    }
+
     func testContradictionIsReported() {
         var game = makeGame(myCards: myHand)
         game.events.append(.hasCard(player: 1, card: "Wrench"))

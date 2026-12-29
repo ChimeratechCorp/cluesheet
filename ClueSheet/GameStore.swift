@@ -15,6 +15,8 @@ final class GameStore {
     private(set) var sheet: Sheet?
     /// Tips that go with the sheet. Nil while the Helper is off.
     private(set) var advice: Advice?
+    /// Turn numbers the 2-3 rule erases. Empty while the Helper is off.
+    private(set) var coveredNumbers: [CellKey: [UUID: Int]] = [:]
 
     /// Free-form notes for this game. Kept apart from `game` so typing
     /// doesn't re-run the solver on every keystroke.
@@ -159,8 +161,10 @@ final class GameStore {
         sheet = game.map { Solver.solve($0, deduce: helperOn) }
         if helperOn, let game, let sheet {
             advice = Advisor.advise(game, sheet: sheet)
+            coveredNumbers = game.coveredNumbers(sheet: sheet)
         } else {
             advice = nil
+            coveredNumbers = [:]
         }
     }
 

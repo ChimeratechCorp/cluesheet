@@ -316,7 +316,8 @@ struct SheetGrid: View {
                 .accessibilityValue(nameMarkDescription(mark))
             ForEach(game.columns, id: \.self) { owner in
                 let marks = pencilMarks[CellKey(card: card.name, owner: owner)] ?? []
-                let turns = marks.filter { !$0.isCrossedOut }.map(\.turn)
+                let covered = store.coveredNumbers[CellKey(card: card.name, owner: owner)] ?? [:]
+                let turns = marks.filter { !$0.isCrossedOut && covered[$0.suggestion] == nil }.map(\.turn)
                 SquareView(mark: sheet.mark(card: card.name, owner: owner),
                            turns: settings.showsNumbers ? turns : [],
                            isLikely: isLikely(card, owner))
@@ -426,6 +427,19 @@ private struct SquareMenu: ViewModifier {
     private var explanation: String {
         if let proved = sheet.reason(card: cell.card, owner: cell.owner) { return proved }
         let key = CellKey(card: cell.card, owner: cell.owner)
+        return likelihood(key) + erased(key)
+    }
+
+    /// Which numbers the 2-3 rule took out of the square, and why.
+    private func erased(_ key: CellKey) -> String {
+        let covered = store.coveredNumbers[key] ?? [:]
+        return marks.compactMap { mark in
+            guard !mark.isCrossedOut, let by = covered[mark.suggestion] else { return nil }
+            return " The \(mark.turn) is erased here because the \(by)s already explain that turn."
+        }.joined()
+    }
+
+    private func likelihood(_ key: CellKey) -> String {
         if settings.showsLikely, let why = store.advice?.likely[key] { return "Probably has it. \(why)" }
         if let why = store.advice?.unlikely[key] { return "Probably doesn't have it. \(why)" }
         return "Not known yet."
