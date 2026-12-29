@@ -80,7 +80,7 @@ struct CustomView: View {
             }
             Button("Add another", systemImage: "plus") { addLine(to: group) }
         } header: {
-            Text(word)
+            Text(draft.edition.word(for: group.wrappedValue.category).many)
         } footer: {
             Text("Leave spare lines blank.")
         }
