@@ -184,6 +184,11 @@ private struct Engine {
         game.ownerName(owner)
     }
 
+    /// The owner at the start of a sentence that explains a square.
+    func subject(_ owner: Int) -> String {
+        owner == game.me ? "You" : ownerName(owner)
+    }
+
     mutating func applyEvents() throws {
         let crossed = game.crossedOutCards()
         let turns = game.turnNumbers()
@@ -203,7 +208,7 @@ private struct Engine {
                 for p in s.passers(playerCount: game.players.count) {
                     for c in cs {
                         try set(c, p, .lacks, "\(ownerName(p)) passed on \(sheet.cards[c].name) but is marked as having it.",
-                                why: "\(ownerName(p)) couldn't show it on turn \(turn).")
+                                why: "\(subject(p)) couldn't show it on turn \(turn).")
                     }
                 }
                 if let shower = s.shower {
@@ -216,7 +221,7 @@ private struct Engine {
                             .map { try index(of: $0) }
                         atLeastOne.append(AtLeastOne(owner: shower, cards: remaining,
                             reason: "\(ownerName(shower)) showed a card for \(s.cards.joined(separator: ", ")) but can't hold any of them.",
-                            why: "\(ownerName(shower)) showed a card on turn \(turn) and can't have the others."))
+                            why: "\(subject(shower)) showed a card on turn \(turn) and can't have the others."))
                     }
                 }
             case .wrongAccusation(_, _, let cards):
@@ -229,7 +234,7 @@ private struct Engine {
                 guard cards.count > 1 else { continue }
                 atLeastOne.append(AtLeastOne(owner: player, cards: try cards.map { try index(of: $0) },
                     reason: "You numbered cards \(number) for \(ownerName(player)), who can't hold any of them.",
-                    why: "\(ownerName(player)) can't have the other cards you numbered \(number)."))
+                    why: "\(subject(player)) can't have the other cards you numbered \(number)."))
             case .crossedOut:
                 break // Applied to the suggestion's clause above.
             }
@@ -260,7 +265,7 @@ private struct Engine {
             if let h = holders.first {
                 for o in 0..<owners where o != h && get(c, o) == .unknown {
                     changed = try set(c, o, .lacks, "\(name) can only have one owner.",
-                                      why: "\(ownerName(h)) has it.") || changed
+                                      why: h == game.me ? "You have it." : "\(ownerName(h)) has it.") || changed
                 }
                 continue
             }
@@ -293,13 +298,14 @@ private struct Engine {
             if has == player.handSize {
                 for c in unknown {
                     try set(c, p, .lacks, "\(player.name)'s hand is full.",
-                            why: "\(player.name): all \(player.handSize) cards are already known.")
+                            why: p == game.me ? "All \(player.handSize) of your cards are already known."
+                                : "\(player.name): all \(player.handSize) cards are already known.")
                 }
                 changed = true
             } else if has + unknown.count == player.handSize {
                 for c in unknown {
                     try set(c, p, .has, "\(player.name)'s hand is full.",
-                            why: "\(player.name) holds \(player.handSize) cards, and everything else is ruled out.")
+                            why: "\(p == game.me ? "You hold" : "\(player.name) holds") \(player.handSize) cards, and everything else is ruled out.")
                 }
                 changed = true
             }

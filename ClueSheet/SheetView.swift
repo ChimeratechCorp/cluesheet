@@ -16,7 +16,6 @@ struct SheetView: View {
     @State private var showingTips = false
     @State private var showingSettings = false
     @State private var showingHelp = false
-    @State private var editing: Cell?
     @State private var numbering: Cell?
 
     struct Cell: Identifiable {
@@ -38,10 +37,10 @@ struct SheetView: View {
                     FoldSplit {
                         SidePanel()
                     } trailing: {
-                        SheetGrid(game: game, sheet: sheet, editing: $editing)
+                        SheetGrid(game: game, sheet: sheet, numbering: $numbering)
                     }
                 } else {
-                    SheetGrid(game: game, sheet: sheet, editing: $editing)
+                    SheetGrid(game: game, sheet: sheet, numbering: $numbering)
                 }
             }
             .background(Theme.background.ignoresSafeArea())
@@ -103,46 +102,7 @@ struct SheetView: View {
             .onAppear { UIApplication.shared.isIdleTimerDisabled = settings.keepsAwake }
             .onChange(of: settings.keepsAwake) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
-            .confirmationDialog(editTitle(game: game), isPresented: isEditing, titleVisibility: .visible,
-                                presenting: editing) { cell in
-                Button("Has it") {
-                    store.setEntry(player: cell.owner, card: cell.card, has: true)
-                }
-                Button("Doesn't have it") {
-                    store.setEntry(player: cell.owner, card: cell.card, has: false)
-                }
-                if let entry = manualEntry(for: cell, game: game) {
-                    Button("Clear my entry", role: .destructive) { store.remove(entry) }
-                }
-                if cell.owner != game.me && cell.owner != game.pile {
-                    Button("Write a number") { numbering = cell }
-                }
-                ForEach(game.pencilMarks()[CellKey(card: cell.card, owner: cell.owner)] ?? [], id: \.self) { mark in
-                    if mark.isHandwritten {
-                        Button("Erase number \(mark.turn)") {
-                            store.erase(entry: mark.suggestion, card: mark.card)
-                        }
-                    } else if mark.isCrossedOut, let entry = game.crossOut(suggestion: mark.suggestion, card: mark.card) {
-                        Button("Put back turn \(mark.turn)") { store.remove(entry) }
-                    } else if !mark.isSeen {
-                        Button("Cross out turn \(mark.turn)") {
-                            store.add(.crossedOut(suggestion: mark.suggestion, card: mark.card))
-                        }
-                    }
-                }
-            } message: { cell in
-                // Why the square is marked, so a deduction can be checked.
-                Text(explanation(of: cell, sheet: sheet))
-            }
         }
-    }
-
-    private func explanation(of cell: Cell, sheet: Sheet) -> String {
-        if let proved = sheet.reason(card: cell.card, owner: cell.owner) { return proved }
-        let key = CellKey(card: cell.card, owner: cell.owner)
-        if settings.showsLikely, let why = store.advice?.likely[key] { return "Probably has it. \(why)" }
-        if let why = store.advice?.unlikely[key] { return "Probably doesn't have it. \(why)" }
-        return "Not known yet."
     }
 
     private var helperOn: Binding<Bool> {
@@ -151,27 +111,6 @@ struct SheetView: View {
 
     private var appearance: Binding<AppSettings.Appearance> {
         Binding(get: { settings.appearance }, set: { settings.appearance = $0 })
-    }
-
-    private var isEditing: Binding<Bool> {
-        Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })
-    }
-
-    private func editTitle(game: Game) -> String {
-        guard let editing else { return "" }
-        return "\(game.ownerName(editing.owner)) and \(editing.card)"
-    }
-
-    /// The entry the player typed for this cell, if any, so it can be cleared.
-    private func manualEntry(for cell: Cell, game: Game) -> Event? {
-        game.events.last { event in
-            switch event {
-            case .hasCard(_, let p, let c), .lacksCard(_, let p, let c):
-                return p == cell.owner && c == cell.card
-            default:
-                return false
-            }
-        }
     }
 }
 
@@ -220,7 +159,8 @@ enum SheetLayout {
 struct SheetGrid: View {
     let game: Game
     let sheet: Sheet
-    @Binding var editing: SheetView.Cell?
+    /// Opens the form for writing a number.
+    @Binding var numbering: SheetView.Cell?
 
     @Environment(GameStore.self) private var store
     @Environment(AppSettings.self) private var settings
@@ -260,6 +200,14 @@ struct SheetGrid: View {
                 .padding(.horizontal, SheetLayout.margin)
                 .padding(.vertical, 8)
             }
+        }
+        // Rows that scroll past a pinned heading would show above it, between
+        // the heading and the top of the screen.
+        .overlay(alignment: .top) {
+            Color.clear
+                .frame(height: 1)
+                .background(Theme.background, ignoresSafeAreaEdges: .top)
+                .allowsHitTesting(false)
         }
         .tapFeedback(sheet, enabled: settings.haptics)
         .tapFeedback(store.nameMarks, enabled: settings.haptics)
@@ -337,6 +285,8 @@ struct SheetGrid: View {
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: Theme.cornerRadius,
                                           topTrailingRadius: Theme.cornerRadius,
                                           style: .continuous))
+        // Behind the round corners, so rows don't show there either.
+        .background(Theme.background)
     }
 
     private func row(card: Card, pencilMarks: [CellKey: [PencilMark]], metrics: SheetLayout.Metrics,
@@ -373,14 +323,16 @@ struct SheetGrid: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityValue(nameMarkDescription(mark))
             ForEach(game.columns, id: \.self) { owner in
-                let turns = (pencilMarks[CellKey(card: card.name, owner: owner)] ?? [])
-                    .filter { !$0.isCrossedOut }.map(\.turn)
+                let marks = pencilMarks[CellKey(card: card.name, owner: owner)] ?? []
+                let turns = marks.filter { !$0.isCrossedOut }.map(\.turn)
                 SquareView(mark: sheet.mark(card: card.name, owner: owner),
                            turns: settings.showsNumbers ? turns : [],
                            isLikely: isLikely(card, owner))
                     .frame(width: metrics.square, height: SheetLayout.rowHeight)
                     .contentShape(Rectangle())
-                    .onTapGesture { editing = SheetView.Cell(card: card.name, owner: owner) }
+                    .modifier(SquareMenu(game: game, sheet: sheet,
+                                         cell: SheetView.Cell(card: card.name, owner: owner),
+                                         marks: marks, numbering: $numbering))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(game.ownerName(owner)), \(card.name)")
                     .accessibilityValue((isLikely(card, owner)
@@ -428,6 +380,77 @@ struct SheetGrid: View {
         let words = name.split(separator: " ")
         if words.count > 1 { return words.prefix(2).compactMap(\.first).map(String.init).joined() }
         return String(name.prefix(2))
+    }
+}
+
+/// What tapping a square opens: why it's marked, and ways to change it. Each
+/// square has its own, so unfolded it opens beside the square.
+private struct SquareMenu: ViewModifier {
+    let game: Game
+    let sheet: Sheet
+    let cell: SheetView.Cell
+    /// The numbers in the square, crossed out ones included.
+    let marks: [PencilMark]
+    @Binding var numbering: SheetView.Cell?
+
+    @Environment(GameStore.self) private var store
+    @Environment(AppSettings.self) private var settings
+    @State private var isOpen = false
+
+    func body(content: Content) -> some View {
+        content
+            .onTapGesture { isOpen = true }
+            .confirmationDialog("\(game.ownerName(cell.owner)) and \(cell.card)", isPresented: $isOpen,
+                                titleVisibility: .visible) {
+                Button("Has it") {
+                    store.setEntry(player: cell.owner, card: cell.card, has: true)
+                }
+                Button("Doesn't have it") {
+                    store.setEntry(player: cell.owner, card: cell.card, has: false)
+                }
+                if let entry = manualEntry {
+                    Button("Clear my entry", role: .destructive) { store.remove(entry) }
+                }
+                if cell.owner != game.me && cell.owner != game.pile {
+                    Button("Write a number") { numbering = cell }
+                }
+                ForEach(marks, id: \.self) { mark in
+                    if mark.isHandwritten {
+                        Button("Erase number \(mark.turn)") {
+                            store.erase(entry: mark.suggestion, card: mark.card)
+                        }
+                    } else if mark.isCrossedOut, let entry = game.crossOut(suggestion: mark.suggestion, card: mark.card) {
+                        Button("Put back turn \(mark.turn)") { store.remove(entry) }
+                    } else if !mark.isSeen {
+                        Button("Cross out turn \(mark.turn)") {
+                            store.add(.crossedOut(suggestion: mark.suggestion, card: mark.card))
+                        }
+                    }
+                }
+            } message: {
+                // Why the square is marked, so a deduction can be checked.
+                Text(explanation)
+            }
+    }
+
+    private var explanation: String {
+        if let proved = sheet.reason(card: cell.card, owner: cell.owner) { return proved }
+        let key = CellKey(card: cell.card, owner: cell.owner)
+        if settings.showsLikely, let why = store.advice?.likely[key] { return "Probably has it. \(why)" }
+        if let why = store.advice?.unlikely[key] { return "Probably doesn't have it. \(why)" }
+        return "Not known yet."
+    }
+
+    /// The entry the player typed for this square, if any, so it can be cleared.
+    private var manualEntry: Event? {
+        game.events.last { event in
+            switch event {
+            case .hasCard(_, let p, let c), .lacksCard(_, let p, let c):
+                return p == cell.owner && c == cell.card
+            default:
+                return false
+            }
+        }
     }
 }
 

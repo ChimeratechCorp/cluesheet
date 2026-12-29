@@ -413,6 +413,8 @@ final class SolverTests: XCTestCase {
         XCTAssertEqual(sheet.mark(card: "Mr. Green", owner: sheet.envelope), .lacks)
         XCTAssertEqual(sheet.mark(card: "Miss Scarlet", owner: sheet.envelope), .lacks)
         XCTAssertEqual(sheet.mark(card: "Wrench", owner: sheet.envelope), .unknown)
+        XCTAssertEqual(sheet.reason(card: "Mr. Green", owner: sheet.envelope), "You have it.")
+        XCTAssertEqual(sheet.reason(card: "Wrench", owner: 0), "All 6 of your cards are already known.")
     }
 }
 

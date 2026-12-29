@@ -43,8 +43,9 @@ struct SettingsView: View {
             } footer: {
                 Text("The screen stays lit while the sheet is open. This uses more battery.")
             }
+            if !Feedback.address.isEmpty { FeedbackSection() }
             Section {
-                LabeledContent("App version", value: Self.appVersion)
+                LabeledContent("App version", value: Feedback.appVersion)
             } footer: {
                 Text("An unofficial companion for the board game. Not made or endorsed by the makers of Clue, Cluedo or any version listed.")
             }
@@ -57,10 +58,6 @@ struct SettingsView: View {
                 Button("Done", systemImage: "checkmark") { dismiss() }
             }
         }
-    }
-
-    private static var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     }
 }
 
