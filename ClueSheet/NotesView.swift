@@ -47,14 +47,15 @@ struct NotesView: View {
     }
 }
 
-/// Left half of the unfolded screen: notes, with the history a tap away.
+/// Left half of the unfolded screen: notes, with history and tips a tap away.
 struct SidePanel: View {
     enum Tab: String, CaseIterable {
         case notes = "Notes"
         case history = "History"
+        case tips = "Tips"
     }
 
-    @State private var tab = Tab.notes
+    @State private var tab = DemoGame.has(DemoGame.tipsArgument) ? Tab.tips : Tab.notes
 
     var body: some View {
         VStack(spacing: 12) {
@@ -70,6 +71,8 @@ struct SidePanel: View {
                         .padding([.horizontal, .bottom], SheetLayout.margin)
                 case .history:
                     HistoryView(embedded: true)
+                case .tips:
+                    TipsView(embedded: true)
                 }
             }
             .frame(maxHeight: .infinity)

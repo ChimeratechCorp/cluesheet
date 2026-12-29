@@ -74,6 +74,87 @@ final class SolverTests: XCTestCase {
         XCTAssertEqual(sheet.mark(card: "Col. Mustard", owner: 1), .unknown)
     }
 
+    // MARK: Deductions from the six-player strategy guide
+
+    /// Six players with three cards each; I hold Scarlet, Knife, Kitchen.
+    func six(_ events: [Event]) -> Game {
+        var game = makeGame(handSizes: [3, 3, 3, 3, 3, 3], myCards: ["Miss Scarlet", "Knife", "Kitchen"])
+        game.events += events
+        return game
+    }
+
+    func turn(_ suggester: Int, _ cards: String..., by shower: Int?) -> Event {
+        .suggestion(Suggestion(suggester: suggester, cards: cards, shower: shower))
+    }
+
+    func testCardsPlusSeparateTurnsFillAHand() {
+        let sheet = Solver.solve(six([turn(0, "Mr. Green", "Rope", "Hall", by: 1),
+                                      turn(0, "Mrs. White", "Wrench", "Study", by: 1),
+                                      .hasCard(player: 1, card: "Lounge")]))
+        XCTAssertEqual(sheet.mark(card: "Library", owner: 1), .lacks)
+        XCTAssertEqual(sheet.mark(card: "Hall", owner: 1), .unknown)
+    }
+
+    func testPigeonhole() {
+        let sheet = Solver.solve(six([turn(0, "Mr. Green", "Rope", "Hall", by: 1),
+                                      turn(0, "Mr. Green", "Wrench", "Study", by: 1),
+                                      .hasCard(player: 1, card: "Lounge"), .hasCard(player: 1, card: "Library")]))
+        XCTAssertEqual(sheet.mark(card: "Mr. Green", owner: 1), .has)
+        XCTAssertEqual(sheet.mark(card: "Rope", owner: 1), .lacks)
+    }
+
+    func testTwoPlayersSharingTwoCardsRuleThemOut() {
+        let sheet = Solver.solve(six([.lacksCard(player: 1, card: "Hall"), .lacksCard(player: 2, card: "Hall"),
+                                      turn(0, "Mr. Green", "Rope", "Hall", by: 1),
+                                      turn(1, "Mr. Green", "Rope", "Hall", by: 2)]))
+        for owner in 3...6 {
+            XCTAssertEqual(sheet.mark(card: "Mr. Green", owner: owner), .lacks)
+            XCTAssertEqual(sheet.mark(card: "Rope", owner: owner), .lacks)
+        }
+        XCTAssertEqual(sheet.mark(card: "Rope", owner: 1), .unknown)
+    }
+
+    func testThreePlayersSharingThreeCardsRuleThemOut() {
+        let sheet = Solver.solve(six([turn(0, "Mr. Green", "Rope", "Hall", by: 1), turn(1, "Mr. Green", "Rope", "Hall", by: 2),
+                                      turn(2, "Mr. Green", "Rope", "Hall", by: 3)]))
+        for card in ["Mr. Green", "Rope", "Hall"] {
+            for owner in 4...6 { XCTAssertEqual(sheet.mark(card: card, owner: owner), .lacks) }
+        }
+    }
+
+    func testOverlappingTurnsAreLikelyButNotCertain() {
+        let game = six([turn(5, "Mr. Green", "Rope", "Hall", by: 2), turn(4, "Mr. Green", "Wrench", "Study", by: 2)])
+        let sheet = Solver.solve(game)
+        let advice = Advisor.advise(game, sheet: sheet)
+        XCTAssertNotNil(advice.likely[CellKey(card: "Mr. Green", owner: 2)])
+        XCTAssertNil(advice.likely[CellKey(card: "Rope", owner: 2)])
+        XCTAssertEqual(sheet.mark(card: "Mr. Green", owner: 2), .unknown)
+    }
+
+    func testAskingAgainPointsToTheOtherCard() {
+        let game = six([turn(1, "Mr. Green", "Rope", "Hall", by: 2), turn(1, "Mr. Green", "Rope", "Study", by: 2)])
+        let sheet = Solver.solve(game)
+        let advice = Advisor.advise(game, sheet: sheet)
+        XCTAssertNotNil(advice.likely[CellKey(card: "Hall", owner: 2)])
+        XCTAssertEqual(sheet.mark(card: "Hall", owner: 2), .unknown)
+        XCTAssertNotNil(advice.unlikely[CellKey(card: "Rope", owner: 1)])
+    }
+
+    func testEarlyAdviceRepeatsTheRightNeighboursQuestion() {
+        let game = six([turn(4, "Mr. Green", "Rope", "Hall", by: 5)])
+        let advice = Advisor.advise(game, sheet: Solver.solve(game))
+        XCTAssertEqual(advice.ask.map(\.card.name), ["Mr. Green", "Rope", "Hall"])
+        XCTAssertNil(advice.answersLeft)
+    }
+
+    func testSolvedGameNamesTheAnswer() {
+        let answer = ["Mr. Green", "Rope", "Hall"]
+        let game = six((1...5).flatMap { p in answer.map { .lacksCard(player: p, card: $0) } })
+        let advice = Advisor.advise(game, sheet: Solver.solve(game))
+        XCTAssertTrue(advice.isSolved)
+        XCTAssertEqual(advice.known.map(\.name), answer)
+    }
+
     func testShowerWithOnlyOnePossibleCard() {
         var game = makeGame(myCards: myHand)
         game.events.append(.lacksCard(player: 2, card: "Prof. Plum"))
@@ -198,6 +279,8 @@ final class SolverTests: XCTestCase {
                 sheet = Solver.solve(game)
                 XCTAssertNil(sheet.contradiction, sheet.contradiction ?? "")
                 assertSound(sheet, truth: truth)
+                let advice = Advisor.advise(game, sheet: sheet)
+                XCTAssertTrue(advice.isSolved || advice.ask.count == 3)
             }
             if sheet.isSolved {
                 solvedCount += 1

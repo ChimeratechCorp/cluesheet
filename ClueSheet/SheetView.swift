@@ -9,6 +9,7 @@ struct SheetView: View {
     @State private var showingSuggestion = DemoGame.has(DemoGame.logTurnArgument)
     @State private var showingHistory = false
     @State private var showingNotes = false
+    @State private var showingTips = false
     @State private var confirmingNewGame = false
     @State private var editing: Cell?
 
@@ -57,6 +58,7 @@ struct SheetView: View {
                         // Unfolded, these are already on the left half.
                         Button("Notes", systemImage: "note.text") { showingNotes = true }
                         Button("History", systemImage: "clock") { showingHistory = true }
+                        Button("Tips", systemImage: "lightbulb") { showingTips = true }
                     }
                     Button("New game", systemImage: "arrow.counterclockwise", role: .destructive) {
                         confirmingNewGame = true
@@ -71,6 +73,9 @@ struct SheetView: View {
             }
             .sheet(isPresented: $showingNotes) {
                 NavigationStack { NotesView() }
+            }
+            .sheet(isPresented: $showingTips) {
+                NavigationStack { TipsView() }
             }
             .confirmationDialog("Start a new game? This game will be cleared.",
                                 isPresented: $confirmingNewGame, titleVisibility: .visible) {
@@ -98,9 +103,17 @@ struct SheetView: View {
                 }
             } message: { cell in
                 // Why the square is marked, so a deduction can be checked.
-                Text(sheet.reason(card: cell.card, owner: cell.owner) ?? "Not known yet.")
+                Text(explanation(of: cell, sheet: sheet))
             }
         }
+    }
+
+    private func explanation(of cell: Cell, sheet: Sheet) -> String {
+        if let proved = sheet.reason(card: cell.card, owner: cell.owner) { return proved }
+        let key = CellKey(card: cell.card, owner: cell.owner)
+        if let why = store.advice?.likely[key] { return "Probably has it. \(why)" }
+        if let why = store.advice?.unlikely[key] { return "Probably doesn't have it. \(why)" }
+        return "Not known yet."
     }
 
     private var helperOn: Binding<Bool> {
@@ -293,13 +306,15 @@ struct SheetGrid: View {
             ForEach(game.players.indices, id: \.self) { owner in
                 SquareView(mark: sheet.mark(card: card.name, owner: owner),
                            turns: (pencilMarks[CellKey(card: card.name, owner: owner)] ?? [])
-                               .filter { !$0.isCrossedOut }.map(\.turn))
+                               .filter { !$0.isCrossedOut }.map(\.turn),
+                           isLikely: isLikely(card, owner))
                     .frame(width: metrics.square, height: SheetLayout.rowHeight)
                     .contentShape(Rectangle())
                     .onTapGesture { editing = SheetView.Cell(card: card.name, owner: owner) }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(game.players[owner].name), \(card.name)")
-                    .accessibilityValue(markDescription(sheet.mark(card: card.name, owner: owner)))
+                    .accessibilityValue(isLikely(card, owner)
+                        ? "Probably has it" : markDescription(sheet.mark(card: card.name, owner: owner)))
                     .accessibilityAddTraits(.isButton)
             }
         }
@@ -326,6 +341,10 @@ struct SheetGrid: View {
         }
     }
 
+    private func isLikely(_ card: Card, _ owner: Int) -> Bool {
+        store.advice?.likely[CellKey(card: card.name, owner: owner)] != nil
+    }
+
     private func markDescription(_ mark: Mark) -> String {
         switch mark {
         case .has: return "Has it"
@@ -346,6 +365,8 @@ struct SheetGrid: View {
 struct SquareView: View {
     let mark: Mark
     let turns: [Int]
+    /// The player probably has it, though it isn't proved: a "?".
+    var isLikely = false
 
     private var showsTurns: Bool { !turns.isEmpty && mark != .lacks }
 
@@ -359,6 +380,13 @@ struct SquareView: View {
             MarkView(mark: mark)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.top, showsTurns ? 12 : 0)
+            if mark == .unknown && isLikely {
+                Text("?")
+                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color(uiColor: .systemOrange))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.top, showsTurns ? 12 : 0)
+            }
             if showsTurns {
                 // Turn numbers, small, like pencil marks in the corner.
                 Text(turns.map(String.init).joined(separator: " "))

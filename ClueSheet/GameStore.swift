@@ -13,6 +13,8 @@ final class GameStore {
         }
     }
     private(set) var sheet: Sheet?
+    /// Tips that go with the sheet. Nil while the Helper is off.
+    private(set) var advice: Advice?
 
     /// Free-form notes for this game. Kept apart from `game` so typing
     /// doesn't re-run the solver on every keystroke.
@@ -97,6 +99,11 @@ final class GameStore {
 
     private func recompute() {
         sheet = game.map { Solver.solve($0, deduce: helperOn) }
+        if helperOn, let game, let sheet {
+            advice = Advisor.advise(game, sheet: sheet)
+        } else {
+            advice = nil
+        }
     }
 
     private func save() {

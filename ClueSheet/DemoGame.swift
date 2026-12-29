@@ -15,6 +15,9 @@ enum DemoGame {
     /// With `-demoGame`, opens the Log turn form straight away.
     static let logTurnArgument = "-logTurn"
 
+    /// With `-demoGame`, shows the tips.
+    static let tipsArgument = "-tips"
+
     static func has(_ argument: String) -> Bool {
         ProcessInfo.processInfo.arguments.contains(argument)
     }

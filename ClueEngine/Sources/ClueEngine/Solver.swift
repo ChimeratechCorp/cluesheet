@@ -95,6 +95,36 @@ public enum Solver {
     }
 }
 
+extension Solver {
+    /// How many whole answers (a suspect, weapon and room together) still
+    /// fit every entry. Nil when there are more than `limit`, or too many
+    /// candidates to be worth checking.
+    public static func possibleAnswers(_ game: Game, sheet: Sheet, limit: Int = 4) -> Int? {
+        let options = Category.allCases.map { sheet.candidates(for: $0).map(\.name) }
+        guard sheet.contradiction == nil, options.map(\.count).reduce(1, *) <= 40 else { return nil }
+        var base = Engine(sheet: sheet, game: game)
+        do { try base.applyEvents() } catch { return nil }
+        var count = 0
+        for suspect in options[0] {
+            for weapon in options[1] {
+                for room in options[2] {
+                    var trial = base
+                    do {
+                        for name in [suspect, weapon, room] {
+                            try trial.set(try trial.index(of: name), sheet.envelope, .has, "", why: "")
+                        }
+                    } catch { continue }
+                    var steps = 400
+                    if case .none = trial.findDeal(steps: &steps) { continue }
+                    count += 1
+                    if count > limit { return nil }
+                }
+            }
+        }
+        return count
+    }
+}
+
 /// "Owner holds at least one of these cards."
 private struct AtLeastOne {
     let owner: Int

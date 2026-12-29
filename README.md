@@ -25,11 +25,14 @@ what.
   Tap a square to cross out a turn number once you know it wasn't that card. When only
   one number from a turn is left, that's the card the player showed: check it off
   yourself, or let the Helper do it.
+- **Tips:** what to ask next and why, which cards players probably hold (a "?" in the
+  square), and when few enough answers are left to consider guessing. Tips are good bets,
+  not proof, so they never fill in an X or a check. They need the Helper to be on.
 - **Notes:** a blank notepad for hunches and reminders.
 - **iPhone Duo (foldable):** unfolded, the screen splits in two: notes on the left, the
   clue sheet on the right. Opened wide, the split sits on the fold. A switch at
-  the top of the left half flips it to the history. Folded, the sheet has the whole
-  screen, and notes and history are in the ⋯ menu.
+  the top of the left half flips it to the history or tips. Folded, the sheet has the whole
+  screen, and notes, history and tips are in the ⋯ menu.
 - The game and notes are saved automatically, so closing the app doesn't lose them.
 
 ### How it deduces

@@ -67,6 +67,7 @@ shoot 5-split-unfolded-landscape -demoGame
 shoot 10-log-turn-unfolded -demoGame -logTurn
 shoot 11-six-players-unfolded -demoGame -sixPlayers
 shoot 12-setup-unfolded
+shoot 13-tips-unfolded -demoGame -tips
 xcrun simctl ui "$DUO" appearance dark
 shoot 6-split-unfolded-dark -demoGame
 xcrun simctl ui "$DUO" appearance light
