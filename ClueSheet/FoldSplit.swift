@@ -33,9 +33,7 @@ struct FoldSplit<Leading: View, Trailing: View>: View {
                 leading
                     .frame(width: max(0, gap.minX))
                 ZStack {
-                    Rectangle()
-                        .fill(Theme.separator)
-                        .frame(width: 0.5)
+                    Hairline(axis: .vertical)
                         .opacity(showsDivider ? 1 : 0)
                         // Down to the bottom edge, but not up through the title.
                         .ignoresSafeArea(edges: .bottom)

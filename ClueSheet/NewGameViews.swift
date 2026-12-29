@@ -142,7 +142,7 @@ struct PlayersView: View {
     private var table: some View {
         Section {
             ValueRow("Version") { Text(newGame.edition.name).foregroundStyle(Theme.secondaryText) }
-            Stepper("\(newGame.players.count) players", value: $newGame.playerCount, in: 3...6)
+            CountStepper("\(newGame.players.count) players", value: $newGame.playerCount, in: 3...6)
             PickRow("I am", selection: Binding(get: { newGame.me }, set: { newGame.sit(at: $0) })) {
                 ForEach(newGame.players.indices, id: \.self) { i in
                     Text(newGame.players[i].name).tag(i)
@@ -174,7 +174,7 @@ struct PlayersView: View {
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
                     if newGame.leftovers == .dealt {
-                        Stepper("^[\(player.handSize) card](inflect: true)", value: $player.handSize, in: 0...newGame.edition.dealtCount)
+                        CountStepper("^[\(player.handSize) card](inflect: true)", value: $player.handSize, in: 0...newGame.edition.dealtCount)
                             .fixedSize()
                             .accessibilityLabel("Cards for \(player.name)")
                             .accessibilityValue("\(player.handSize)")

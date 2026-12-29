@@ -35,7 +35,7 @@ struct NumberView: View {
     var body: some View {
         NoirForm {
             Section {
-                Stepper("Number \(number)", value: $number, in: 1...highest)
+                CountStepper("Number \(number)", value: $number, in: 1...highest)
             }
             Section {
                 picker(.suspect)

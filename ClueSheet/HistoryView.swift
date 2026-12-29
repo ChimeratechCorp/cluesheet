@@ -18,24 +18,53 @@ struct HistoryView: View {
         }
     }
 
+    /// A List, for swiping to delete, with its rows drawn as one of the app's cards.
     private var list: some View {
         List {
-            Section {
-                if let game = store.game {
-                    ForEach(game.events.reversed()) { event in
-                        Text(describe(event, game: game))
-                            .font(.subheadline)
-                            .swipeActions {
-                                Button("Delete", role: .destructive) { store.remove(event) }
-                            }
-                    }
+            if let game = store.game {
+                if embedded && !game.events.isEmpty {
+                    Text("History")
+                        .font(Theme.heading(.subheadline))
+                        .foregroundStyle(Theme.secondaryText)
+                        .accessibilityAddTraits(.isHeader)
+                        .listRowInsets(EdgeInsets(top: 0, leading: SheetLayout.margin + 6, bottom: 8, trailing: SheetLayout.margin))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 }
-            } header: {
-                if embedded { Text("History") }
+                let events = Array(game.events.reversed())
+                ForEach(events) { event in
+                    Text(describe(event, game: game))
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.primaryText)
+                        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                        .swipeActions {
+                            Button("Delete", role: .destructive) { store.remove(event) }
+                        }
+                        .listRowInsets(EdgeInsets(top: 9, leading: SheetLayout.margin + 16, bottom: 9, trailing: SheetLayout.margin + 16))
+                        .listRowBackground(rowBackground(isFirst: event.id == events.first?.id,
+                                                         isLast: event.id == events.last?.id))
+                        .listRowSeparator(.hidden)
+                }
             }
-            .listRowBackground(Theme.card)
         }
-        .noirList()
+        .listStyle(.plain)
+        .environment(\.defaultMinListRowHeight, 0)
+        .contentMargins(.vertical, 12, for: .scrollContent)
+        .scrollContentBackground(.hidden)
+        .background(Theme.background.ignoresSafeArea())
+        .cleanTop()
+    }
+
+    private func rowBackground(isFirst: Bool, isLast: Bool) -> some View {
+        let top = isFirst ? Theme.cornerRadius : 0, bottom = isLast ? Theme.cornerRadius : 0
+        return Theme.card
+            .overlay(alignment: .bottom) {
+                if !isLast { Hairline().padding(.leading, 16) }
+            }
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom,
+                                              bottomTrailingRadius: bottom, topTrailingRadius: top,
+                                              style: .continuous))
+            .padding(.horizontal, SheetLayout.margin)
     }
 
     private var standalone: some View {

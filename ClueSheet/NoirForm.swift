@@ -45,9 +45,7 @@ struct NoirForm<Content: View>: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 9)
                 if row.id != rows.last?.id {
-                    Rectangle()
-                        .fill(Theme.separator)
-                        .frame(height: 0.5)
+                    Hairline()
                         .padding(.leading, 16)
                 }
             }
@@ -101,6 +99,27 @@ struct ValueRow<Value: View>: View {
             Spacer(minLength: 0)
             value
         }
+    }
+}
+
+/// A stepper whose label is in the app's text color. The color isn't set on
+/// the stepper itself, because it would darken the buttons too.
+struct CountStepper: View {
+    let title: LocalizedStringKey
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+
+    init(_ title: LocalizedStringKey, value: Binding<Int>, in range: ClosedRange<Int>) {
+        self.title = title
+        _value = value
+        self.range = range
+    }
+
+    var body: some View {
+        Stepper(value: $value, in: range) {
+            Text(title).foregroundStyle(Theme.primaryText)
+        }
+        .foregroundStyle(Color.primary)
     }
 }
 

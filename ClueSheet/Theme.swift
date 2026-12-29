@@ -88,11 +88,19 @@ extension View {
         return background(Theme.card, in: shape)
             .overlay { shape.strokeBorder(Theme.separator, lineWidth: 0.5).allowsHitTesting(false) }
     }
+}
 
-    /// The app's colours for a Form or List in place of the system's greys.
-    func noirList() -> some View {
-        scrollContentBackground(.hidden)
-            .background(Theme.background.ignoresSafeArea())
+/// A line one pixel thick. Half a point falls between pixels on this screen,
+/// so some lines would come out darker than others.
+struct Hairline: View {
+    var axis = Axis.horizontal
+    @Environment(\.displayScale) private var scale
+
+    var body: some View {
+        Rectangle()
+            .fill(Theme.separator)
+            .frame(width: axis == .vertical ? 1 / scale : nil,
+                   height: axis == .horizontal ? 1 / scale : nil)
     }
 }
 

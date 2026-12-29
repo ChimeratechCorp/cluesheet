@@ -270,7 +270,7 @@ struct SheetGrid: View {
         .frame(height: SheetLayout.headerHeight)
         .background(Theme.card)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(Theme.separator).frame(height: 0.5)
+            Hairline()
         }
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: Theme.cornerRadius,
                                           topTrailingRadius: Theme.cornerRadius,
@@ -335,9 +335,7 @@ struct SheetGrid: View {
         .background(Theme.card)
         .overlay(alignment: .top) {
             if !isFirst {
-                Rectangle()
-                    .fill(Theme.separator)
-                    .frame(height: 0.5)
+                Hairline()
                     .padding(.leading, SheetLayout.nameLeading)
             }
         }
@@ -483,7 +481,7 @@ struct SquareView: View {
             }
         }
         .overlay(alignment: .leading) {
-            Rectangle().fill(Theme.separator).frame(width: 0.5)
+            Hairline(axis: .vertical)
         }
     }
 }
