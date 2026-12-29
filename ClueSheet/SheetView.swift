@@ -79,10 +79,10 @@ struct SheetView: View {
             .confirmationDialog(editTitle(game: game), isPresented: isEditing, titleVisibility: .visible,
                                 presenting: editing) { cell in
                 Button("Has it") {
-                    store.add(.hasCard(player: cell.owner, card: cell.card))
+                    store.setEntry(player: cell.owner, card: cell.card, has: true)
                 }
                 Button("Doesn't have it") {
-                    store.add(.lacksCard(player: cell.owner, card: cell.card))
+                    store.setEntry(player: cell.owner, card: cell.card, has: false)
                 }
                 if let entry = manualEntry(for: cell, game: game) {
                     Button("Clear my entry", role: .destructive) { store.remove(entry) }

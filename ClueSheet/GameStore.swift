@@ -66,6 +66,20 @@ final class GameStore {
         game?.events.append(event)
     }
 
+    /// Record what the player says about one square, replacing anything they
+    /// said about it before, so changing your mind isn't a contradiction.
+    func setEntry(player: Int, card: String, has: Bool) {
+        guard var updated = game else { return }
+        updated.events.removeAll { event in
+            switch event {
+            case .hasCard(_, player, card), .lacksCard(_, player, card): return true
+            default: return false
+            }
+        }
+        updated.events.append(has ? .hasCard(player: player, card: card) : .lacksCard(player: player, card: card))
+        game = updated
+    }
+
     func remove(_ event: Event) {
         game?.events.removeAll { $0.id == event.id }
     }
