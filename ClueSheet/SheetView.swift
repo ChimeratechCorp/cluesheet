@@ -493,7 +493,7 @@ struct SquareView: View {
         var text = AttributedString()
         for turn in turns {
             var number = AttributedString(text.characters.isEmpty ? "\(turn.number)" : " \(turn.number)")
-            number.foregroundColor = turn.isFaded ? color.opacity(0.4) : color
+            number.foregroundColor = turn.isFaded ? color.opacity(0.5) : color
             text += number
         }
         return text

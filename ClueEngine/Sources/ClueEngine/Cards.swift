@@ -3,7 +3,7 @@ import Foundation
 /// The three kinds of card in Clue. The envelope holds exactly one of each.
 /// Themed versions call them something else (Star Wars has planets and
 /// vehicles), so ask the `Edition` for the words to show.
-public enum Category: String, Codable, CaseIterable, Hashable {
+public enum Category: String, Sendable, Codable, CaseIterable, Hashable {
     case suspect, weapon, room
 }
 
@@ -20,7 +20,7 @@ public struct Card: Sendable, Hashable, Codable, Identifiable {
 }
 
 /// What happens to the cards left over when they don't divide evenly.
-public enum Leftovers: String, Codable, CaseIterable, Hashable {
+public enum Leftovers: String, Sendable, Codable, CaseIterable, Hashable {
     /// Dealt out anyway, so some players hold one card more.
     case dealt
     /// Put face up for everyone to see.
@@ -33,7 +33,7 @@ public enum Leftovers: String, Codable, CaseIterable, Hashable {
 /// so the list is data rather than hard-coded cases.
 public struct Edition: Sendable, Hashable, Codable, Identifiable {
     /// What a version calls one kind of card, such as "Planet" and "Planets".
-    public struct Word: Hashable, Codable {
+    public struct Word: Sendable, Hashable, Codable {
         public var one: String
         public var many: String
 

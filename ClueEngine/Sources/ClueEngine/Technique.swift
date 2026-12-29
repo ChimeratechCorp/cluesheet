@@ -77,12 +77,6 @@ public struct Technique: Sendable, Identifiable, Hashable {
         case nothing, found, everything
     }
 
-    /// The sheet before the technique is used, and after.
-    public func pictures() -> (before: Picture, after: Picture) {
-        let solved = solve(game)
-        return (picture(solved, .nothing), picture(solved, .everything))
-    }
-
     /// The example from the start: the entries one at a time, then what the
     /// technique finds, then what follows from that. The first frame is the
     /// sheet before any entries and has no words.
@@ -106,10 +100,10 @@ public struct Technique: Sendable, Identifiable, Hashable {
     }
 
     /// The ones that take several turns or clues to follow, so Help plays
-    /// them. The rest are clear from a before and after.
+    /// them. The rest are clear from one picture.
     public var isBestInMotion: Bool {
         ["separateTurns", "twoOut", "twoThree", "overlap", "twoByTwo", "reflection",
-         "nobodyAnswers", "bothWays", "wrongAccusation"].contains(id)
+         "nobodyAnswers", "bothWays"].contains(id)
     }
 
     /// Everything the app would show for a game.
@@ -233,7 +227,7 @@ extension Technique {
                   players: .six, steps: [
                       Step("Player 2 has Mrs. White.", has(1, "Mrs. White")),
                       Step("They have the Rope.", has(1, "Rope")),
-                      Step("And the Hall. That's all 3 of their cards.", has(1, "Hall")),
+                      Step("And the Hall. That's all 3.", has(1, "Hall")),
                   ],
                   owners: [1, 2, 3], cards: ["Mrs. White", "Mrs. Peacock", "Rope", "Wrench", "Hall", "Study"],
                   found: squares("Mrs. Peacock", "Wrench", "Study", of: 1)),
@@ -254,11 +248,11 @@ extension Technique {
         Technique("separateTurns", in: "Count the hand", icon: "rectangle.split.3x1.fill",
                   "Use up the hand with separate turns",
                   "Say a player has 2 cards left to find, and they showed a card on two turns with no cards in common. If you don't already know they have any of those six, one came from each turn, and the rest of their open squares are X's.",
-                  caption: "Player 2 has 2 cards left: one of the 1s and one of the 2s. The rest of their open squares are X's.",
+                  caption: "Their last 2 cards are a 1 and a 2. X the rest.",
                   players: .six, steps: [
-                      Step("Player 2 has the Lounge, so they have 2 cards left to find.", has(1, "Lounge")),
-                      Step("Turn 1: they show Green, Rope or Hall.", turn(5, "Mr. Green", "Rope", "Hall", shownBy: 1)),
-                      Step("Turn 2: they show White, Wrench or Study.", turn(5, "Mrs. White", "Wrench", "Study", shownBy: 1)),
+                      Step("Player 2 has the Lounge, so 2 cards are left.", has(1, "Lounge")),
+                      Step("Turn 1: they show Green, Rope or Hall. Each gets a 1.", turn(5, "Mr. Green", "Rope", "Hall", shownBy: 1)),
+                      Step("Turn 2: White, Wrench or Study. Each gets a 2.", turn(5, "Mrs. White", "Wrench", "Study", shownBy: 1)),
                   ],
                   owners: [1, 2], cards: ["Mrs. White", "Mr. Green", "Mrs. Peacock", "Lead Pipe", "Rope", "Wrench", "Hall", "Library", "Lounge", "Study"],
                   found: squares("Mrs. Peacock", "Lead Pipe", "Library", of: 1)),
@@ -303,7 +297,7 @@ extension Technique {
                   "Once you know the murder weapon, every other weapon belongs to someone. If the Rope is an X in every column but one, that's who has it.",
                   caption: "The Wrench is the answer, so someone has the Rope. Only Player 3 is left.",
                   players: .four, steps: [
-                      Step("Nobody has the Wrench, so it's the answer.", lacks(1, "Wrench") + lacks(2, "Wrench") + lacks(3, "Wrench")),
+                      Step("Nobody has the Wrench, so it's the answer and the other weapons aren't.", lacks(1, "Wrench") + lacks(2, "Wrench") + lacks(3, "Wrench")),
                       Step("Player 2 doesn't have the Rope.", lacks(1, "Rope")),
                       Step("Neither does Player 4.", lacks(3, "Rope")),
                   ],
@@ -312,10 +306,10 @@ extension Technique {
         Technique("twoOut", in: "Narrow down what was shown", icon: "number",
                   "Two out, one left",
                   "When a player shows one of three cards and two of them turn out to be X's, they have the third. This is what the small numbers are for.",
-                  caption: "Player 2 showed Plum, Rope or Hall on turn 1. Plum and Hall are X's, so it was the Rope.",
+                  caption: "Only the Rope is left, so that's the card they showed.",
                   players: .six, steps: [
                       Step("Turn 1: Player 2 shows Plum, Rope or Hall.", turn(5, "Prof. Plum", "Rope", "Hall", shownBy: 1)),
-                      Step("Later, you find out they don't have Plum.", lacks(1, "Prof. Plum")),
+                      Step("Later, you learn they don't have Plum.", lacks(1, "Prof. Plum")),
                       Step("They don't have the Hall either.", lacks(1, "Hall")),
                   ],
                   then: "So nobody else has it, and it isn't the answer.",
@@ -326,35 +320,35 @@ extension Technique {
         Technique("twoThree", in: "Narrow down what was shown", icon: "circle.lefthalf.filled",
                   "The 2-3 rule",
                   "Say a player showed one of three cards, and you also know they have one of just two of those. The second fact already explains the first turn, so its number on the third card doesn't matter anymore. Don't put an X there, because they could still have it. The Helper fades that number but never erases it.",
-                  caption: "Player 3 has Plum or the Study. That explains turn 1 too, so the 1 on the Wrench fades.",
+                  caption: "Either one explains turn 1 too, so the 1 on the Wrench fades.",
                   players: .six, steps: [
                       Step("Player 3 doesn't have the Candlestick.", lacks(2, "Candlestick")),
                       Step("Turn 1: they show Plum, Wrench or Study.", turn(1, "Prof. Plum", "Wrench", "Study", shownBy: 2)),
-                      Step("Turn 2: they show Plum, Candlestick or Study. It wasn't the Candlestick, so they have Plum or the Study.", turn(5, "Prof. Plum", "Candlestick", "Study", shownBy: 2)),
+                      Step("Turn 2: Plum, Candlestick or Study. So it was Plum or the Study.", turn(5, "Prof. Plum", "Candlestick", "Study", shownBy: 2)),
                   ],
-                  owners: [1, 2, 3], cards: ["Prof. Plum", "Candlestick", "Wrench", "Study"],
+                  owners: [2, 3], cards: ["Prof. Plum", "Candlestick", "Wrench", "Study"],
                   found: squares("Wrench", of: 2)),
         Technique("overlap", in: "Narrow down what was shown", icon: "circle.grid.cross.fill",
                   "Find the overlap",
-                  "If a player has 1 card left to find but showed a card on two different turns, it's the card both turns share. This only works if you don't already know they have one of the cards from either turn.",
-                  caption: "Player 2 has 1 card left, and it has to explain turns 1 and 2. Only Green is in both.",
+                  "If a player has 1 card left to find but showed a card on two different turns, it has to be a card both turns share. If they share just one, that's it. This only works if you don't already know they have one of the cards from either turn.",
+                  caption: "Only Green fits both turns, so they have it.",
                   players: .six, steps: [
-                      Step("Player 2 has the Library and the Lounge, so they have 1 card left to find.", has(1, "Library", "Lounge")),
-                      Step("Turn 1: they show Green, Rope or Hall.", turn(5, "Mr. Green", "Rope", "Hall", shownBy: 1)),
+                      Step("Turn 1: Player 2 shows Green, Rope or Hall.", turn(4, "Mr. Green", "Rope", "Hall", shownBy: 1)),
                       Step("Turn 2: they show Green, Wrench or Study.", turn(5, "Mr. Green", "Wrench", "Study", shownBy: 1)),
+                      Step("They also have the Library and Lounge, so just 1 card is left.", has(1, "Library", "Lounge")),
                   ],
-                  then: "That's all 3 of their cards, so the rest of the column is X's. Nobody else has Green.",
+                  then: "That fills their hand, so X the rest. Nobody else has Green.",
                   owners: [1, 2, 3], cards: ["Mr. Green", "Rope", "Wrench", "Hall", "Library", "Lounge", "Study"],
                   found: squares("Mr. Green", of: 1),
                   follows: squares("Mr. Green", of: 2, 3) + squares("Rope", "Wrench", "Hall", "Study", of: 1),
                   followingNames: ["Mr. Green"]),
         Technique("twoByTwo", in: "Narrow down what was shown", icon: "person.2.fill",
-                  "The 2x2 rule: two players, two cards",
+                  "The 2×2 rule: two players, two cards",
                   "If two players each showed a card that can only be Plum or the Rope, they hold both between them. Put X's for everyone else and cross out both names, because neither is the answer. First make sure neither player could have shown the third card from their turn, and don't guess who has which. It works with three players and three cards too.",
                   caption: "Players 2 and 3 have Plum and the Rope between them, so nobody else does.",
                   players: .six, steps: [
                       Step("Players 2 and 3 don't have the Hall.", lacks(1, "Hall") + lacks(2, "Hall")),
-                      Step("Turn 1: Player 2 shows Plum, Rope or Hall. It has to be Plum or the Rope.", turn(5, "Prof. Plum", "Rope", "Hall", shownBy: 1)),
+                      Step("Turn 1: Player 2 shows Plum, Rope or Hall. So it's Plum or the Rope.", turn(5, "Prof. Plum", "Rope", "Hall", shownBy: 1)),
                       Step("Turn 2: Player 3 shows one of the same two.", turn(1, "Prof. Plum", "Rope", "Hall", shownBy: 2)),
                   ],
                   owners: [1, 2, 3, 4], cards: ["Prof. Plum", "Rope", "Hall"],
@@ -363,38 +357,39 @@ extension Technique {
         Technique("reflection", in: "Narrow down what was shown", icon: "arrow.left.arrow.right",
                   "Reflection: follow a good guess",
                   "Say you think a player probably has the Rope. If another player showed either the Rope or Plum, they probably have Plum. It's still a guess, so mark it with a ? and never an X. If the first guess turns out wrong, drop the second one too.",
-                  caption: "Player 3 probably has the Rope. So on turn 3, Player 4 probably showed Plum.",
+                  caption: "Player 5 probably has the Rope, so Player 3 probably showed Plum.",
                   players: .six, steps: [
-                      Step("Turn 1: Player 3 shows Green, Rope or Hall.", turn(5, "Mr. Green", "Rope", "Hall", shownBy: 2)),
-                      Step("Turn 2: they show White, Rope or Study. The Rope fits both turns, so it gets a ?.", turn(4, "Mrs. White", "Rope", "Study", shownBy: 2)),
-                      Step("Turn 3: Player 4 shows Plum, Rope or Library, and they don't have the Library.", lacks(3, "Library") + turn(2, "Prof. Plum", "Rope", "Library", shownBy: 3)),
+                      Step("Turn 1: Player 5 shows Green, Rope or Hall.", turn(2, "Mr. Green", "Rope", "Hall", shownBy: 4)),
+                      Step("Turn 2: White, Rope or Study. It's probably the Rope, so that gets a question mark.", turn(3, "Mrs. White", "Rope", "Study", shownBy: 4)),
+                      Step("Player 3 doesn't have the Library.", lacks(2, "Library")),
+                      Step("Turn 3: Player 3 shows Plum, Rope or Library.", turn(5, "Prof. Plum", "Rope", "Library", shownBy: 2)),
                   ],
-                  owners: [2, 3], cards: ["Mrs. White", "Mr. Green", "Prof. Plum", "Rope", "Hall", "Library", "Study"],
-                  found: squares("Prof. Plum", of: 3)),
+                  owners: [2, 4], cards: ["Mrs. White", "Mr. Green", "Prof. Plum", "Rope", "Hall", "Library", "Study"],
+                  found: squares("Prof. Plum", of: 2)),
         Technique("nobodyAnswers", in: "Narrow down what was shown", icon: "hand.raised.fill",
                   "When nobody answers someone else",
                   "If another player asks and nobody shows a card, each of the three is either in their own hand or the answer. If you know they don't have one of them, it's the answer, unless your version sets leftover cards face down.",
-                  caption: "Player 3 asked and nobody could show a card. They don't have the Rope, so it's the answer.",
+                  caption: "It isn't in anyone's hand, so it's the answer.",
                   players: .four, steps: [
                       Step("Player 3 asks about Plum, Rope and Hall. Nobody shows a card.", turn(2, "Prof. Plum", "Rope", "Hall", shownBy: nil)),
-                      Step("Later, you find out Player 3 doesn't have the Rope.", lacks(2, "Rope")),
+                      Step("Later, you learn Player 3 doesn't have the Rope.", lacks(2, "Rope")),
                   ],
                   owners: [0, 1, 2, 3], cards: ["Prof. Plum", "Rope", "Hall"],
                   foundNames: ["Rope"]),
         Technique("bothWays", in: "Put it all together", icon: "arrow.triangle.branch",
                   "Try it both ways",
                   "Pretend a player has the Rope and follow it through. If someone ends up with too many cards, or there's no weapon left to be the answer, they can't have it.",
-                  caption: "Player 2 has 1 card left, and it has to be one of the 1s. With the Rope too, they'd hold 4 cards, so the Rope is an X.",
+                  caption: "That would fill their hand with no room for a 1. So no Rope.",
                   players: .six, steps: [
-                      Step("Player 2 has the Library and the Lounge, so they have 1 card left to find.", has(1, "Library", "Lounge")),
-                      Step("Turn 1: they show Green, Wrench or Hall.", turn(5, "Mr. Green", "Wrench", "Hall", shownBy: 1)),
+                      Step("Player 2 has the Library and the Lounge, so 1 card is left.", has(1, "Library", "Lounge")),
+                      Step("Turn 1: they show Green, Wrench or Hall. Could they have the Rope?", turn(5, "Mr. Green", "Wrench", "Hall", shownBy: 1)),
                   ],
                   owners: [1, 2, 3], cards: ["Mr. Green", "Rope", "Wrench", "Hall", "Library", "Lounge"],
                   found: squares("Rope", of: 1)),
         Technique("wrongAccusation", in: "Put it all together", icon: "xmark.seal.fill",
                   "Learn from a wrong accusation",
-                  "At least one of those three cards isn't the answer. If you're sure two of them are, rule out the third.",
-                  caption: "Someone wrongly accused Plum, Rope and Hall. Plum and the Rope are right, so it wasn't the Hall.",
+                  "When an accusation is wrong, at least one of its three cards isn't the answer. If you're sure the other two are, rule out the third.",
+                  caption: "Player 4 wrongly accused Plum, Rope and Hall. Plum and the Rope are right, so it wasn't the Hall.",
                   players: .four, steps: [
                       Step("Nobody has Plum, so it's the answer.", lacks(1, "Prof. Plum") + lacks(2, "Prof. Plum") + lacks(3, "Prof. Plum")),
                       Step("Nobody has the Rope, so it's the answer too.", lacks(1, "Rope") + lacks(2, "Rope") + lacks(3, "Rope")),

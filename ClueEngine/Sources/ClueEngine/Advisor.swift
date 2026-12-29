@@ -4,7 +4,7 @@ import Foundation
 /// what to ask next. Nothing here is certain, so it never marks the sheet.
 public struct Advice: Sendable, Hashable {
     /// A card worth suggesting, and why.
-    public struct Pick: Hashable {
+    public struct Pick: Sendable, Hashable {
         public let card: Card
         public let why: String
     }

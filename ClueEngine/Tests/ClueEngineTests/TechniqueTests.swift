@@ -25,7 +25,7 @@ final class TechniqueTests: XCTestCase {
         XCTAssertEqual(Technique.all.map(\.id), Self.expected.map(\.id))
         for (technique, expected) in zip(Technique.all, Self.expected) {
             XCTAssertNil(Solver.solve(technique.game).contradiction, technique.id)
-            XCTAssertEqual(draw(technique.pictures().after), expected.after, technique.id)
+            XCTAssertEqual(draw(technique.frames().last!.picture), expected.after, technique.id)
         }
     }
 
@@ -33,11 +33,8 @@ final class TechniqueTests: XCTestCase {
         for technique in Technique.all {
             let frames = technique.frames()
             XCTAssertEqual(frames.map(\.text), technique.frameTexts, technique.id)
-            let (before, after) = technique.pictures()
             let end = technique.followsText == nil ? 1 : 2
             XCTAssertEqual(frames.count, 1 + technique.steps.count + end, technique.id)
-            XCTAssertEqual(frames[technique.steps.count].picture, before, technique.id)
-            XCTAssertEqual(frames.last?.picture, after, technique.id)
             XCTAssertEqual(technique.followsText == nil, technique.follows.isEmpty && technique.followingNames.isEmpty, technique.id)
             for (i, (last, next)) in zip(frames, frames.dropFirst()).enumerated() {
                 // A wrong accusation leaves no mark of its own on the sheet.
@@ -52,7 +49,9 @@ final class TechniqueTests: XCTestCase {
 
     func testOnlyWhatIsFoundChanges() {
         for technique in Technique.all {
-            let (before, after) = technique.pictures()
+            // The last entry, and the end.
+            let frames = technique.frames()
+            let before = frames[technique.steps.count].picture, after = frames.last!.picture
             var changed = Set<CellKey>()
             var changedNames = Set<String>()
             for (old, new) in zip(before.rows, after.rows) {
@@ -134,10 +133,10 @@ final class TechniqueTests: XCTestCase {
             "Hall: . x . .",
         ]),
         ("twoThree", [
-            "Prof. Plum: . x .12 .",
-            "Candlestick: . x x .",
-            "Wrench: . . .(1) .",
-            "Study: . x .12 .",
+            "Prof. Plum: . .12 .",
+            "Candlestick: . x .",
+            "Wrench: . .(1) .",
+            "Study: . .12 .",
         ]),
         ("overlap", [
             "Mr. Green: - H12 x x",
@@ -154,13 +153,13 @@ final class TechniqueTests: XCTestCase {
             "Hall: . x x . .",
         ]),
         ("reflection", [
-            "Mrs. White: . .2 .",
-            "Mr. Green: . .1 .",
-            "Prof. Plum: . . ?3",
-            "Rope: . ?12 .3",
-            "Library: . . x",
-            "Hall: . .1 .",
-            "Study: . .2 .",
+            "Mrs. White: . . .2",
+            "Mr. Green: . . .1",
+            "Prof. Plum: . ?3 .",
+            "Rope: . .3 ?12",
+            "Library: . x .",
+            "Hall: . . .1",
+            "Study: . . .2",
         ]),
         ("nobodyAnswers", [
             "Prof. Plum: . x x . x",

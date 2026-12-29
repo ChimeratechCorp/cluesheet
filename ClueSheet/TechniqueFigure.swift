@@ -1,9 +1,9 @@
 import ClueEngine
 import SwiftUI
 
-/// One technique in Help. The ones that take several steps loop by
-/// themselves; the simple ones are a still before and after. Tap for a
-/// larger one with every step.
+/// One technique in Help, with a small sheet. The ones that take several
+/// steps loop by themselves; the simple ones are a still of the result. Tap
+/// for a larger one with every step.
 struct TechniqueRow: View {
     let technique: Technique
     let zoom: Namespace.ID
@@ -18,27 +18,20 @@ struct TechniqueRow: View {
         } label: {
             VStack(alignment: .leading, spacing: 12) {
                 HelpRow(icon: technique.icon, title: technique.title, detail: technique.detail)
-                Group {
-                    if technique.isBestInMotion && !reduceMotion && playsAnimatedImages {
-                        LoopingExample(technique: technique)
-                    } else {
-                        BeforeAndAfter(technique: technique)
-                    }
-                }
-                .matchedTransitionSource(id: technique.id, in: zoom)
+                ExamplePicture(technique: technique,
+                               isLooping: technique.isBestInMotion && !reduceMotion && playsAnimatedImages)
+                    .matchedTransitionSource(id: technique.id, in: zoom)
+                    .accessibilityHidden(true)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(technique.title). \(technique.detail)")
         .accessibilityHint("Shows an example, step by step")
-        .accessibilityAddTraits(.isButton)
     }
 }
 
-/// Where a looping example is, and how long it stays there: about five
-/// seconds of steps, then a pause on the answer before it starts over.
+/// Where an example is, and how long it stays there: long enough to read the
+/// step, and a little longer on the answer before it starts over.
 @MainActor
 @Observable
 private final class Clip {
@@ -57,46 +50,65 @@ private final class Clip {
         withAnimation(!animated ? nil : i == 0 ? .easeInOut(duration: 0.5) : .snappy(duration: 0.35)) { index = i }
     }
 
+    private var pause: Double {
+        guard index > 0 else { return 0.6 }
+        let words = frames[index].text.split(separator: " ").count
+        return max(1.2, 0.3 + 0.2 * Double(words)) + (isAtEnd ? 1.5 : 0)
+    }
+
     /// Goes on from the current step, over and over, until the task is cancelled.
     func loop(animated: Bool) async {
         while frames.count > 1 {
             do {
-                try await Task.sleep(for: .seconds(isAtEnd ? 2.8 : index == 0 ? 0.6 : 1.1))
+                try await Task.sleep(for: .seconds(pause))
             } catch { return }
             show(isAtEnd ? 0 : index + 1, animated: animated)
         }
     }
 }
 
-/// A small sheet that plays the example on a loop, with the step it's on
-/// written underneath. It only runs while it can be seen.
-private struct LoopingExample: View {
+/// A small sheet with a few words underneath: the example on a loop, running
+/// only while it can be seen, or a still of how it ends.
+private struct ExamplePicture: View {
     let technique: Technique
+    let isLooping: Bool
 
     @State private var clip = Clip()
     @State private var isVisible = false
     @State private var width: CGFloat = 0
+
+    private struct Phase: Equatable {
+        let isLooping: Bool, isVisible: Bool
+    }
 
     var body: some View {
         let size = TechniqueFigure.size(of: technique)
         let scale = min(1, max(0.3, width / size.width))
         VStack(spacing: 10) {
             ZStack {
-                if let picture = clip.picture {
+                if let picture = isLooping ? clip.picture : clip.frames.last?.picture {
                     TechniqueFigure(technique: technique, picture: picture).scaled(from: size, by: scale)
                 }
             }
             .frame(width: size.width * scale, height: size.height * scale)
-            StepCaption(technique: technique, index: clip.index)
-                .font(.footnote)
-                .multilineTextAlignment(.center)
+            .onScrollVisibilityChange(threshold: 0.3) { isVisible = $0 }
+            Group {
+                if isLooping {
+                    StepCaption(technique: technique, index: clip.index)
+                } else {
+                    Text(technique.caption)
+                        .foregroundStyle(Theme.primaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .font(.footnote)
+            .multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity)
+        .frame(minWidth: 0, maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .onScrollVisibilityChange(threshold: 0.5) { isVisible = $0 }
-        .task(id: isVisible) {
+        .task(id: Phase(isLooping: isLooping, isVisible: isVisible)) {
             await clip.load(technique)
-            if isVisible { await clip.loop(animated: true) }
+            if isLooping && isVisible { await clip.loop(animated: true) }
         }
     }
 }
@@ -129,6 +141,8 @@ struct TechniqueView: View {
     @State private var clip = Clip()
     @State private var isPlaying = false
     @State private var width: CGFloat = 0
+    @State private var height: CGFloat = 0
+    @State private var position = ScrollPosition(edge: .top)
 
     private var size: CGSize { TechniqueFigure.size(of: technique) }
     /// Room for the steps beside the sheet.
@@ -137,10 +151,14 @@ struct TechniqueView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(technique.title)
-                    .font(Theme.heading(.title2))
-                    .foregroundStyle(Theme.primaryText)
-                    .accessibilityAddTraits(.isHeader)
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(technique.title)
+                        .font(Theme.heading(.title2))
+                        .foregroundStyle(Theme.primaryText)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
+                    playButton
+                }
                 let layout = isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: 20))
                     : AnyLayout(VStackLayout(spacing: 16))
                 layout {
@@ -161,10 +179,12 @@ struct TechniqueView: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondaryText)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .padding(20)
         }
+        .scrollPosition($position)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .background(Theme.background.ignoresSafeArea())
         .cleanTop()
         .noirTitle("Example")
@@ -184,16 +204,18 @@ struct TechniqueView: View {
     }
 
     private var figure: some View {
-        // As large as fits, up to a third over the size on the real sheet.
+        // As large as fits without scrolling, up to a third over the size on
+        // the real sheet, but not so short that it's hard to read.
         let room = isWide ? width - 260 : width
-        let scale = min(1.35, max(0.5, room / size.width))
+        let tall = max(0.75, (height - (isWide ? 100 : 140)) / size.height)
+        let scale = max(0.5, min(1.35, room / size.width, tall))
         return ZStack {
             if let picture = clip.picture {
                 TechniqueFigure(technique: technique, picture: picture).scaled(from: size, by: scale)
             }
         }
         .frame(width: size.width * scale, height: size.height * scale)
-        .frame(maxWidth: isWide ? nil : .infinity)
+        .frame(minWidth: isWide ? nil : 0, maxWidth: isWide ? nil : .infinity)
     }
 
     private var steps: some View {
@@ -203,6 +225,8 @@ struct TechniqueView: View {
                 Button {
                     isPlaying = false
                     clip.show(i, animated: !reduceMotion)
+                    // Back to the sheet, if the step was below it.
+                    withAnimation(reduceMotion ? nil : .snappy) { position.scrollTo(edge: .top) }
                 } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text("\(i)")
@@ -223,63 +247,22 @@ struct TechniqueView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(isCurrent ? .isSelected : [])
             }
-            Button {
-                if !isPlaying && clip.isAtEnd { clip.show(0, animated: !reduceMotion) }
-                isPlaying.toggle()
-            } label: {
-                Label(isPlaying ? "Pause" : "Play", systemImage: isPlaying ? "pause.fill" : "play.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.accent)
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
         }
     }
-}
 
-/// Before and after, side by side and small.
-private struct BeforeAndAfter: View {
-    let technique: Technique
-
-    @State private var pictures: (before: Technique.Picture, after: Technique.Picture)?
-    @State private var width: CGFloat = 0
-
-    private static let gap: CGFloat = 26
-
-    var body: some View {
-        let size = TechniqueFigure.size(of: technique)
-        let scale = min(1, max(0.3, (width - Self.gap) / 2 / size.width))
-        VStack(spacing: 5) {
-            HStack(spacing: Self.gap) {
-                Text("Before").frame(width: size.width * scale)
-                Text("After").frame(width: size.width * scale)
-            }
-            .font(.system(size: 12, weight: .semibold, design: .serif))
-            .foregroundStyle(Theme.secondaryText)
-            HStack(spacing: 0) {
-                if let pictures {
-                    TechniqueFigure(technique: technique, picture: pictures.before).scaled(from: size, by: scale)
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
-                        .frame(width: Self.gap)
-                    TechniqueFigure(technique: technique, picture: pictures.after).scaled(from: size, by: scale)
-                }
-            }
-            .frame(height: size.height * scale)
-            Text(technique.caption)
-                .font(.footnote)
-                .foregroundStyle(Theme.primaryText)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 5)
+    private var playButton: some View {
+        Button(isPlaying ? "Pause" : "Play", systemImage: isPlaying ? "pause.fill" : "play.fill") {
+            if !isPlaying && clip.isAtEnd { clip.show(0, animated: !reduceMotion) }
+            isPlaying.toggle()
         }
-        .frame(maxWidth: .infinity)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .task { pictures = await TechniqueCache.pictures(of: technique) }
+        .labelStyle(.iconOnly)
+        .font(.title3)
+        .foregroundStyle(Theme.accent)
+        .frame(width: 44, height: 44)
+        .contentShape(Rectangle())
+        .buttonStyle(.plain)
     }
 }
 
@@ -287,21 +270,12 @@ private struct BeforeAndAfter: View {
 /// done away from the main thread.
 @MainActor
 private enum TechniqueCache {
-    private static var pictures: [String: (before: Technique.Picture, after: Technique.Picture)] = [:]
-    private static var frames: [String: [Technique.Frame]] = [:]
-
-    static func pictures(of technique: Technique) async -> (before: Technique.Picture, after: Technique.Picture) {
-        if let known = pictures[technique.id] { return known }
-        let solved = await Task.detached { technique.pictures() }.value
-        pictures[technique.id] = solved
-        return solved
-    }
+    private static var solving: [String: Task<[Technique.Frame], Never>] = [:]
 
     static func frames(of technique: Technique) async -> [Technique.Frame] {
-        if let known = frames[technique.id] { return known }
-        let solved = await Task.detached { technique.frames() }.value
-        frames[technique.id] = solved
-        return solved
+        let task = solving[technique.id] ?? Task.detached { technique.frames() }
+        solving[technique.id] = task
+        return await task.value
     }
 }
 
@@ -404,7 +378,8 @@ struct TechniqueFigure: View {
         let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
         return shape.fill(Theme.accent.opacity(0.14))
             .overlay { shape.strokeBorder(Theme.accent, lineWidth: 2) }
-            .padding(2)
+            // Clear of the turn numbers in the corner.
+            .padding(0.5)
             .allowsHitTesting(false)
             .transition(.asymmetric(insertion: .scale(scale: 1.5).combined(with: .opacity), removal: .opacity))
     }
