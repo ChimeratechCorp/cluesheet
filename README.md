@@ -44,9 +44,10 @@ tested on any computer. It repeatedly applies these rules until nothing changes:
    two are ruled out, it must be the third.
 5. A wrong accusation means the envelope doesn't hold all three of those cards.
 
-Then it tries every unknown square both ways: if assuming "has it" leads to a
-contradiction, the player can't have it (and vice versa). That catches deductions that
-take several steps to see.
+Then it settles each square that's still blank by search: if no complete deal of the cards
+fits every entry with the square one way, the other way is certain. That finds everything
+that can be proved, even when it takes several turns together. Tap a square to see why it's
+marked.
 
 ## Project layout
 

@@ -10,6 +10,8 @@ public struct Sheet: Hashable {
     public let cards: [Card]
     public let playerCount: Int
     fileprivate var marks: [Mark]
+    /// Why each square is marked, in words for the player.
+    fileprivate var reasons: [String]
     /// Set when the entries can't all be true, e.g. a typo in a suggestion.
     public fileprivate(set) var contradiction: String?
 
@@ -20,6 +22,19 @@ public struct Sheet: Hashable {
     public func mark(card: String, owner: Int) -> Mark {
         guard let c = cards.firstIndex(where: { $0.name == card }) else { return .unknown }
         return marks[c * ownerCount + owner]
+    }
+
+    /// Why a square is marked, such as "Bo couldn't show it on turn 2."
+    /// Nil while it's unknown.
+    public func reason(card: String, owner: Int) -> String? {
+        guard let c = cards.firstIndex(where: { $0.name == card }) else { return nil }
+        let i = c * ownerCount + owner
+        return marks[i] == .unknown || reasons[i].isEmpty ? nil : reasons[i]
+    }
+
+    /// How many cards an owner is known to hold.
+    public func knownCount(owner: Int) -> Int {
+        cards.indices.filter { marks[$0 * ownerCount + owner] == .has }.count
     }
 
     /// The envelope card for a category, once it is certain.
@@ -49,22 +64,25 @@ public enum Solver {
 
     /// Deduce everything that follows from the game's entries.
     ///
-    /// Rules are applied until nothing changes. With `lookahead`, each unknown
-    /// cell is then tried both ways; a guess that leads to a contradiction
-    /// proves the opposite.
+    /// Rules are applied until nothing changes. With `lookahead`, each square
+    /// still unknown is then settled by search: if no complete deal of the
+    /// cards that fits every entry has the player holding (or lacking) the
+    /// card, the opposite is certain. That finds everything that can be
+    /// proved, however many clues it takes together.
     ///
     /// With `deduce` off, only facts entered directly are marked: cards
     /// known to be held, players who passed, and cards you were shown.
     public static func solve(_ game: Game, deduce: Bool = true, lookahead: Bool = true) -> Sheet {
         let cards = game.edition.cards
         var sheet = Sheet(cards: cards, playerCount: game.players.count,
-                          marks: Array(repeating: .unknown, count: cards.count * (game.players.count + 1)))
+                          marks: Array(repeating: .unknown, count: cards.count * (game.players.count + 1)),
+                          reasons: Array(repeating: "", count: cards.count * (game.players.count + 1)))
         var engine = Engine(sheet: sheet, game: game)
         do {
             try engine.applyEvents()
             if deduce {
                 try engine.propagate()
-                if lookahead { try engine.lookahead() }
+                if lookahead { try engine.settleBySearch() }
             }
             sheet = engine.sheet
         } catch let error as Contradiction {
@@ -82,6 +100,7 @@ private struct AtLeastOne {
     let owner: Int
     let cards: [Int]
     let reason: String
+    let turn: Int
 }
 
 /// "The envelope does not hold all of these cards."
@@ -117,13 +136,14 @@ private struct Engine {
 
     /// Returns true when the cell changed.
     @discardableResult
-    mutating func set(_ card: Int, _ owner: Int, _ mark: Mark, _ reason: String) throws -> Bool {
+    mutating func set(_ card: Int, _ owner: Int, _ mark: Mark, _ reason: String, why: String) throws -> Bool {
         let current = get(card, owner)
         if current == mark { return false }
         if current != .unknown {
             throw Solver.Contradiction(reason: reason)
         }
         sheet.marks[card * owners + owner] = mark
+        sheet.reasons[card * owners + owner] = why
         return true
     }
 
@@ -133,30 +153,36 @@ private struct Engine {
 
     mutating func applyEvents() throws {
         let crossed = game.crossedOutCards()
+        let turns = game.turnNumbers()
         for event in game.events {
             switch event {
             case .hasCard(_, let player, let card):
                 let c = try index(of: card)
-                try set(c, player, .has, "\(ownerName(player)) can't both have and lack \(card).")
+                try set(c, player, .has, "\(ownerName(player)) can't both have and lack \(card).",
+                        why: "You entered this.")
             case .lacksCard(_, let player, let card):
                 let c = try index(of: card)
-                try set(c, player, .lacks, "\(ownerName(player)) can't both have and lack \(card).")
+                try set(c, player, .lacks, "\(ownerName(player)) can't both have and lack \(card).",
+                        why: "You entered this.")
             case .suggestion(let s):
                 let cs = try s.cards.map { try index(of: $0) }
+                let turn = turns[s.id] ?? 0
                 for p in s.passers(playerCount: game.players.count) {
                     for c in cs {
-                        try set(c, p, .lacks, "\(ownerName(p)) passed on \(sheet.cards[c].name) but is marked as having it.")
+                        try set(c, p, .lacks, "\(ownerName(p)) passed on \(sheet.cards[c].name) but is marked as having it.",
+                                why: "\(ownerName(p)) couldn't show it on turn \(turn).")
                     }
                 }
                 if let shower = s.shower {
                     if let shown = s.shownCard {
                         let c = try index(of: shown)
-                        try set(c, shower, .has, "\(ownerName(shower)) showed \(shown) but is marked as lacking it.")
+                        try set(c, shower, .has, "\(ownerName(shower)) showed \(shown) but is marked as lacking it.",
+                                why: "\(ownerName(shower)) showed it to you on turn \(turn).")
                     } else {
                         let remaining = try s.cards.filter { !(crossed[s.id]?.contains($0) ?? false) }
                             .map { try index(of: $0) }
                         atLeastOne.append(AtLeastOne(owner: shower, cards: remaining,
-                            reason: "\(ownerName(shower)) showed a card for \(s.cards.joined(separator: ", ")) but can't hold any of them."))
+                            reason: "\(ownerName(shower)) showed a card for \(s.cards.joined(separator: ", ")) but can't hold any of them.", turn: turn))
                     }
                 }
             case .wrongAccusation(_, _, let cards):
@@ -191,8 +217,9 @@ private struct Engine {
                 throw Solver.Contradiction(reason: "\(name) is marked as held by both \(ownerName(holders[0])) and \(ownerName(holders[1])).")
             }
             if let h = holders.first {
-                for o in 0..<owners where o != h {
-                    changed = try set(c, o, .lacks, "\(name) can only have one owner.") || changed
+                for o in 0..<owners where o != h && get(c, o) == .unknown {
+                    changed = try set(c, o, .lacks, "\(name) can only have one owner.",
+                                      why: "\(ownerName(h)) has it.") || changed
                 }
                 continue
             }
@@ -201,7 +228,8 @@ private struct Engine {
                 throw Solver.Contradiction(reason: "Nobody can hold \(name).")
             }
             if open.count == 1 {
-                changed = try set(c, open[0], .has, "\(name) must be somewhere.") || changed
+                changed = try set(c, open[0], .has, "\(name) must be somewhere.",
+                                  why: "Nobody else can have it.") || changed
             }
         }
         return changed
@@ -221,10 +249,16 @@ private struct Engine {
             }
             if unknown.isEmpty { continue }
             if has == player.handSize {
-                for c in unknown { try set(c, p, .lacks, "\(player.name)'s hand is full.") }
+                for c in unknown {
+                    try set(c, p, .lacks, "\(player.name)'s hand is full.",
+                            why: "\(player.name): all \(player.handSize) cards are already known.")
+                }
                 changed = true
             } else if has + unknown.count == player.handSize {
-                for c in unknown { try set(c, p, .has, "\(player.name)'s hand is full.") }
+                for c in unknown {
+                    try set(c, p, .has, "\(player.name)'s hand is full.",
+                            why: "\(player.name) holds \(player.handSize) cards, and everything else is ruled out.")
+                }
                 changed = true
             }
         }
@@ -242,8 +276,9 @@ private struct Engine {
                 throw Solver.Contradiction(reason: "The envelope can only hold one \(category.rawValue).")
             }
             if has.count == 1 {
-                for c in inCategory where c != has[0] {
-                    changed = try set(c, e, .lacks, "The envelope holds one \(category.rawValue).") || changed
+                for c in inCategory where c != has[0] && get(c, e) == .unknown {
+                    changed = try set(c, e, .lacks, "The envelope holds one \(category.rawValue).",
+                                      why: "The answer is \(sheet.cards[has[0]].name).") || changed
                 }
                 continue
             }
@@ -252,7 +287,8 @@ private struct Engine {
                 throw Solver.Contradiction(reason: "No \(category.rawValue) is left for the envelope.")
             }
             if open.count == 1 {
-                changed = try set(open[0], e, .has, "Only one \(category.rawValue) is left.") || changed
+                changed = try set(open[0], e, .has, "Only one \(category.rawValue) is left.",
+                                  why: "Every other \(category.rawValue) is ruled out.") || changed
             }
         }
         return changed
@@ -265,7 +301,8 @@ private struct Engine {
             let open = clause.cards.filter { get($0, clause.owner) != .lacks }
             if open.isEmpty { throw Solver.Contradiction(reason: clause.reason) }
             if open.count == 1 {
-                changed = try set(open[0], clause.owner, .has, clause.reason) || changed
+                changed = try set(open[0], clause.owner, .has, clause.reason,
+                                  why: "\(ownerName(clause.owner)) showed a card on turn \(clause.turn) and can't have the others.") || changed
             }
         }
         let e = sheet.envelope
@@ -274,39 +311,74 @@ private struct Engine {
             let open = clause.cards.filter { get($0, e) != .has }
             if open.isEmpty { throw Solver.Contradiction(reason: clause.reason) }
             if open.count == 1 {
-                changed = try set(open[0], e, .lacks, clause.reason) || changed
+                changed = try set(open[0], e, .lacks, clause.reason,
+                                  why: "A wrong accusation rules it out as the answer.") || changed
             }
         }
         return changed
     }
 
-    /// Try each unknown cell both ways; if one way contradicts, the other is true.
-    mutating func lookahead() throws {
-        var changed = true
-        while changed {
-            changed = false
-            for c in 0..<cardCount {
-                for o in 0..<owners where get(c, o) == .unknown {
-                    for guess in [Mark.has, .lacks] {
-                        var trial = self
-                        let holds: Bool
-                        do {
-                            try trial.set(c, o, guess, "")
-                            try trial.propagate()
-                            holds = true
-                        } catch {
-                            holds = false
+    /// Settle every square the rules left open. For each one, look for a
+    /// complete deal that fits all the entries with the square one way, then
+    /// the other. No such deal means the opposite is certain. Each deal
+    /// found also shows what's possible for many other squares at once, so
+    /// only a handful of searches are needed.
+    mutating func settleBySearch() throws {
+        var canHave = Set<Int>()
+        var canLack = Set<Int>()
+        for c in 0..<cardCount {
+            for o in 0..<owners {
+                for guess in [Mark.has, .lacks] {
+                    let cell = c * owners + o
+                    guard get(c, o) == .unknown else { break }
+                    if guess == .has ? canHave.contains(cell) : canLack.contains(cell) { continue }
+                    var trial = self
+                    try trial.set(c, o, guess, "", why: "")
+                    var steps = 400
+                    switch trial.findDeal(steps: &steps) {
+                    case .found(let marks):
+                        for (i, mark) in marks.enumerated() {
+                            if mark == .has { canHave.insert(i) } else { canLack.insert(i) }
                         }
-                        if !holds {
-                            try set(c, o, guess == .has ? .lacks : .has,
-                                    "\(ownerName(o)) and \(sheet.cards[c].name) can't be either way.")
-                            try propagate()
-                            changed = true
-                            break
-                        }
+                    case .none:
+                        try set(c, o, guess == .has ? .lacks : .has,
+                                "\(ownerName(o)) and \(sheet.cards[c].name) can't be either way.",
+                                why: "Putting all the clues together, no other way fits.")
+                        try propagate()
+                    case .gaveUp:
+                        break // Too tangled to settle; leave it blank rather than guess.
                     }
                 }
             }
         }
+    }
+
+    enum Search {
+        case found([Mark])
+        case none
+        case gaveUp
+    }
+
+    /// A complete deal that fits everything marked so far, if there is one.
+    mutating func findDeal(steps: inout Int) -> Search {
+        steps -= 1
+        if steps < 0 { return .gaveUp }
+        do { try propagate() } catch { return .none }
+        // Place the card with the fewest possible owners next.
+        var best: (card: Int, open: [Int])?
+        for c in 0..<cardCount {
+            let open = (0..<owners).filter { get(c, $0) == .unknown }
+            if open.isEmpty { continue }
+            if best == nil || open.count < best!.open.count { best = (c, open) }
+        }
+        guard let best else { return .found(sheet.marks) }
+        for o in best.open {
+            var trial = self
+            do { try trial.set(best.card, o, .has, "", why: "") } catch { continue }
+            let result = trial.findDeal(steps: &steps)
+            if case .none = result { continue }
+            return result
+        }
+        return .none
     }
 }

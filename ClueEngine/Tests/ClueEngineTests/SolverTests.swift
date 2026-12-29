@@ -47,6 +47,33 @@ final class SolverTests: XCTestCase {
         XCTAssertEqual(sheet.mark(card: "Prof. Plum", owner: 3), .unknown)
     }
 
+    func testAnyPlayersFullHandCrossesOffTheirColumn() {
+        var game = makeGame(handSizes: [3, 3, 3, 3, 3, 3], myCards: ["Miss Scarlet", "Knife", "Kitchen"])
+        for card in ["Mr. Green", "Rope", "Hall"] { game.events.append(.hasCard(player: 2, card: card)) }
+        let sheet = Solver.solve(game)
+        XCTAssertEqual(sheet.knownCount(owner: 2), 3)
+        for card in edition.cards.map(\.name) where !["Mr. Green", "Rope", "Hall"].contains(card) {
+            XCTAssertEqual(sheet.mark(card: card, owner: 2), .lacks, card)
+        }
+        XCTAssertEqual(sheet.reason(card: "Wrench", owner: 2), "P2: all 3 cards are already known.")
+        XCTAssertNil(sheet.reason(card: "Wrench", owner: 3))
+    }
+
+    /// P1 holds 3 cards and showed one in three turns with nothing in
+    /// common, so those nine cards contain the whole hand.
+    func testSeparateTurnsFillAHand() {
+        var game = makeGame(handSizes: [3, 3, 3, 3, 3, 3], myCards: ["Miss Scarlet", "Knife", "Kitchen"])
+        for cards in [["Col. Mustard", "Candlestick", "Ballroom"], ["Mrs. White", "Lead Pipe", "Conservatory"],
+                      ["Mr. Green", "Revolver", "Dining Room"]] {
+            game.events.append(.suggestion(Suggestion(suggester: 0, cards: cards, shower: 1)))
+        }
+        let sheet = Solver.solve(game)
+        for card in ["Mrs. Peacock", "Prof. Plum", "Rope", "Wrench", "Library", "Study"] {
+            XCTAssertEqual(sheet.mark(card: card, owner: 1), .lacks, card)
+        }
+        XCTAssertEqual(sheet.mark(card: "Col. Mustard", owner: 1), .unknown)
+    }
+
     func testShowerWithOnlyOnePossibleCard() {
         var game = makeGame(myCards: myHand)
         game.events.append(.lacksCard(player: 2, card: "Prof. Plum"))

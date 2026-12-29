@@ -96,6 +96,9 @@ struct SheetView: View {
                         }
                     }
                 }
+            } message: { cell in
+                // Why the square is marked, so a deduction can be checked.
+                Text(sheet.reason(card: cell.card, owner: cell.owner) ?? "Not known yet.")
             }
         }
     }
@@ -133,7 +136,7 @@ enum SheetLayout {
     static let margin: CGFloat = 12
     /// Tall enough for a mark plus a line of turn numbers.
     static let rowHeight: CGFloat = 44
-    static let headerHeight: CGFloat = 48
+    static let headerHeight: CGFloat = 54
     /// Space before a card name, inside the grid.
     static let nameLeading: CGFloat = 14
     /// Space after a card name, wide enough for the circle drawn around it,
@@ -231,16 +234,26 @@ struct SheetGrid: View {
             .frame(width: metrics.nameColumn, alignment: .leading)
             ForEach(game.players.indices, id: \.self) { i in
                 let isMe = i == game.me
-                Text(initials(game.players[i].name))
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
-                    .foregroundStyle(isMe ? Color.white : Theme.secondaryText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .frame(width: 26, height: 26)
-                    .background(isMe ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Color(uiColor: .tertiarySystemFill)),
-                                in: Circle())
+                let known = sheet.knownCount(owner: i)
+                VStack(spacing: 2) {
+                    Text(initials(game.players[i].name))
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .foregroundStyle(isMe ? Color.white : Theme.secondaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(width: 26, height: 26)
+                        .background(isMe ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Color(uiColor: .tertiarySystemFill)),
+                                    in: Circle())
+                    // Cards known out of cards held. When they match, the
+                    // rest of the column is X'd.
+                    Text("\(known)/\(game.players[i].handSize)")
+                        .font(.system(size: 10, weight: .medium, design: .rounded).monospacedDigit())
+                        .foregroundStyle(known == game.players[i].handSize ? Theme.has : Theme.secondaryText)
+                        .lineLimit(1)
+                }
                     .frame(width: metrics.square)
-                    .accessibilityLabel(game.players[i].name)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(game.players[i].name), \(known) of \(game.players[i].handSize) cards known")
             }
         }
         .frame(height: SheetLayout.headerHeight)
