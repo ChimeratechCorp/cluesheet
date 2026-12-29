@@ -19,7 +19,7 @@ what.
      or face down; it starts on that version's own rule. Cards put aside get their own
      column on the sheet.
   3. **Your cards:** tap the ones in your hand, and any that lie face up.
-- **Settings:** match the system's light or dark mode or pick one, six colors, the Helper,
+- **Settings:** match the system's light or dark mode or pick one, the Helper,
   the "?" marks and small numbers on or off, your name, keep the screen on, haptics, and
   Send Feedback and Report a Bug, which start an email (the address is in `Feedback.swift`). **About** shows the words in
   `ClueSheet/About.txt`; write there why you made the app.

@@ -81,7 +81,7 @@ shoot 12-players-unfolded -screen players -version "Star Wars"
 shoot 21-hand-unfolded -screen hand -version "Star Wars"
 shoot 22-settings-unfolded -screen settings
 shoot 26-help-unfolded -screen help
-shoot 28-dark-red-unfolded -demoGame -appearance dark -accent crimson
+shoot 28-dark-on-light-phone -demoGame -appearance dark
 shoot 16-star-wars-unfolded -demoGame -starWars
 shoot 13-tips-unfolded -demoGame -tips
 xcrun simctl ui "$DUO" appearance dark

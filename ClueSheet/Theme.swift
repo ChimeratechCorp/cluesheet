@@ -18,11 +18,8 @@ enum Theme {
     static let secondaryText = dynamic(light: 0x5E5A52, dark: 0xA39E92)
     static let tertiaryText = dynamic(light: 0x857F73, dark: 0x7D786E)
 
-    /// The colour chosen in Settings.
-    @MainActor static var accent: Color { color(of: AppSettings.shared.accent) }
-    static func color(of accent: AppSettings.Accent) -> Color {
-        dynamic(light: accent.light, dark: accent.dark)
-    }
+    /// Brass: buttons, your column, icons and numbers.
+    static let accent = dynamic(light: 0x76561A, dark: 0xD9B56C)
     /// Text on the accent colour, which is pale in dark mode.
     static let onAccent = dynamic(light: 0xFFFFFF, dark: 0x000000)
     /// "Has it".

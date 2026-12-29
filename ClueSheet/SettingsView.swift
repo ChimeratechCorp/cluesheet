@@ -17,7 +17,6 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.inline)
                     .labelsHidden()
-                    AccentPicker(choice: $settings.accent)
                 }
                 Section {
                     Toggle("Helper", isOn: $store.helperOn)
@@ -58,40 +57,6 @@ struct SettingsView: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done", systemImage: "checkmark") { dismiss() }
-            }
-        }
-    }
-}
-
-/// A row of colours to pick the accent from.
-private struct AccentPicker: View {
-    @Binding var choice: AppSettings.Accent
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Color")
-            HStack(spacing: 0) {
-                ForEach(AppSettings.Accent.allCases, id: \.self) { accent in
-                    let isPicked = accent == choice
-                    Button { choice = accent } label: {
-                        Circle()
-                            .fill(Theme.color(of: accent))
-                            .frame(width: 30, height: 30)
-                            .overlay {
-                                if isPicked {
-                                    Image(systemName: "checkmark")
-                                        .font(.system(size: 13, weight: .bold))
-                                        .foregroundStyle(Theme.onAccent)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    // Without this, a tap anywhere in the row presses them all.
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(accent.title)
-                    .accessibilityAddTraits(isPicked ? .isSelected : [])
-                }
             }
         }
     }
