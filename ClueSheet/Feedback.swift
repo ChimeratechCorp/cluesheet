@@ -99,7 +99,7 @@ struct FeedbackSection: View {
         } header: {
             Text("Feedback")
         } footer: {
-            Text("Opens an email for you to finish and send. It includes your app version and iPhone model.")
+            Text("Opens an email for you to finish and send. It includes your app, iOS and iPhone versions. A bug report adds the Clue version and number of players.")
         }
         .alert("No mail app is set up", isPresented: $showingAddress) {
             Button("Copy Address") { UIPasteboard.general.string = Feedback.address }
