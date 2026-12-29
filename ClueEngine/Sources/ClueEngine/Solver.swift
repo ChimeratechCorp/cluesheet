@@ -102,19 +102,18 @@ extension Solver {
     public static func possibleAnswers(_ game: Game, sheet: Sheet, limit: Int = 4) -> Int? {
         let options = Category.allCases.map { sheet.candidates(for: $0).map(\.name) }
         guard sheet.contradiction == nil, options.map(\.count).reduce(1, *) <= 40 else { return nil }
-        var base = Engine(sheet: sheet, game: game)
-        do { try base.applyEvents() } catch { return nil }
+        var engine = Engine(sheet: sheet, game: game)
+        do { try engine.applyEvents() } catch { return nil }
+        let base = Board(engine)
         var count = 0
         for suspect in options[0] {
             for weapon in options[1] {
                 for room in options[2] {
                     var trial = base
-                    do {
-                        for name in [suspect, weapon, room] {
-                            try trial.set(try trial.index(of: name), sheet.envelope, .has, "", why: "")
-                        }
-                    } catch { continue }
-                    var steps = 400
+                    for (c, card) in sheet.cards.enumerated() where [suspect, weapon, room].contains(card.name) {
+                        trial.has[sheet.envelope] |= 1 << UInt32(c)
+                    }
+                    var steps = Board.patience
                     if case .none = trial.findDeal(steps: &steps) { continue }
                     count += 1
                     if count > limit { return nil }
@@ -363,27 +362,30 @@ private struct Engine {
     /// found also shows what's possible for many other squares at once, so
     /// only a handful of searches are needed.
     mutating func settleBySearch() throws {
-        var canHave = Set<Int>()
-        var canLack = Set<Int>()
+        var board = Board(self)
+        var canHave = [UInt32](repeating: 0, count: owners)
+        var canLack = [UInt32](repeating: 0, count: owners)
         for c in 0..<cardCount {
+            let bit = UInt32(1) << UInt32(c)
             for o in 0..<owners {
                 for guess in [Mark.has, .lacks] {
-                    let cell = c * owners + o
                     guard get(c, o) == .unknown else { break }
-                    if guess == .has ? canHave.contains(cell) : canLack.contains(cell) { continue }
-                    var trial = self
-                    try trial.set(c, o, guess, "", why: "")
-                    var steps = 400
+                    if (guess == .has ? canHave[o] : canLack[o]) & bit != 0 { continue }
+                    var trial = board
+                    if guess == .has { trial.has[o] |= bit } else { trial.lacks[o] |= bit }
+                    var steps = Board.patience
                     switch trial.findDeal(steps: &steps) {
-                    case .found(let marks):
-                        for (i, mark) in marks.enumerated() {
-                            if mark == .has { canHave.insert(i) } else { canLack.insert(i) }
+                    case .found(let deal):
+                        for owner in 0..<owners {
+                            canHave[owner] |= deal[owner]
+                            canLack[owner] |= ~deal[owner]
                         }
                     case .none:
                         try set(c, o, guess == .has ? .lacks : .has,
                                 "\(ownerName(o)) and \(sheet.cards[c].name) can't be either way.",
                                 why: "Putting all the clues together, no other way fits.")
                         try propagate()
+                        board = Board(self)
                     case .gaveUp:
                         break // Too tangled to settle; leave it blank rather than guess.
                     }
@@ -391,42 +393,151 @@ private struct Engine {
             }
         }
     }
+}
+
+/// The same facts as the engine, packed for searching: one bit per card, so
+/// trying thousands of deals takes no noticeable time. It has no reasons or
+/// messages; the engine adds those for whatever the search proves.
+private struct Board {
+    /// Steps a search may take before giving up on a square.
+    static let patience = 2000
 
     enum Search {
-        case found([Mark])
+        /// Which cards each owner holds in a deal that fits.
+        case found([UInt32])
         case none
         case gaveUp
+    }
+
+    var has: [UInt32]
+    var lacks: [UInt32]
+    private let allCards: UInt32
+    private let handSizes: [Int]
+    private let categories: [UInt32]
+    private let showed: [(owner: Int, cards: UInt32)]
+    private let wrong: [UInt32]
+
+    init(_ engine: Engine) {
+        func mask(_ cards: [Int]) -> UInt32 { cards.reduce(0) { $0 | 1 << UInt32($1) } }
+        has = Array(repeating: 0, count: engine.owners)
+        lacks = has
+        for c in 0..<engine.cardCount {
+            for o in 0..<engine.owners {
+                switch engine.get(c, o) {
+                case .has: has[o] |= 1 << UInt32(c)
+                case .lacks: lacks[o] |= 1 << UInt32(c)
+                case .unknown: break
+                }
+            }
+        }
+        allCards = mask(Array(0..<engine.cardCount))
+        handSizes = engine.game.players.map(\.handSize)
+        categories = Category.allCases.map { category in
+            mask(engine.sheet.cards.indices.filter { engine.sheet.cards[$0].category == category })
+        }
+        showed = engine.atLeastOne.map { ($0.owner, mask($0.cards)) }
+        wrong = engine.notAll.map { mask($0.cards) }
+    }
+
+    /// The engine's rules on bits. False when the facts can't all be true.
+    private mutating func propagate() -> Bool {
+        let envelope = has.count - 1
+        while true {
+            let before = (has, lacks)
+
+            // Each card has exactly one owner.
+            var held: UInt32 = 0
+            for o in has.indices {
+                if held & has[o] != 0 { return false }
+                held |= has[o]
+            }
+            var one: UInt32 = 0
+            var several: UInt32 = 0
+            for o in has.indices {
+                lacks[o] |= held & ~has[o]
+                if has[o] & lacks[o] != 0 { return false }
+                let open = allCards & ~lacks[o]
+                several |= one & open
+                one |= open
+            }
+            if one != allCards { return false }
+            for o in has.indices { has[o] |= allCards & ~lacks[o] & ~several }
+
+            // Each hand has its size, and the envelope one of each category.
+            for (p, size) in handSizes.enumerated() where !fill(p, allCards, size) { return false }
+            for category in categories where !fill(envelope, category, 1) { return false }
+
+            for clue in showed where has[clue.owner] & clue.cards == 0 {
+                let open = clue.cards & ~lacks[clue.owner]
+                if open == 0 { return false }
+                if open & (open - 1) == 0 { has[clue.owner] |= open }
+            }
+            for cards in wrong where lacks[envelope] & cards == 0 {
+                let open = cards & ~has[envelope]
+                if open == 0 { return false }
+                if open & (open - 1) == 0 { lacks[envelope] |= open }
+            }
+
+            if before.0 == has && before.1 == lacks { return true }
+        }
+    }
+
+    /// Owner holds exactly `size` of these cards.
+    private mutating func fill(_ owner: Int, _ cards: UInt32, _ size: Int) -> Bool {
+        let holds = has[owner] & cards
+        let open = cards & ~lacks[owner]
+        if holds.nonzeroBitCount > size || open.nonzeroBitCount < size { return false }
+        if holds.nonzeroBitCount == size {
+            lacks[owner] |= cards & ~holds
+        } else if open.nonzeroBitCount == size {
+            has[owner] |= open
+        }
+        return true
     }
 
     /// A complete deal that fits everything marked so far, if there is one.
     mutating func findDeal(steps: inout Int) -> Search {
         steps -= 1
         if steps < 0 { return .gaveUp }
-        do { try propagate() } catch { return .none }
+        if !propagate() { return .none }
+
         // Decide the tightest clue next: a turn whose shown card is still
         // open, or once there are none, the card with the fewest possible
         // owners. Turns first matters: several turns together can fill a
         // hand, and trying cards one by one would take ages to notice.
-        var best: [(card: Int, owner: Int)] = []
-        func consider(_ options: [(card: Int, owner: Int)]) {
-            if !options.isEmpty && (best.isEmpty || options.count < best.count) { best = options }
-        }
-        for clause in atLeastOne where !clause.cards.contains(where: { get($0, clause.owner) == .has }) {
-            consider(clause.cards.filter { get($0, clause.owner) == .unknown }.map { ($0, clause.owner) })
-        }
-        if best.isEmpty {
-            for c in 0..<cardCount {
-                consider((0..<owners).filter { get(c, $0) == .unknown }.map { (c, $0) })
+        var options: [(owner: Int, card: UInt32)] = []
+        for clue in showed where has[clue.owner] & clue.cards == 0 {
+            let open = clue.cards & ~lacks[clue.owner]
+            if options.isEmpty || open.nonzeroBitCount < options.count {
+                options = Self.bits(open).map { (clue.owner, $0) }
             }
         }
-        if best.isEmpty { return .found(sheet.marks) }
-        for option in best {
+        if options.isEmpty {
+            let held = has.reduce(0, |)
+            for card in Self.bits(allCards & ~held) {
+                let open = lacks.indices.filter { lacks[$0] & card == 0 }
+                if options.isEmpty || open.count < options.count { options = open.map { ($0, card) } }
+            }
+        }
+        if options.isEmpty { return .found(has) }
+        for option in options {
             var trial = self
-            do { try trial.set(option.card, option.owner, .has, "", why: "") } catch { continue }
+            trial.has[option.owner] |= option.card
             let result = trial.findDeal(steps: &steps)
             if case .none = result { continue }
             return result
         }
         return .none
+    }
+
+    private static func bits(_ mask: UInt32) -> [UInt32] {
+        var left = mask
+        var result: [UInt32] = []
+        while left != 0 {
+            let bit = left & (~left + 1)
+            result.append(bit)
+            left &= left - 1
+        }
+        return result
     }
 }
