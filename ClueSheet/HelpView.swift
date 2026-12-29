@@ -4,7 +4,7 @@ import SwiftUI
 /// that solve the sheet, tips on playing, and what every mark means.
 struct HelpView: View {
     private enum Page: String, CaseIterable {
-        case advanced = "Advanced", tips = "Tips", sheet = "Using the Sheet"
+        case advanced = "Advanced", tips = "Tips", sheet = "The Sheet"
     }
 
     @Environment(\.dismiss) private var dismiss
