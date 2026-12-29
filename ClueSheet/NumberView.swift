@@ -65,7 +65,9 @@ struct NumberView: View {
     }
 
     private func picker(_ category: ClueEngine.Category) -> some View {
-        PickRow(game.edition.word(for: category).one, selection: Binding(get: { picks[category] ?? "" }, set: { picks[category] = $0 })) {
+        let picked = picks[category] ?? ""
+        return PickRow(game.edition.word(for: category).one, value: picked.isEmpty ? "None" : picked,
+                       selection: Binding(get: { picks[category] ?? "" }, set: { picks[category] = $0 })) {
             Text("None").tag("")
             ForEach(game.edition.cards(in: category)) { Text($0.name).tag($0.name) }
         }

@@ -37,7 +37,7 @@ struct SuggestionView: View {
             }
 
             Section {
-                PickRow(kind == .suggestion ? "Suggested by" : "Accused by", selection: $suggester) {
+                PickRow(kind == .suggestion ? "Suggested by" : "Accused by", value: game.players[suggester].name, selection: $suggester) {
                     ForEach(game.players.indices, id: \.self) { Text(game.players[$0].name).tag($0) }
                 }
                 cardPicker(.suspect, selection: $suspect)
@@ -47,12 +47,12 @@ struct SuggestionView: View {
 
             if kind == .suggestion {
                 Section {
-                    PickRow("Card shown by", selection: $shower) {
+                    PickRow("Card shown by", value: shower >= 0 ? game.players[shower].name : "Nobody", selection: $shower) {
                         Text("Nobody").tag(-1)
                         ForEach(responders, id: \.self) { Text(game.players[$0].name).tag($0) }
                     }
                     if iSuggested && shower >= 0 {
-                        PickRow("Card I was shown", selection: $shownCard) {
+                        PickRow("Card I was shown", value: shownCard.isEmpty ? "Choose…" : shownCard, selection: $shownCard) {
                             Text("Choose…").tag("")
                             ForEach(picked.filter { !$0.isEmpty }, id: \.self) { Text($0).tag($0) }
                         }
@@ -96,7 +96,8 @@ struct SuggestionView: View {
     }
 
     private func cardPicker(_ category: ClueEngine.Category, selection: Binding<String>) -> some View {
-        PickRow(game.edition.word(for: category).one, selection: selection) {
+        PickRow(game.edition.word(for: category).one,
+                value: selection.wrappedValue.isEmpty ? "Choose…" : selection.wrappedValue, selection: selection) {
             Text("Choose…").tag("")
             ForEach(game.edition.cards(in: category)) { Text($0.name).tag($0.name) }
         }

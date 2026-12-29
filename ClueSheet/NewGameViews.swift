@@ -144,7 +144,7 @@ struct PlayersView: View {
         Section {
             ValueRow("Version") { Text(newGame.edition.name).foregroundStyle(Theme.secondaryText) }
             CountStepper("\(newGame.players.count) players", value: $newGame.playerCount, in: 3...6)
-            PickRow("I am", selection: Binding(get: { newGame.me }, set: { newGame.sit(at: $0) })) {
+            PickRow("I am", value: newGame.players[newGame.me].name, selection: Binding(get: { newGame.me }, set: { newGame.sit(at: $0) })) {
                 ForEach(newGame.players.indices, id: \.self) { i in
                     Text(newGame.players[i].name).tag(i)
                 }
@@ -154,8 +154,9 @@ struct PlayersView: View {
         }
         if newGame.leftoverCount > 0 {
             Section {
-                PickRow("Leftover cards", selection: Binding(get: { newGame.leftovers },
-                                                             set: { newGame.handle(leftovers: $0) })) {
+                PickRow("Leftover cards", value: leftoverName,
+                        selection: Binding(get: { newGame.leftovers },
+                                           set: { newGame.handle(leftovers: $0) })) {
                     Text("Dealt out").tag(Leftovers.dealt)
                     Text("Face up").tag(Leftovers.faceUp)
                     Text("Face down").tag(Leftovers.faceDown)
@@ -192,6 +193,14 @@ struct PlayersView: View {
             Text("Turn order")
         } footer: {
             Text("Go around the table clockwise.")
+        }
+    }
+
+    private var leftoverName: String {
+        switch newGame.leftovers {
+        case .dealt: return "Dealt out"
+        case .faceUp: return "Face up"
+        case .faceDown: return "Face down"
         }
     }
 

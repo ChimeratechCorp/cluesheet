@@ -55,35 +55,53 @@ struct NoirForm<Content: View>: View {
     }
 }
 
-/// A choice with its name on the left and a menu on the right.
+/// A choice with its name on the left and a menu on the right. `value` is the
+/// choice in words.
 struct PickRow<Value: Hashable, Options: View>: View {
     let title: String
+    let value: String
     @Binding var selection: Value
     @ViewBuilder var options: Options
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(_ title: String, selection: Binding<Value>, @ViewBuilder options: () -> Options) {
+    init(_ title: String, value: String, selection: Binding<Value>, @ViewBuilder options: () -> Options) {
         self.title = title
+        self.value = value
         _selection = selection
         self.options = options()
     }
 
     var body: some View {
-        // The menu button's own padding would push it off the edge.
         if typeSize.isAccessibilitySize {
             // The largest text needs a line for each.
             VStack(alignment: .leading, spacing: 4) {
                 label
-                // The system cuts off a menu's second line, so its text
-                // stops growing while the longest names still fit on one.
-                picker
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    .padding(.leading, -12)
+                // The system's own menu button cuts off a second line.
+                Menu {
+                    Picker(title, selection: $selection) { options }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(value)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.footnote)
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(Theme.accent)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityLabel(title)
+                .accessibilityValue(value)
             }
         } else {
             HStack(spacing: 12) {
                 label
                 Spacer(minLength: 0)
+                // The menu button's own padding would push it off the edge.
                 picker
                     .padding(.trailing, -12)
                     .padding(.vertical, -6)
