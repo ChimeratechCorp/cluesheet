@@ -6,8 +6,14 @@ what.
 
 ## What it does
 
+- **Title screen:** carry on with your saved game, or pick a version of Clue to start a new
+  one: Classic Clue, Clue (2023), Star Wars, Harry Potter, The Office, The Simpsons, Cluedo
+  (UK) or Master Detective. The version sets every card in the app, and what the cards are
+  called (Star Wars has planets and vehicles). The lists are in `Cards.swift`.
 - **Setup:** enter the players in turn order, their hand sizes (filled in for you), which
-  player you are, and the cards in your hand.
+  player you are, and the cards in your hand. When the cards don't divide evenly, choose
+  whether the leftovers are dealt out, face up or face down; it starts on that version's own
+  rule. Cards put aside get their own column on the sheet.
 - **The sheet:** a row for every suspect, weapon and room, and a column for every player. ✓ means that player has the card, ✗ means they don't, blank means
   not known yet. Tap any square to record something you learned yourself.
 - **Log turn:** after each suggestion, pick who suggested, the three cards, and who showed
@@ -45,7 +51,8 @@ tested on any computer. It repeatedly applies these rules until nothing changes:
 
 1. Every card has exactly one owner (a player or the envelope).
 2. Every player holds exactly their hand size.
-3. The envelope holds exactly one suspect, one weapon and one room.
+3. The envelope holds exactly one suspect, one weapon and one room (or that version's
+   three kinds of card).
 4. A player who showed a card for a suggestion holds at least one of those three; once
    two are ruled out, it must be the third.
 5. A wrong accusation means the envelope doesn't hold all three of those cards.

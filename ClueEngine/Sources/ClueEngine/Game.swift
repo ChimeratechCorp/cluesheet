@@ -83,33 +83,78 @@ public struct Game: Hashable, Codable {
     /// Index of the person using the app.
     public var me: Int
     public var events: [Event]
+    /// Cards put aside because they didn't divide evenly. Nil in games saved
+    /// before this existed, which had none.
+    var asideCount: Int?
 
-    public init(edition: Edition = .classic, players: [Player], me: Int, myCards: [String]) {
+    /// `aside` is how many cards were left over and put aside, and
+    /// `asideCards` the ones you can see.
+    public init(edition: Edition = .classic, players: [Player], me: Int, myCards: [String],
+                aside: Int = 0, asideCards: [String] = []) {
         self.edition = edition
         self.players = players
         self.me = me
         self.events = myCards.map { .hasCard(player: me, card: $0) }
+        self.asideCount = aside
+        if let pile { events += asideCards.map { .hasCard(player: pile, card: $0) } }
+    }
+
+    /// How many cards were put aside rather than dealt.
+    public var aside: Int { asideCount ?? 0 }
+    /// Owner index of the envelope, after all players.
+    public var envelope: Int { players.count }
+    /// Owner index of the cards put aside, or nil when there are none.
+    public var pile: Int? { aside > 0 ? players.count + 1 : nil }
+    /// Everyone and everything with a column on the sheet: the players,
+    /// then the cards put aside.
+    public var columns: [Int] { Array(players.indices) + (pile.map { [$0] } ?? []) }
+
+    /// A player, the envelope, or the pile, as the start of a sentence.
+    public func ownerName(_ owner: Int) -> String {
+        if players.indices.contains(owner) { return players[owner].name }
+        return owner == envelope ? "The envelope" : "The leftover pile"
+    }
+
+    /// How many cards an owner holds.
+    public func handSize(_ owner: Int) -> Int {
+        if players.indices.contains(owner) { return players[owner].handSize }
+        return owner == envelope ? Category.allCases.count : aside
+    }
+
+    /// Cards that don't divide evenly between `count` players.
+    public static func leftoverCount(playerCount count: Int, edition: Edition) -> Int {
+        count > 0 ? edition.dealtCount % count : 0
     }
 
     /// Hand sizes for `count` players: cards are dealt round-robin, so the
-    /// first players dealt to get one extra when the deck doesn't split evenly.
-    public static func defaultHandSizes(playerCount count: Int, edition: Edition = .classic) -> [Int] {
+    /// first players dealt to get one extra when the deck doesn't split evenly,
+    /// unless the extra cards are put aside.
+    public static func defaultHandSizes(playerCount count: Int, edition: Edition = .classic,
+                                        leftovers: Leftovers = .dealt) -> [Int] {
         guard count > 0 else { return [] }
         let base = edition.dealtCount / count
-        let extra = edition.dealtCount % count
+        let extra = leftovers == .dealt ? edition.dealtCount % count : 0
         return (0..<count).map { base + ($0 < extra ? 1 : 0) }
     }
 
     /// Problems that stop a game from being started, if any.
-    public static func setupProblems(edition: Edition = .classic, players: [Player], me: Int, myCards: [String]) -> [String] {
+    public static func setupProblems(edition: Edition = .classic, players: [Player], me: Int, myCards: [String],
+                                     leftovers: Leftovers = .dealt, asideCards: [String] = []) -> [String] {
         var problems: [String] = []
         if players.count < 2 { problems.append("Add at least two players.") }
-        let total = players.reduce(0) { $0 + $1.handSize }
+        let aside = leftovers == .dealt ? 0 : leftoverCount(playerCount: players.count, edition: edition)
+        let total = players.reduce(0) { $0 + $1.handSize } + aside
         if total != edition.dealtCount {
             problems.append("Hand sizes add up to \(total); they should add up to \(edition.dealtCount).")
         }
         if players.indices.contains(me), myCards.count != players[me].handSize {
             problems.append("Pick exactly \(players[me].handSize) cards for your hand (\(myCards.count) picked).")
+        }
+        if leftovers == .faceUp, asideCards.count != aside {
+            problems.append("Pick the \(aside) face-up cards (\(asideCards.count) picked).")
+        }
+        if let both = myCards.first(where: { asideCards.contains($0) }) {
+            problems.append("\(both) can't be in your hand and face up.")
         }
         if players.contains(where: { $0.name.trimmingCharacters(in: .whitespaces).isEmpty }) {
             problems.append("Every player needs a name.")

@@ -5,10 +5,12 @@ public enum Mark: Hashable {
 }
 
 /// The deduced clue sheet: for every card and every owner (each player, then
-/// the envelope), whether that owner has it, lacks it, or is still unknown.
+/// the envelope, then any cards put aside), whether that owner has it, lacks it, or is still unknown.
 public struct Sheet: Hashable {
     public let cards: [Card]
     public let playerCount: Int
+    /// Whether cards were put aside. They count as one more owner.
+    public let hasPile: Bool
     fileprivate var marks: [Mark]
     /// Why each square is marked, in words for the player.
     fileprivate var reasons: [String]
@@ -17,7 +19,7 @@ public struct Sheet: Hashable {
 
     /// Owner index of the envelope (after all players).
     public var envelope: Int { playerCount }
-    public var ownerCount: Int { playerCount + 1 }
+    public var ownerCount: Int { playerCount + (hasPile ? 2 : 1) }
 
     public func mark(card: String, owner: Int) -> Mark {
         guard let c = cards.firstIndex(where: { $0.name == card }) else { return .unknown }
@@ -74,9 +76,10 @@ public enum Solver {
     /// known to be held, players who passed, and cards you were shown.
     public static func solve(_ game: Game, deduce: Bool = true, lookahead: Bool = true) -> Sheet {
         let cards = game.edition.cards
-        var sheet = Sheet(cards: cards, playerCount: game.players.count,
-                          marks: Array(repeating: .unknown, count: cards.count * (game.players.count + 1)),
-                          reasons: Array(repeating: "", count: cards.count * (game.players.count + 1)))
+        let squares = cards.count * (game.players.count + (game.pile == nil ? 1 : 2))
+        var sheet = Sheet(cards: cards, playerCount: game.players.count, hasPile: game.pile != nil,
+                          marks: Array(repeating: .unknown, count: squares),
+                          reasons: Array(repeating: "", count: squares))
         var engine = Engine(sheet: sheet, game: game)
         do {
             try engine.applyEvents()
@@ -178,7 +181,7 @@ private struct Engine {
     }
 
     func ownerName(_ owner: Int) -> String {
-        owner == sheet.envelope ? "The envelope" : game.players[owner].name
+        game.ownerName(owner)
     }
 
     mutating func applyEvents() throws {
@@ -273,10 +276,11 @@ private struct Engine {
         return changed
     }
 
-    /// Each player holds exactly their hand size.
+    /// Each player holds exactly their hand size, and so does the pile.
     mutating func handRules() throws -> Bool {
         var changed = false
-        for (p, player) in game.players.enumerated() {
+        for p in game.columns {
+            let player = (name: ownerName(p), handSize: game.handSize(p))
             let has = (0..<cardCount).filter { get($0, p) == .has }.count
             let unknown = (0..<cardCount).filter { get($0, p) == .unknown }
             if has > player.handSize {
@@ -308,25 +312,26 @@ private struct Engine {
         var changed = false
         let e = sheet.envelope
         for category in Category.allCases {
+            let word = game.edition.word(for: category).one.lowercased()
             let inCategory = (0..<cardCount).filter { sheet.cards[$0].category == category }
             let has = inCategory.filter { get($0, e) == .has }
             if has.count > 1 {
-                throw Solver.Contradiction(reason: "The envelope can only hold one \(category.rawValue).")
+                throw Solver.Contradiction(reason: "The envelope can only hold one \(word).")
             }
             if has.count == 1 {
                 for c in inCategory where c != has[0] && get(c, e) == .unknown {
-                    changed = try set(c, e, .lacks, "The envelope holds one \(category.rawValue).",
+                    changed = try set(c, e, .lacks, "The envelope holds one \(word).",
                                       why: "The answer is \(sheet.cards[has[0]].name).") || changed
                 }
                 continue
             }
             let open = inCategory.filter { get($0, e) != .lacks }
             if open.isEmpty {
-                throw Solver.Contradiction(reason: "No \(category.rawValue) is left for the envelope.")
+                throw Solver.Contradiction(reason: "No \(word) is left for the envelope.")
             }
             if open.count == 1 {
-                changed = try set(open[0], e, .has, "Only one \(category.rawValue) is left.",
-                                  why: "Every other \(category.rawValue) is ruled out.") || changed
+                changed = try set(open[0], e, .has, "Only one \(word) is left.",
+                                  why: "Every other \(word) is ruled out.") || changed
             }
         }
         return changed
@@ -412,7 +417,8 @@ private struct Board {
     var has: [UInt32]
     var lacks: [UInt32]
     private let allCards: UInt32
-    private let handSizes: [Int]
+    private let hands: [(owner: Int, size: Int)]
+    private let envelope: Int
     private let categories: [UInt32]
     private let showed: [(owner: Int, cards: UInt32)]
     private let wrong: [UInt32]
@@ -431,7 +437,8 @@ private struct Board {
             }
         }
         allCards = mask(Array(0..<engine.cardCount))
-        handSizes = engine.game.players.map(\.handSize)
+        hands = engine.game.columns.map { ($0, engine.game.handSize($0)) }
+        envelope = engine.sheet.envelope
         categories = Category.allCases.map { category in
             mask(engine.sheet.cards.indices.filter { engine.sheet.cards[$0].category == category })
         }
@@ -441,7 +448,6 @@ private struct Board {
 
     /// The engine's rules on bits. False when the facts can't all be true.
     private mutating func propagate() -> Bool {
-        let envelope = has.count - 1
         while true {
             let before = (has, lacks)
 
@@ -464,7 +470,7 @@ private struct Board {
             for o in has.indices { has[o] |= allCards & ~lacks[o] & ~several }
 
             // Each hand has its size, and the envelope one of each category.
-            for (p, size) in handSizes.enumerated() where !fill(p, allCards, size) { return false }
+            for hand in hands where !fill(hand.owner, allCards, hand.size) { return false }
             for category in categories where !fill(envelope, category, 1) { return false }
 
             for clue in showed where has[clue.owner] & clue.cards == 0 {

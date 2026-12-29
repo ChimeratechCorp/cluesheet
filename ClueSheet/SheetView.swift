@@ -5,6 +5,7 @@ import SwiftUI
 struct SheetView: View {
     @Environment(GameStore.self) private var store
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Binding var path: [Route]
 
     @State private var showingSuggestion = DemoGame.has(DemoGame.logTurnArgument)
     @State private var showingHistory = false
@@ -40,7 +41,7 @@ struct SheetView: View {
                 }
             }
             .background(Theme.background.ignoresSafeArea())
-            .navigationTitle("Clue Sheet")
+            .navigationTitle(game.edition.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // Every item has a title and a symbol, so the system can
@@ -83,7 +84,11 @@ struct SheetView: View {
             }
             .confirmationDialog("Start a new game? This game will be cleared.",
                                 isPresented: $confirmingNewGame, titleVisibility: .visible) {
-                Button("New game", role: .destructive) { store.newGame() }
+                Button("New game", role: .destructive) {
+                    // Back to the title screen, to pick a version.
+                    path = []
+                    store.newGame()
+                }
             }
             .confirmationDialog(editTitle(game: game), isPresented: isEditing, titleVisibility: .visible,
                                 presenting: editing) { cell in
@@ -96,7 +101,7 @@ struct SheetView: View {
                 if let entry = manualEntry(for: cell, game: game) {
                     Button("Clear my entry", role: .destructive) { store.remove(entry) }
                 }
-                if cell.owner != game.me {
+                if cell.owner != game.me && cell.owner != game.pile {
                     Button("Write a number") { numbering = cell }
                 }
                 ForEach(game.pencilMarks()[CellKey(card: cell.card, owner: cell.owner)] ?? [], id: \.self) { mark in
@@ -137,8 +142,7 @@ struct SheetView: View {
 
     private func editTitle(game: Game) -> String {
         guard let editing else { return "" }
-        let owner = editing.owner < game.players.count ? game.players[editing.owner].name : "The envelope"
-        return "\(owner) and \(editing.card)"
+        return "\(game.ownerName(editing.owner)) and \(editing.card)"
     }
 
     /// The entry the player typed for this cell, if any, so it can be cleared.
@@ -205,7 +209,7 @@ struct SheetGrid: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let metrics = SheetLayout.metrics(width: proxy.size.width, owners: game.players.count)
+            let metrics = SheetLayout.metrics(width: proxy.size.width, owners: game.columns.count)
             let pencilMarks = game.pencilMarks()
             ScrollView {
                 LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
@@ -243,12 +247,12 @@ struct SheetGrid: View {
         let tint = Theme.tint(for: category)
         return HStack(spacing: 0) {
             HStack(spacing: 8) {
-                Image(systemName: Theme.icon(for: category))
+                Image(systemName: Theme.icon(for: category, in: game.edition))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 26, height: 26)
                     .background(tint.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                Text(category.title)
+                Text(game.edition.word(for: category).many)
                     .font(.headline)
                     .foregroundStyle(Theme.primaryText)
                     .lineLimit(1)
@@ -256,11 +260,17 @@ struct SheetGrid: View {
             }
             .padding(.leading, SheetLayout.nameLeading - 4)
             .frame(width: metrics.nameColumn, alignment: .leading)
-            ForEach(game.players.indices, id: \.self) { i in
+            ForEach(game.columns, id: \.self) { i in
                 let isMe = i == game.me
                 let known = sheet.knownCount(owner: i)
                 VStack(spacing: 2) {
-                    Text(initials(game.players[i].name))
+                    Group {
+                        if i == game.pile {
+                            Image(systemName: "square.stack.fill")
+                        } else {
+                            Text(initials(game.ownerName(i)))
+                        }
+                    }
                         .font(.system(size: 11, weight: .semibold, design: .rounded))
                         .foregroundStyle(isMe ? Color.white : Theme.secondaryText)
                         .lineLimit(1)
@@ -270,14 +280,14 @@ struct SheetGrid: View {
                                     in: Circle())
                     // Cards known out of cards held. When they match, the
                     // rest of the column is X'd.
-                    Text("\(known)/\(game.players[i].handSize)")
+                    Text("\(known)/\(game.handSize(i))")
                         .font(.system(size: 10, weight: .medium, design: .rounded).monospacedDigit())
-                        .foregroundStyle(known == game.players[i].handSize ? Theme.has : Theme.secondaryText)
+                        .foregroundStyle(known == game.handSize(i) ? Theme.has : Theme.secondaryText)
                         .lineLimit(1)
                 }
                     .frame(width: metrics.square)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(game.players[i].name), \(known) of \(game.players[i].handSize) cards known")
+                    .accessibilityLabel("\(game.ownerName(i)), \(known) of \(game.handSize(i)) cards known")
             }
         }
         .frame(height: SheetLayout.headerHeight)
@@ -299,7 +309,9 @@ struct SheetGrid: View {
             Text(card.name)
                 .font(.system(size: metrics.nameSize))
                 .foregroundStyle(mark == .crossedOut ? Theme.secondaryText : Theme.primaryText)
-                .lineLimit(1)
+                // Themed versions have long names, such as "Tractor Beam
+                // Generator". Two lines still fit the row.
+                .lineLimit(2)
                 .minimumScaleFactor(0.8)
                 .overlay {
                     if let mark {
@@ -314,7 +326,7 @@ struct SheetGrid: View {
                 .onTapGesture { store.cycleMark(for: card.name) }
                 .accessibilityAddTraits(.isButton)
                 .accessibilityValue(nameMarkDescription(mark))
-            ForEach(game.players.indices, id: \.self) { owner in
+            ForEach(game.columns, id: \.self) { owner in
                 SquareView(mark: sheet.mark(card: card.name, owner: owner),
                            turns: (pencilMarks[CellKey(card: card.name, owner: owner)] ?? [])
                                .filter { !$0.isCrossedOut }.map(\.turn),
@@ -323,7 +335,7 @@ struct SheetGrid: View {
                     .contentShape(Rectangle())
                     .onTapGesture { editing = SheetView.Cell(card: card.name, owner: owner) }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(game.players[owner].name), \(card.name)")
+                    .accessibilityLabel("\(game.ownerName(owner)), \(card.name)")
                     .accessibilityValue(isLikely(card, owner)
                         ? "Probably has it" : markDescription(sheet.mark(card: card.name, owner: owner)))
                     .accessibilityAddTraits(.isButton)

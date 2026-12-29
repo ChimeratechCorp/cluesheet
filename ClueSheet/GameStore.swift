@@ -48,6 +48,11 @@ final class GameStore {
 
     init() {
         if DemoGame.has(DemoGame.launchArgument) {
+            if DemoGame.has(DemoGame.starWarsArgument) {
+                game = DemoGame.starWarsGame
+                recompute()
+                return
+            }
             game = DemoGame.has(DemoGame.sixPlayersArgument) ? DemoGame.sixPlayerGame : DemoGame.game
             notes = DemoGame.notes
             nameMarks = DemoGame.nameMarks

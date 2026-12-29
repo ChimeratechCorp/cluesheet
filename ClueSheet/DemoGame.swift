@@ -18,6 +18,29 @@ enum DemoGame {
     /// With `-demoGame`, shows the tips.
     static let tipsArgument = "-tips"
 
+    /// With `-demoGame`, a Star Wars game with two cards face up.
+    static let starWarsArgument = "-starWars"
+
+    /// The title screen, unless a launch argument asks for something else:
+    /// `-setup "Star Wars"` opens the setup page for that version.
+    static var startingPath: [Route] {
+        if let name = UserDefaults.standard.string(forKey: "setup") { return [.setup(name)] }
+        return has(launchArgument) ? [.sheet] : []
+    }
+
+    static var starWarsGame: Game {
+        let players = ["Me", "Ann", "Bo", "Cy"].map { Player(name: $0, handSize: 4) }
+        var game = Game(edition: .starWars, players: players, me: 0,
+                        myCards: ["Bespin", "X-Wing", "Throne Room", "Tractor Beam Generator"],
+                        aside: 2, asideCards: ["Endor", "Escape Pod"])
+        game.events += [
+            .suggestion(Suggestion(suggester: 0, cards: ["Tatooine", "TIE Fighter", "War Room"], shower: 2, shownCard: "War Room")),
+            .suggestion(Suggestion(suggester: 1, cards: ["Dagobah", "Y-Wing", "Docking Bay"], shower: 3)),
+            .suggestion(Suggestion(suggester: 2, cards: ["Alderaan", "TIE Bomber", "Overbridge"], shower: 1)),
+        ]
+        return game
+    }
+
     static func has(_ argument: String) -> Bool {
         ProcessInfo.processInfo.arguments.contains(argument)
     }

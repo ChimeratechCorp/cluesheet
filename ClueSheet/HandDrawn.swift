@@ -68,19 +68,23 @@ struct Jitter {
 }
 
 /// A quick pen stroke through the text: starts a little before it, ends a
-/// little after, slightly tilted and never quite straight.
+/// little after, slightly tilted and never quite straight. A name on two
+/// lines gets a stroke through each.
 struct ScribbledLine: Shape {
     let jitter: Jitter
 
     func path(in rect: CGRect) -> Path {
-        let y = rect.midY + 1
-        let start = CGPoint(x: rect.minX - 4 - 2 * jitter[0], y: y + 2.5 * jitter[1])
-        let end = CGPoint(x: rect.maxX + 4 + 2 * jitter[2], y: y + 2.5 * jitter[3])
+        let lines: [CGFloat] = rect.height > 28 ? [0.25, 0.75] : [0.5]
         var path = Path()
-        path.move(to: start)
-        path.addCurve(to: end,
-                      control1: CGPoint(x: rect.minX + rect.width * 0.3, y: y + 3 * jitter[4]),
-                      control2: CGPoint(x: rect.minX + rect.width * 0.7, y: y + 3 * jitter[5]))
+        for line in lines {
+            let y = rect.minY + rect.height * line + 1
+            let start = CGPoint(x: rect.minX - 4 - 2 * jitter[0], y: y + 2.5 * jitter[1])
+            let end = CGPoint(x: rect.maxX + 4 + 2 * jitter[2], y: y + 2.5 * jitter[3])
+            path.move(to: start)
+            path.addCurve(to: end,
+                          control1: CGPoint(x: rect.minX + rect.width * 0.3, y: y + 3 * jitter[4]),
+                          control2: CGPoint(x: rect.minX + rect.width * 0.7, y: y + 3 * jitter[5]))
+        }
         return path
     }
 }
@@ -98,6 +102,7 @@ struct ScribbledLoop: Shape {
     /// The farthest the loop reaches past the left or right of the text,
     /// stroke included: (half width + 7) × the widest wobble (1 + 0.035 +
     /// 0.05), plus tilt and half the stroke, for names up to 120 pt wide.
+    /// Wider names wobble no more than that.
     static let overshoot: CGFloat = 15
 
     func path(in rect: CGRect) -> Path {
@@ -117,7 +122,7 @@ struct ScribbledLoop: Shape {
             // Wobble a little, and widen as the pen goes round so the end
             // passes outside the start.
             let r = 1 + 0.035 * sin(3 * angle + phase) + 0.05 * t
-            let x = rx * r * cos(angle)
+            let x = (rx + min(rx, 67) * (r - 1)) * cos(angle)
             let y = ry * r * sin(angle)
             let point = CGPoint(x: center.x + x * cos(tilt) - y * sin(tilt),
                                 y: center.y + x * sin(tilt) + y * cos(tilt))

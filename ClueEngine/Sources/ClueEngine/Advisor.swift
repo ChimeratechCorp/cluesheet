@@ -186,7 +186,7 @@ public enum Advisor {
                 return scored(late ? -100 : 0,
                               "It's your own card, so nobody can show it. That leaves the other two to be answered.")
             }
-            if others.contains(where: { sheet.mark(card: card.name, owner: $0) == .has }) { return nil }
+            if let holder = sheet.holder(of: card.name), holder != sheet.envelope { return nil }
 
             if late {
                 let out = others.filter { sheet.mark(card: card.name, owner: $0) == .lacks }.count

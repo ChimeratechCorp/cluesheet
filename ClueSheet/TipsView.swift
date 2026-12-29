@@ -62,32 +62,35 @@ struct TipsView: View {
             if let room = advice.ask.last {
                 Section("Ask next") {
                     ForEach(advice.ask, id: \.card.name) { pick in
-                        tip(pick.card.name, pick.why, category: pick.card.category)
+                        tip(pick.card.name, pick.why, icon: pick.card.category, game: game)
                     }
                     if !advice.otherRooms.isEmpty {
-                        tip("Can't reach the \(room.card.name)?",
-                            "Try the \(advice.otherRooms.map(\.name).joined(separator: " or the ")).")
+                        tip("Can't get to \(room.card.name)?",
+                            "Try \(advice.otherRooms.map(\.name).joined(separator: " or ")).")
                     }
                 }
             }
             if !advice.likely.isEmpty {
                 Section("Probably (marked ?)") {
                     ForEach(advice.likely.keys.sorted { ($0.owner, $0.card) < ($1.owner, $1.card) }, id: \.self) { key in
-                        tip("\(game.players[key.owner].name) has \(key.card)", advice.likely[key] ?? "")
+                        tip("\(game.ownerName(key.owner)) has \(key.card)", advice.likely[key] ?? "")
                     }
                 }
             }
             Section("When you have to show a card") {
                 tip("Pick one you've shown before", "It gives away the least.")
-                tip("Show a suspect or weapon before a room", "Rooms are the hardest to work out.")
+                let words = ClueEngine.Category.allCases.map { game.edition.word(for: $0).many }
+                tip("Show \(words[0].lowercased()) or \(words[1].lowercased()) before \(words[2].lowercased())",
+                    "\(words[2]) are the hardest to work out.")
             }
         }
     }
 
-    private func tip(_ title: String, _ detail: String, category: ClueEngine.Category? = nil) -> some View {
+    private func tip(_ title: String, _ detail: String, icon category: ClueEngine.Category? = nil,
+                     game: Game? = nil) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            if let category {
-                Image(systemName: Theme.icon(for: category))
+            if let category, let game {
+                Image(systemName: Theme.icon(for: category, in: game.edition))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Theme.tint(for: category))
                     .frame(width: 20, height: 22)

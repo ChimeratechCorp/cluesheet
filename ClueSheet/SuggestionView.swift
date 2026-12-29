@@ -37,9 +37,9 @@ struct SuggestionView: View {
                 Picker(kind == .suggestion ? "Suggested by" : "Accused by", selection: $suggester) {
                     ForEach(game.players.indices, id: \.self) { Text(game.players[$0].name).tag($0) }
                 }
-                cardPicker("Suspect", category: .suspect, selection: $suspect)
-                cardPicker("Weapon", category: .weapon, selection: $weapon)
-                cardPicker("Room", category: .room, selection: $room)
+                cardPicker(.suspect, selection: $suspect)
+                cardPicker(.weapon, selection: $weapon)
+                cardPicker(.room, selection: $room)
             }
 
             if kind == .suggestion {
@@ -93,8 +93,8 @@ struct SuggestionView: View {
         return true
     }
 
-    private func cardPicker(_ title: String, category: ClueEngine.Category, selection: Binding<String>) -> some View {
-        Picker(title, selection: selection) {
+    private func cardPicker(_ category: ClueEngine.Category, selection: Binding<String>) -> some View {
+        Picker(game.edition.word(for: category).one, selection: selection) {
             Text("Choose…").tag("")
             ForEach(game.edition.cards(in: category)) { Text($0.name).tag($0.name) }
         }

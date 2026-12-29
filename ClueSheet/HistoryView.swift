@@ -51,7 +51,7 @@ struct HistoryView: View {
 
     private func describe(_ event: Event, game: Game) -> String {
         func name(_ i: Int) -> String {
-            i < game.players.count ? game.players[i].name : "The envelope"
+            game.ownerName(i)
         }
         switch event {
         case .hasCard(_, let p, let card):

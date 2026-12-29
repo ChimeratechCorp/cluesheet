@@ -272,18 +272,87 @@ final class SolverTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(Game.self, from: data), game)
     }
 
+    // MARK: Versions
+
+    func testEveryVersionHasItsOwnFullSetOfCards() {
+        let counts = Edition.all.map { [$0.suspects.count, $0.weapons.count, $0.rooms.count] }
+        XCTAssertEqual(counts, [[6, 6, 9], [6, 6, 9], [6, 6, 9], [6, 6, 9], [6, 9, 9], [6, 6, 9], [6, 6, 9], [10, 8, 12]])
+        for edition in Edition.all {
+            XCTAssertEqual(Set(edition.cards.map(\.name)).count, edition.cards.count, "\(edition.name) repeats a card")
+        }
+        XCTAssertEqual(Set(Edition.all.map(\.name)).count, Edition.all.count)
+    }
+
+    func testStarWarsUsesItsOwnWords() {
+        let players = (0..<3).map { Player(name: "P\($0)", handSize: 6) }
+        var game = Game(edition: .starWars, players: players, me: 0, myCards: [])
+        for planet in Edition.starWars.suspects.dropFirst() { game.events.append(.hasCard(player: 1, card: planet)) }
+        let sheet = Solver.solve(game)
+        XCTAssertEqual(sheet.solution(for: .suspect)?.name, "Alderaan")
+        XCTAssertEqual(sheet.reason(card: "Alderaan", owner: sheet.envelope), "Every other planet is ruled out.")
+    }
+
+    /// Star Wars with four players: 4 cards each and 2 face up.
+    func testFaceUpCardsAreRuledOutForEveryone() {
+        let sizes = Game.defaultHandSizes(playerCount: 4, edition: .starWars, leftovers: .faceUp)
+        XCTAssertEqual(sizes, [4, 4, 4, 4])
+        let players = sizes.enumerated().map { Player(name: "P\($0.offset)", handSize: $0.element) }
+        let mine = ["Bespin", "X-Wing", "War Room", "Overbridge"]
+        XCTAssertFalse(Game.setupProblems(edition: .starWars, players: players, me: 0, myCards: mine,
+                                          leftovers: .faceUp, asideCards: ["Endor"]).isEmpty)
+        XCTAssertFalse(Game.setupProblems(edition: .starWars, players: players, me: 0, myCards: mine,
+                                          leftovers: .faceUp, asideCards: ["Endor", "Bespin"]).isEmpty)
+        let game = Game(edition: .starWars, players: players, me: 0, myCards: mine,
+                        aside: 2, asideCards: ["Endor", "Escape Pod"])
+        let sheet = Solver.solve(game)
+        XCTAssertNil(sheet.contradiction)
+        for owner in 0...sheet.envelope { XCTAssertEqual(sheet.mark(card: "Endor", owner: owner), .lacks) }
+        XCTAssertEqual(sheet.mark(card: "Endor", owner: game.pile!), .has)
+        XCTAssertEqual(sheet.mark(card: "Tatooine", owner: game.pile!), .lacks)
+    }
+
+    /// Harry Potter with four players: 2 cards face down, unknown at first.
+    func testFaceDownCardsStayUnknownUntilSeen() {
+        let players = (0..<4).map { Player(name: "P\($0)", handSize: 4) }
+        var game = Game(edition: .harryPotter, players: players, me: 0,
+                        myCards: ["Draco Malfoy", "Portkey", "Library", "Owlery"], aside: 2)
+        // Nobody could show it, so it's the answer or one of those two.
+        game.events.append(.suggestion(Suggestion(suggester: 0, cards: ["Lucius Malfoy", "Mandrake", "Great Hall"], shower: nil)))
+        var sheet = Solver.solve(game)
+        XCTAssertEqual(sheet.mark(card: "Mandrake", owner: sheet.envelope), .unknown)
+        game.events.append(.hasCard(player: game.pile!, card: "Lucius Malfoy"))
+        game.events.append(.hasCard(player: game.pile!, card: "Great Hall"))
+        sheet = Solver.solve(game)
+        XCTAssertEqual(sheet.solution(for: .weapon)?.name, "Mandrake")
+    }
+
+    func testGamesSavedBeforeVersionsStillOpen() throws {
+        let json = """
+        {"edition":{"name":"Classic","suspects":["A"],"weapons":["B"],"rooms":["C"]},"players":[],"me":0,"events":[]}
+        """
+        let game = try JSONDecoder().decode(Game.self, from: Data(json.utf8))
+        XCTAssertEqual(game.aside, 0)
+        XCTAssertNil(game.pile)
+        XCTAssertEqual(game.edition.word(for: .weapon).many, "Weapons")
+    }
+
     /// Play many random games with truthful answers and check the solver
     /// never contradicts itself or marks anything that isn't true.
     func testRandomGamesAreSoundAndUsuallySolve() {
         var rng = SeededGenerator(seed: 42)
         var solvedCount = 0
-        let games = 20
-        for _ in 0..<games {
-            let playerCount = Int.random(in: 3...6, using: &rng)
+        // Every version, with every number of players.
+        let setups = Edition.all.flatMap { edition in (3...6).map { (edition, $0) } }
+        let games = setups.count
+        for (edition, playerCount) in setups {
             let truth = Deal.random(edition: edition, playerCount: playerCount, using: &rng)
-            let sizes = Game.defaultHandSizes(playerCount: playerCount)
+            let sizes = Game.defaultHandSizes(playerCount: playerCount, edition: edition, leftovers: edition.leftovers)
             let players = sizes.enumerated().map { Player(name: "P\($0.offset)", handSize: $0.element) }
-            var game = Game(edition: edition, players: players, me: 0, myCards: truth.hands[0])
+            let faceUp = edition.leftovers == .faceUp ? truth.aside : []
+            XCTAssertEqual(Game.setupProblems(edition: edition, players: players, me: 0, myCards: truth.hands[0],
+                                              leftovers: edition.leftovers, asideCards: faceUp), [])
+            var game = Game(edition: edition, players: players, me: 0, myCards: truth.hands[0],
+                            aside: truth.aside.count, asideCards: faceUp)
             var sheet = Solver.solve(game)
             for turn in 0..<60 where !sheet.isSolved {
                 let suggester = turn % playerCount
@@ -320,7 +389,8 @@ final class SolverTests: XCTestCase {
     func assertSound(_ sheet: Sheet, truth: Deal, file: StaticString = #filePath, line: UInt = #line) {
         for card in sheet.cards {
             for owner in 0..<sheet.ownerCount {
-                let holds = owner == sheet.envelope ? truth.envelope.contains(card.name) : truth.hands[owner].contains(card.name)
+                let holds = owner == sheet.envelope ? truth.envelope.contains(card.name)
+                    : (owner > sheet.envelope ? truth.aside : truth.hands[owner]).contains(card.name)
                 switch sheet.mark(card: card.name, owner: owner) {
                 case .has: XCTAssertTrue(holds, "\(card.name) wrongly marked for \(owner)", file: file, line: line)
                 case .lacks: XCTAssertFalse(holds, "\(card.name) wrongly crossed off for \(owner)", file: file, line: line)
@@ -334,13 +404,16 @@ final class SolverTests: XCTestCase {
 struct Deal {
     var hands: [[String]]
     var envelope: [String]
+    /// Cards left over and put aside, in versions that do that.
+    var aside: [String] = []
 
     static func random<G: RandomNumberGenerator>(edition: Edition, playerCount: Int, using rng: inout G) -> Deal {
         let envelope = Category.allCases.map { edition.cards(in: $0).randomElement(using: &rng)!.name }
         let rest = edition.cards.map(\.name).filter { !envelope.contains($0) }.shuffled(using: &rng)
         var hands = Array(repeating: [String](), count: playerCount)
-        for (i, card) in rest.enumerated() { hands[i % playerCount].append(card) }
-        return Deal(hands: hands, envelope: envelope)
+        let dealt = edition.leftovers == .dealt ? rest.count : rest.count / playerCount * playerCount
+        for (i, card) in rest.prefix(dealt).enumerated() { hands[i % playerCount].append(card) }
+        return Deal(hands: hands, envelope: envelope, aside: Array(rest.dropFirst(dealt)))
     }
 }
 

@@ -52,7 +52,8 @@ duoctl --help || true
 
 duoctl close
 duoctl rotate portrait
-shoot 1-setup
+shoot 14-title-folded
+shoot 1-setup -setup "Classic Clue"
 shoot 2-sheet-folded -demoGame
 shoot 4-helper-off -demoGame -helperOn NO
 shoot 7-log-turn-folded -demoGame -logTurn
@@ -66,7 +67,9 @@ duoctl rotate landscape
 shoot 5-split-unfolded-landscape -demoGame
 shoot 10-log-turn-unfolded -demoGame -logTurn
 shoot 11-six-players-unfolded -demoGame -sixPlayers
-shoot 12-setup-unfolded
+shoot 12-setup-unfolded -setup "Star Wars"
+shoot 15-title-unfolded
+shoot 16-star-wars-unfolded -demoGame -starWars
 shoot 13-tips-unfolded -demoGame -tips
 xcrun simctl ui "$DUO" appearance dark
 shoot 6-split-unfolded-dark -demoGame

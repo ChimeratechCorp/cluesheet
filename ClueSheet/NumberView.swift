@@ -34,9 +34,9 @@ struct NumberView: View {
                 Stepper("Number \(number)", value: $number, in: 1...99)
             }
             Section {
-                picker("Suspect", .suspect)
-                picker("Weapon", .weapon)
-                picker("Room", .room)
+                picker(.suspect)
+                picker(.weapon)
+                picker(.room)
             } header: {
                 Text("Cards \(game.players[player].name) may have shown")
             } footer: {
@@ -61,8 +61,8 @@ struct NumberView: View {
         }
     }
 
-    private func picker(_ title: String, _ category: ClueEngine.Category) -> some View {
-        Picker(title, selection: Binding(get: { picks[category] ?? "" }, set: { picks[category] = $0 })) {
+    private func picker(_ category: ClueEngine.Category) -> some View {
+        Picker(game.edition.word(for: category).one, selection: Binding(get: { picks[category] ?? "" }, set: { picks[category] = $0 })) {
             Text("None").tag("")
             ForEach(game.edition.cards(in: category)) { Text($0.name).tag($0.name) }
         }

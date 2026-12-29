@@ -32,11 +32,41 @@ enum Theme {
         }
     }
 
-    static func icon(for category: ClueEngine.Category) -> String {
-        switch category {
-        case .suspect: return "person.fill"
-        case .weapon: return "hammer.fill"
-        case .room: return "house.fill"
+    static func icon(for category: ClueEngine.Category, in edition: Edition) -> String {
+        switch (category, edition.word(for: category).one) {
+        case (_, "Planet"): return "globe.americas.fill"
+        case (_, "Vehicle"): return "airplane"
+        case (_, "Item"): return "wand.and.stars"
+        case (.suspect, _): return "person.fill"
+        case (.weapon, _): return "hammer.fill"
+        case (.room, _): return "house.fill"
+        }
+    }
+
+    /// A plain symbol for each version on the title screen.
+    static func icon(for edition: Edition) -> String {
+        switch edition.name {
+        case Edition.refresh2023.name: return "sparkles"
+        case Edition.starWars.name: return "moon.stars.fill"
+        case Edition.harryPotter.name: return "wand.and.stars"
+        case Edition.theOffice.name: return "printer.fill"
+        case Edition.simpsons.name: return "tv.fill"
+        case Edition.cluedo.name: return "crown.fill"
+        case Edition.masterDetective.name: return "person.3.fill"
+        default: return "magnifyingglass"
+        }
+    }
+
+    static func tint(for edition: Edition) -> Color {
+        switch edition.name {
+        case Edition.refresh2023.name: return Color(uiColor: .systemPink)
+        case Edition.starWars.name: return Color(uiColor: .darkGray)
+        case Edition.harryPotter.name: return Color(uiColor: .systemPurple)
+        case Edition.theOffice.name: return Color(uiColor: .systemTeal)
+        case Edition.simpsons.name: return Color(uiColor: .systemOrange)
+        case Edition.cluedo.name: return Color(uiColor: .systemGreen)
+        case Edition.masterDetective.name: return Color(uiColor: .systemBrown)
+        default: return accent
         }
     }
 
