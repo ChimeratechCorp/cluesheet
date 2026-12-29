@@ -1,4 +1,5 @@
 import ClueEngine
+import Foundation
 
 /// A game partway through, for screenshots and trying the app out.
 /// Launch with the `-demoGame` argument to load it instead of the saved game.
@@ -9,6 +10,26 @@ import ClueEngine
 /// Cy: Mrs. Peacock, Prof. Plum, Lounge, Study.
 enum DemoGame {
     static let launchArgument = "-demoGame"
+    /// With `-demoGame`, seats six players, the most the game allows.
+    static let sixPlayersArgument = "-sixPlayers"
+    /// With `-demoGame`, opens the Log turn form straight away.
+    static let logTurnArgument = "-logTurn"
+
+    static func has(_ argument: String) -> Bool {
+        ProcessInfo.processInfo.arguments.contains(argument)
+    }
+
+    /// Six players, for checking the tightest grid.
+    static var sixPlayerGame: Game {
+        let names = ["Me", "Ann", "Bo", "Cy", "Dee", "Eli"]
+        let players = zip(names, Game.defaultHandSizes(playerCount: 6)).map { Player(name: $0, handSize: $1) }
+        var game = Game(players: players, me: 0, myCards: ["Mr. Green", "Candlestick", "Kitchen"])
+        game.events = [
+            .suggestion(Suggestion(suggester: 1, cards: ["Col. Mustard", "Rope", "Billiard Room"], shower: 4)),
+            .suggestion(Suggestion(suggester: 2, cards: ["Mrs. Peacock", "Rope", "Billiard Room"], shower: 5)),
+        ]
+        return game
+    }
 
     static var game: Game {
         let players = [

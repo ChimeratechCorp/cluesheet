@@ -27,7 +27,7 @@ struct NameMarkView: View {
     var body: some View {
         shape
             .trim(from: 0, to: drawn)
-            .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            .stroke(color, style: StrokeStyle(lineWidth: ScribbledLoop.lineWidth, lineCap: .round, lineJoin: .round))
             .allowsHitTesting(false)
             .onAppear {
                 withAnimation(.easeOut(duration: 0.3)) { drawn = 1 }
@@ -43,7 +43,7 @@ struct NameMarkView: View {
     }
 
     private var color: Color {
-        mark == .circled ? Theme.accent : Theme.ink.opacity(0.85)
+        mark == .circled ? Theme.accent : Theme.primaryText.opacity(0.75)
     }
 }
 
@@ -87,14 +87,24 @@ struct ScribbledLine: Shape {
 
 /// A loop drawn around the text in one go: a little lopsided, tilted, and
 /// overshooting where it started rather than closing neatly.
+///
+/// It reaches at most `overshoot` points past each side of the text, so the
+/// name column keeps that much space clear and the loop never touches the
+/// first square.
 struct ScribbledLoop: Shape {
     let jitter: Jitter
 
+    static let lineWidth: CGFloat = 2
+    /// The farthest the loop reaches past the left or right of the text,
+    /// stroke included: (half width + 7) × the widest wobble (1 + 0.035 +
+    /// 0.05), plus tilt and half the stroke, for names up to 120 pt wide.
+    static let overshoot: CGFloat = 15
+
     func path(in rect: CGRect) -> Path {
         let center = CGPoint(x: rect.midX, y: rect.midY)
-        let rx = rect.width / 2 + 8
-        let ry = rect.height / 2 + 5
-        let tilt = 0.05 * jitter[0]
+        let rx = rect.width / 2 + 7
+        let ry = rect.height / 2 + 6
+        let tilt = 0.04 * jitter[0]
         let start = -2.4 + 0.4 * jitter[1]
         let sweep = 2 * CGFloat.pi + 0.5 + 0.2 * jitter[2]
         let phase = 3 * jitter[3]
@@ -106,7 +116,7 @@ struct ScribbledLoop: Shape {
             let angle = start + sweep * t
             // Wobble a little, and widen as the pen goes round so the end
             // passes outside the start.
-            let r = 1 + 0.035 * sin(3 * angle + phase) + 0.07 * t
+            let r = 1 + 0.035 * sin(3 * angle + phase) + 0.05 * t
             let x = rx * r * cos(angle)
             let y = ry * r * sin(angle)
             let point = CGPoint(x: center.x + x * cos(tilt) - y * sin(tilt),

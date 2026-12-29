@@ -45,8 +45,8 @@ final class GameStore {
     private let nameMarksURL = URL.documentsDirectory.appending(path: "nameMarks.json")
 
     init() {
-        if ProcessInfo.processInfo.arguments.contains(DemoGame.launchArgument) {
-            game = DemoGame.game
+        if DemoGame.has(DemoGame.launchArgument) {
+            game = DemoGame.has(DemoGame.sixPlayersArgument) ? DemoGame.sixPlayerGame : DemoGame.game
             notes = DemoGame.notes
             nameMarks = DemoGame.nameMarks
             recompute()

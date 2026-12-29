@@ -14,35 +14,36 @@ struct NotesView: View {
             editor
         } else {
             editor
+                .padding(16)
+                .background(Theme.background.ignoresSafeArea())
                 .navigationTitle("Notes")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
+                        Button("Done", systemImage: "checkmark") { dismiss() }
                     }
                 }
         }
     }
 
+    /// The text on a rounded card.
     private var editor: some View {
         @Bindable var store = store
         return TextEditor(text: $store.notes)
             .font(.body)
-            .fontDesign(.serif)
-            .foregroundStyle(Theme.ink)
             .scrollContentBackground(.hidden)
             .padding(.horizontal, 12)
-            .background(embedded ? Theme.card : Theme.paper)
+            .padding(.vertical, 8)
             .overlay(alignment: .topLeading) {
                 if store.notes.isEmpty {
                     Text("Hunches, who's chasing which room…")
-                        .fontDesign(.serif)
-                        .foregroundStyle(Theme.fadedInk)
+                        .foregroundStyle(Theme.tertiaryText)
                         .padding(.horizontal, 17)
-                        .padding(.vertical, 8)
+                        .padding(.vertical, 16)
                         .allowsHitTesting(false)
                 }
             }
+            .cardBackground()
     }
 }
 
@@ -56,27 +57,23 @@ struct SidePanel: View {
     @State private var tab = Tab.notes
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 12) {
             Picker("Show", selection: $tab) {
                 ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.segmented)
-            .padding(12)
+            .padding(.horizontal, SheetLayout.margin)
             Group {
                 switch tab {
                 case .notes:
                     NotesView(embedded: true)
-                        .padding(.vertical, 6)
-                        .background(Theme.card)
-                        .clipShape(RoundedRectangle(cornerRadius: 14))
-                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.rule, lineWidth: 0.5))
-                        .padding([.horizontal, .bottom], 12)
+                        .padding([.horizontal, .bottom], SheetLayout.margin)
                 case .history:
                     HistoryView(embedded: true)
                 }
             }
             .frame(maxHeight: .infinity)
         }
-        .background(Theme.paper.ignoresSafeArea())
+        .padding(.top, 8)
     }
 }

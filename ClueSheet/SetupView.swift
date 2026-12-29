@@ -63,7 +63,6 @@ struct SetupView: View {
                 .listRowInsets(EdgeInsets())
             }
         }
-        .paperBackground()
         .navigationTitle("New game")
     }
 

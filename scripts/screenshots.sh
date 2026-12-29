@@ -48,15 +48,24 @@ shoot() { # name [launch args...]
   duoctl screenshot "$OUT/$name.png"
 }
 
+duoctl --help || true
+
 duoctl close
 duoctl rotate portrait
 shoot 1-setup
 shoot 2-sheet-folded -demoGame
 shoot 4-helper-off -demoGame -helperOn NO
+shoot 7-log-turn-folded -demoGame -logTurn
+shoot 8-six-players-folded -demoGame -sixPlayers
+duoctl rotate landscape
+shoot 9-sheet-folded-landscape -demoGame
 
 duoctl open
 duoctl rotate portrait
 shoot 3-split-unfolded -demoGame
+shoot 10-log-turn-unfolded -demoGame -logTurn
+shoot 11-six-players-unfolded -demoGame -sixPlayers
+shoot 12-setup-unfolded
 duoctl rotate landscape
 shoot 5-split-unfolded-landscape -demoGame
 duoctl rotate portrait

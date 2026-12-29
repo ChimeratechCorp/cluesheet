@@ -2,31 +2,33 @@ import ClueEngine
 import SwiftUI
 import UIKit
 
-/// The look of the app: a detective's notebook. Warm paper, deep red ink for
-/// pencil marks and highlights, serif type, and a tight ruled grid. Every
-/// colour has a light and a dark version.
+/// The look of the app: clean, current iOS. System backgrounds and type so
+/// it matches the rest of the phone in light and dark mode, Liquid Glass
+/// controls from the system bars, one indigo accent, and a colour per card
+/// category.
 enum Theme {
-    /// The page behind everything.
-    static let paper = dynamic(light: 0xF5EFE3, dark: 0x1A1816)
-    /// Panels that sit on the page, like each part of the grid.
-    static let card = dynamic(light: 0xFFFCF6, dark: 0x25221F)
-    /// Every other row of the grid, to help the eye along a line.
-    static let stripe = dynamic(light: 0xF8F2E7, dark: 0x2B2825)
-    /// Grid lines.
-    static let rule = dynamic(light: 0xDDD3C2, dark: 0x3D3934)
-    /// Ink for card names and marks.
-    static let ink = dynamic(light: 0x2B2622, dark: 0xEDE6DA)
-    static let fadedInk = dynamic(light: 0x9A9084, dark: 0x847B70)
-    /// Deep red, from the classic board game box.
-    static let accent = dynamic(light: 0xA3262A, dark: 0xE0575A)
-    /// "Has it": a confident green that still reads on paper.
-    static let has = dynamic(light: 0x2F7D4F, dark: 0x5CC48A)
+    /// Behind everything: the grouped background, like Settings.
+    static let background = Color(uiColor: .systemGroupedBackground)
+    /// Cards that sit on the background, like each part of the grid.
+    static let card = Color(uiColor: .secondarySystemGroupedBackground)
+    /// Hairlines between rows and columns.
+    static let separator = Color(uiColor: .separator)
+    static let primaryText = Color.primary
+    static let secondaryText = Color.secondary
+    static let tertiaryText = Color(uiColor: .tertiaryLabel)
+
+    static let accent = dynamic(light: 0x4F46E5, dark: 0x8B8CFF)
+    /// "Has it".
+    static let has = Color(uiColor: .systemGreen)
+
+    /// Corner radius of the cards. Continuous corners, like the system's.
+    static let cornerRadius: CGFloat = 20
 
     static func tint(for category: ClueEngine.Category) -> Color {
         switch category {
-        case .suspect: return accent
-        case .weapon: return dynamic(light: 0x3D5A80, dark: 0x8AAAD6)
-        case .room: return dynamic(light: 0xA86B12, dark: 0xE0A64A)
+        case .suspect: return Color(uiColor: .systemPink)
+        case .weapon: return Color(uiColor: .systemTeal)
+        case .room: return Color(uiColor: .systemOrange)
         }
     }
 
@@ -53,9 +55,8 @@ enum Theme {
 }
 
 extension View {
-    /// Puts a form or list on the notebook's paper instead of system grey.
-    func paperBackground() -> some View {
-        scrollContentBackground(.hidden)
-            .background(Theme.paper)
+    /// A rounded card on the grouped background.
+    func cardBackground() -> some View {
+        background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
     }
 }

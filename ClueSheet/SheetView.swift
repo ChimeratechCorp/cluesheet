@@ -6,14 +6,11 @@ struct SheetView: View {
     @Environment(GameStore.self) private var store
     @Environment(\.horizontalSizeClass) private var sizeClass
 
-    @State private var showingSuggestion = false
+    @State private var showingSuggestion = DemoGame.has(DemoGame.logTurnArgument)
     @State private var showingHistory = false
     @State private var showingNotes = false
     @State private var confirmingNewGame = false
     @State private var editing: Cell?
-
-    /// Tall enough for a mark plus a line of pencil-mark turn numbers.
-    private static let rowHeight: CGFloat = 44
 
     struct Cell: Identifiable {
         let card: String
@@ -23,55 +20,47 @@ struct SheetView: View {
 
     var body: some View {
         if let game = store.game, let sheet = store.sheet {
-            GeometryReader { geo in
-                // Regular width splits the screen in two at the middle, along
-                // the fold: notes on the left half, the sheet on the right.
-                // That's the iPhone Duo unfolded (either way up); folded, its
-                // outer screen is compact like any iPhone and shows the sheet
-                // alone. Apple's iOS 27.1 guidance is to go by size class, not
-                // screen width or the hinge.
-                let wide = sizeClass == .regular
-                let sheetWidth = wide ? geo.size.width / 2 : geo.size.width
-                HStack(spacing: 0) {
-                    if wide {
+            // Regular width (the iPhone Duo unfolded, either way up) splits
+            // the screen at the fold: notes on the left, the sheet on the
+            // right. Folded, the outer screen is compact like any iPhone and
+            // shows the sheet alone. Apple's guidance is to go by size class,
+            // not by screen size.
+            let wide = sizeClass == .regular
+            Group {
+                if wide {
+                    FoldSplit {
                         SidePanel()
-                            .frame(width: geo.size.width / 2 - 1)
-                        Rectangle()
-                            .fill(Theme.rule)
-                            .frame(width: 1)
-                            .ignoresSafeArea()
+                    } trailing: {
+                        SheetGrid(game: game, sheet: sheet, editing: $editing)
                     }
-                    sheetList(game: game, sheet: sheet,
-                              cellWidth: Self.cellWidth(for: sheetWidth, owners: game.players.count))
+                } else {
+                    SheetGrid(game: game, sheet: sheet, editing: $editing)
                 }
             }
-            .background(Theme.paper.ignoresSafeArea())
+            .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Clue Sheet")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Label("Clue Sheet", systemImage: "magnifyingglass")
-                        .labelStyle(.titleAndIcon)
-                        .font(.headline)
-                        .fontDesign(.serif)
-                        .foregroundStyle(Theme.ink)
+                // Every item has a title and a symbol, so the system can
+                // show it in a vertical bar on the side (the outer screen,
+                // and the inner screen held sideways) as well as on top.
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Log turn", systemImage: "plus") { showingSuggestion = true }
                 }
-                ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        Toggle(isOn: helperOn) {
-                            Label("Helper", systemImage: "wand.and.stars")
-                        }
+                // The system's own overflow menu, as Apple asks for on the
+                // Duo, rather than an ellipsis menu of our own.
+                ToolbarOverflowMenu {
+                    Toggle(isOn: helperOn) {
+                        Label("Helper", systemImage: "wand.and.stars")
+                    }
+                    if !wide {
+                        // Unfolded, these are already on the left half.
                         Button("Notes", systemImage: "note.text") { showingNotes = true }
                         Button("History", systemImage: "clock") { showingHistory = true }
-                        Button("New game", systemImage: "arrow.counterclockwise", role: .destructive) {
-                            confirmingNewGame = true
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
                     }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Log turn", systemImage: "plus") { showingSuggestion = true }
+                    Button("New game", systemImage: "arrow.counterclockwise", role: .destructive) {
+                        confirmingNewGame = true
+                    }
                 }
             }
             .sheet(isPresented: $showingSuggestion) {
@@ -111,136 +100,6 @@ struct SheetView: View {
         }
     }
 
-    private func sheetList(game: Game, sheet: Sheet, cellWidth: CGFloat) -> some View {
-        let pencilMarks = game.pencilMarks()
-        return ScrollView {
-            LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
-                if let problem = sheet.contradiction {
-                    Label("Something doesn't add up: \(problem) Check the history for a mistyped entry.",
-                          systemImage: "exclamationmark.octagon.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.accent)
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Theme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
-                        .padding(.bottom, 12)
-                }
-                ForEach(Category.allCases, id: \.self) { category in
-                    let cards = game.edition.cards(in: category)
-                    Section {
-                        ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
-                            row(card: card, game: game, sheet: sheet, pencilMarks: pencilMarks,
-                                cellWidth: cellWidth, index: index, isLast: index == cards.count - 1)
-                        }
-                        Color.clear.frame(height: 12)
-                    } header: {
-                        header(category: category, game: game, cellWidth: cellWidth)
-                    }
-                }
-            }
-            .padding(.horizontal, Self.margin)
-            .padding(.vertical, 8)
-        }
-        .fontDesign(.serif)
-    }
-
-    /// Space between the grid and the edge of the screen (or the fold).
-    private static let margin: CGFloat = 12
-    /// Space before each card name, inside the grid.
-    private static let nameInset: CGFloat = 10
-
-    /// Squares grow with the screen, within reason, so an unfolded screen
-    /// gets bigger tap targets rather than just a wider name column.
-    private static func cellWidth(for width: CGFloat, owners: Int) -> CGFloat {
-        // Half of an unfolded iPhone Duo is about 334 pt held upright, so the
-        // name column shrinks before the squares do.
-        let nameColumn: CGFloat = width >= 500 ? 180 : width < 360 ? 92 : 120
-        return min(64, max(30, (width - nameColumn - 2 * margin - nameInset) / CGFloat(owners)))
-    }
-
-    private func header(category: ClueEngine.Category, game: Game, cellWidth: CGFloat) -> some View {
-        let tint = Theme.tint(for: category)
-        return HStack(spacing: 0) {
-            HStack(spacing: 6) {
-                Image(systemName: Theme.icon(for: category))
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 22, height: 22)
-                    .background(tint, in: Circle())
-                Text(category.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .padding(.leading, Self.nameInset - 2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            ForEach(game.players.indices, id: \.self) { i in
-                let isMe = i == game.me
-                Text(initials(game.players[i].name))
-                    .font(.caption.weight(isMe ? .bold : .medium))
-                    .fontDesign(.default)
-                    .foregroundStyle(isMe ? Color.white : Theme.fadedInk)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(isMe ? Theme.accent : Color.clear, in: Capsule())
-                    .frame(width: cellWidth)
-            }
-        }
-        .frame(height: 40)
-        .background(Theme.card)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(tint).frame(height: 2)
-        }
-        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
-    }
-
-    private func row(card: Card, game: Game, sheet: Sheet, pencilMarks: [CellKey: [PencilMark]],
-                     cellWidth: CGFloat, index: Int, isLast: Bool) -> some View {
-        let corners = UnevenRoundedRectangle(bottomLeadingRadius: isLast ? 12 : 0,
-                                             bottomTrailingRadius: isLast ? 12 : 0)
-        return HStack(spacing: 0) {
-            // Tap the name to cross it out or circle it, like on the paper
-            // pad. It's the player's call; the sheet never does it for them.
-            Text(card.name)
-                .foregroundStyle(store.nameMarks[card.name] == .crossedOut ? Theme.fadedInk : Theme.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .overlay {
-                    if let mark = store.nameMarks[card.name] {
-                        NameMarkView(mark: mark, seed: card.name)
-                            .id(mark)
-                    }
-                }
-                .padding(.leading, Self.nameInset + 4)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture { store.cycleMark(for: card.name) }
-                .accessibilityAddTraits(.isButton)
-                .accessibilityValue(nameMarkDescription(store.nameMarks[card.name]))
-            ForEach(game.players.indices, id: \.self) { owner in
-                SquareView(mark: sheet.mark(card: card.name, owner: owner),
-                           turns: (pencilMarks[CellKey(card: card.name, owner: owner)] ?? [])
-                               .filter { !$0.isCrossedOut }.map(\.turn))
-                    .frame(width: cellWidth, height: Self.rowHeight)
-                    .contentShape(Rectangle())
-                    .onTapGesture { editing = Cell(card: card.name, owner: owner) }
-            }
-        }
-        .frame(height: Self.rowHeight)
-        .background(index.isMultiple(of: 2) ? Theme.card : Theme.stripe)
-        .clipShape(corners)
-        .overlay(corners.stroke(Theme.rule, lineWidth: isLast ? 0.5 : 0))
-    }
-
-    private func nameMarkDescription(_ mark: NameMark?) -> String {
-        switch mark {
-        case .crossedOut: return "Crossed out"
-        case .circled: return "Circled"
-        case nil: return ""
-        }
-    }
-
     private var helperOn: Binding<Bool> {
         Binding(get: { store.helperOn }, set: { store.helperOn = $0 })
     }
@@ -266,6 +125,201 @@ struct SheetView: View {
             }
         }
     }
+}
+
+/// Sizes for the grid, worked out from the width it has.
+enum SheetLayout {
+    /// Space between the grid and the edge of its pane.
+    static let margin: CGFloat = 12
+    /// Tall enough for a mark plus a line of turn numbers.
+    static let rowHeight: CGFloat = 44
+    static let headerHeight: CGFloat = 48
+    /// Space before a card name, inside the grid.
+    static let nameLeading: CGFloat = 14
+    /// Space after a card name, wide enough for the circle drawn around it,
+    /// so the circle never touches the first square.
+    static var nameTrailing: CGFloat { ScribbledLoop.overshoot + 1 }
+
+    /// Squares aim for 44 points (Apple's smallest comfortable tap target),
+    /// grow to 64 on a roomy screen, and only drop below 44 when there are
+    /// too many players to fit, never below 30.
+    static let comfortableSquare: CGFloat = 44
+    static let largestSquare: CGFloat = 64
+    static let smallestSquare: CGFloat = 30
+    /// The name column takes what the squares leave, within these limits.
+    static let narrowestNames: CGFloat = 112
+    static let widestNames: CGFloat = 170
+
+    struct Metrics {
+        let nameColumn: CGFloat
+        let square: CGFloat
+        /// One size for every name, so the column reads evenly.
+        let nameSize: CGFloat
+    }
+
+    static func metrics(width: CGFloat, owners: Int) -> Metrics {
+        let inner = max(0, width - 2 * margin)
+        let count = CGFloat(max(owners, 1))
+        let names = min(widestNames, max(narrowestNames, inner - count * comfortableSquare))
+        let square = min(largestSquare, max(smallestSquare, (inner - names) / count))
+        // Whatever the squares don't use goes to the names.
+        let nameColumn = max(narrowestNames, inner - square * count)
+        return Metrics(nameColumn: nameColumn, square: square, nameSize: nameColumn >= 150 ? 17 : 15)
+    }
+}
+
+/// The grid itself: a card per category, a row per card, a column per player.
+struct SheetGrid: View {
+    let game: Game
+    let sheet: Sheet
+    @Binding var editing: SheetView.Cell?
+
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        GeometryReader { proxy in
+            let metrics = SheetLayout.metrics(width: proxy.size.width, owners: game.players.count)
+            let pencilMarks = game.pencilMarks()
+            ScrollView {
+                LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
+                    if let problem = sheet.contradiction {
+                        Label("Something doesn't add up: \(problem) Check the history for a mistyped entry.",
+                              systemImage: "exclamationmark.triangle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(Color(uiColor: .systemRed))
+                            .padding(14)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color(uiColor: .systemRed).opacity(0.12),
+                                        in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
+                            .padding(.bottom, 16)
+                    }
+                    ForEach(ClueEngine.Category.allCases, id: \.self) { category in
+                        let cards = game.edition.cards(in: category)
+                        Section {
+                            ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
+                                row(card: card, pencilMarks: pencilMarks, metrics: metrics,
+                                    isFirst: index == 0, isLast: index == cards.count - 1)
+                            }
+                            Color.clear.frame(height: 16)
+                        } header: {
+                            header(category: category, metrics: metrics)
+                        }
+                    }
+                }
+                .padding(.horizontal, SheetLayout.margin)
+                .padding(.vertical, 8)
+            }
+        }
+    }
+
+    private func header(category: ClueEngine.Category, metrics: SheetLayout.Metrics) -> some View {
+        let tint = Theme.tint(for: category)
+        return HStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: Theme.icon(for: category))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 26, height: 26)
+                    .background(tint.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                Text(category.title)
+                    .font(.headline)
+                    .foregroundStyle(Theme.primaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .padding(.leading, SheetLayout.nameLeading - 4)
+            .frame(width: metrics.nameColumn, alignment: .leading)
+            ForEach(game.players.indices, id: \.self) { i in
+                let isMe = i == game.me
+                Text(initials(game.players[i].name))
+                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .foregroundStyle(isMe ? Color.white : Theme.secondaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(width: 26, height: 26)
+                    .background(isMe ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Color(uiColor: .tertiarySystemFill)),
+                                in: Circle())
+                    .frame(width: metrics.square)
+                    .accessibilityLabel(game.players[i].name)
+            }
+        }
+        .frame(height: SheetLayout.headerHeight)
+        .background(Theme.card)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Theme.separator).frame(height: 0.5)
+        }
+        .clipShape(UnevenRoundedRectangle(topLeadingRadius: Theme.cornerRadius,
+                                          topTrailingRadius: Theme.cornerRadius,
+                                          style: .continuous))
+    }
+
+    private func row(card: Card, pencilMarks: [CellKey: [PencilMark]], metrics: SheetLayout.Metrics,
+                     isFirst: Bool, isLast: Bool) -> some View {
+        let mark = store.nameMarks[card.name]
+        return HStack(spacing: 0) {
+            // Tap the name to cross it out or circle it, like on the paper
+            // pad. It's the player's call; the sheet never does it for them.
+            Text(card.name)
+                .font(.system(size: metrics.nameSize))
+                .foregroundStyle(mark == .crossedOut ? Theme.secondaryText : Theme.primaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .overlay {
+                    if let mark {
+                        NameMarkView(mark: mark, seed: card.name)
+                            .id(mark)
+                    }
+                }
+                .padding(.leading, SheetLayout.nameLeading)
+                .padding(.trailing, SheetLayout.nameTrailing)
+                .frame(width: metrics.nameColumn, height: SheetLayout.rowHeight, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture { store.cycleMark(for: card.name) }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityValue(nameMarkDescription(mark))
+            ForEach(game.players.indices, id: \.self) { owner in
+                SquareView(mark: sheet.mark(card: card.name, owner: owner),
+                           turns: (pencilMarks[CellKey(card: card.name, owner: owner)] ?? [])
+                               .filter { !$0.isCrossedOut }.map(\.turn))
+                    .frame(width: metrics.square, height: SheetLayout.rowHeight)
+                    .contentShape(Rectangle())
+                    .onTapGesture { editing = SheetView.Cell(card: card.name, owner: owner) }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(game.players[owner].name), \(card.name)")
+                    .accessibilityValue(markDescription(sheet.mark(card: card.name, owner: owner)))
+                    .accessibilityAddTraits(.isButton)
+            }
+        }
+        .frame(height: SheetLayout.rowHeight)
+        .background(Theme.card)
+        .overlay(alignment: .top) {
+            if !isFirst {
+                Rectangle()
+                    .fill(Theme.separator)
+                    .frame(height: 0.5)
+                    .padding(.leading, SheetLayout.nameLeading)
+            }
+        }
+        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: isLast ? Theme.cornerRadius : 0,
+                                          bottomTrailingRadius: isLast ? Theme.cornerRadius : 0,
+                                          style: .continuous))
+    }
+
+    private func nameMarkDescription(_ mark: NameMark?) -> String {
+        switch mark {
+        case .crossedOut: return "Crossed out"
+        case .circled: return "Circled"
+        case nil: return ""
+        }
+    }
+
+    private func markDescription(_ mark: Mark) -> String {
+        switch mark {
+        case .has: return "Has it"
+        case .lacks: return "Doesn't have it"
+        case .unknown: return "Unknown"
+        }
+    }
 
     private func initials(_ name: String) -> String {
         let words = name.split(separator: " ")
@@ -284,26 +338,28 @@ struct SquareView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
+            if mark == .has {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Theme.has.opacity(0.15))
+                    .padding(3)
+            }
             MarkView(mark: mark)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.top, showsTurns ? 12 : 0)
             if showsTurns {
-                // Pencil marks: small, slanted, in red ink.
+                // Turn numbers, small, like pencil marks in the corner.
                 Text(turns.map(String.init).joined(separator: " "))
-                    .font(.system(size: 11, weight: .semibold, design: .serif).italic().monospacedDigit())
-                    .foregroundStyle(mark == .has ? Theme.fadedInk : Theme.accent)
+                    .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(mark == .has ? Theme.secondaryText : Theme.accent)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
-                    .padding(.horizontal, 3)
-                    .padding(.top, 2)
+                    .padding(.horizontal, 5)
+                    .padding(.top, 4)
             }
         }
-        .background(background)
-        .overlay(Rectangle().stroke(Theme.rule, lineWidth: 0.5))
-    }
-
-    private var background: Color {
-        mark == .has ? Theme.has.opacity(0.14) : .clear
+        .overlay(alignment: .leading) {
+            Rectangle().fill(Theme.separator).frame(width: 0.5)
+        }
     }
 }
 
@@ -318,8 +374,8 @@ struct MarkView: View {
                 .foregroundStyle(Theme.has)
         case .lacks:
             Image(systemName: "xmark")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Theme.fadedInk)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.secondaryText)
         case .unknown:
             Color.clear
         }

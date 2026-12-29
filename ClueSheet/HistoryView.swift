@@ -25,9 +25,6 @@ struct HistoryView: View {
                     ForEach(game.events.reversed()) { event in
                         Text(describe(event, game: game))
                             .font(.subheadline)
-                            .fontDesign(.serif)
-                            .foregroundStyle(Theme.ink)
-                            .listRowBackground(Theme.card)
                             .swipeActions {
                                 Button("Delete", role: .destructive) { store.remove(event) }
                             }
@@ -37,7 +34,8 @@ struct HistoryView: View {
                 if embedded { Text("History") }
             }
         }
-        .paperBackground()
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
     }
 
     private var standalone: some View {
@@ -46,7 +44,7 @@ struct HistoryView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button("Done", systemImage: "checkmark") { dismiss() }
                 }
             }
     }
