@@ -60,17 +60,17 @@ shoot 8-six-players-folded -demoGame -sixPlayers
 duoctl rotate landscape
 shoot 9-sheet-folded-landscape -demoGame
 
+# The Duo opens wide, so that's the main unfolded layout.
 duoctl open
-duoctl rotate portrait
-shoot 3-split-unfolded -demoGame
+duoctl rotate landscape
+shoot 5-split-unfolded-landscape -demoGame
 shoot 10-log-turn-unfolded -demoGame -logTurn
 shoot 11-six-players-unfolded -demoGame -sixPlayers
 shoot 12-setup-unfolded
-duoctl rotate landscape
-shoot 5-split-unfolded-landscape -demoGame
-duoctl rotate portrait
 xcrun simctl ui "$DUO" appearance dark
 shoot 6-split-unfolded-dark -demoGame
 xcrun simctl ui "$DUO" appearance light
+duoctl rotate portrait
+shoot 3-split-unfolded -demoGame
 
 ls -l "$OUT"

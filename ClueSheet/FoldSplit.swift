@@ -6,14 +6,16 @@ import SwiftUI
 /// book. It asks for the fold even while it's inactive (phone fully open),
 /// so the panes don't jump when the phone starts to fold.
 ///
-/// When there's no upright fold to split at, such as the inner screen held
-/// sideways (the fold then runs across the screen) or any other wide screen,
-/// it splits down the middle with a hairline.
+/// The Duo opens wide, like a book, with the fold running down the middle.
+/// Its bar sits on the right edge then, so the middle of the space left for
+/// content is NOT the fold; the split goes by the fold itself. Turned tall,
+/// the fold runs across the screen instead, and the panes split down the
+/// middle of the screen with a hairline.
 ///
 /// Apple's ArrangementView would stack the panes one above the other when
-/// the screen is taller than it is wide, which is the Duo unfolded and
-/// upright; notes left and sheet right is the layout we want there, so this
-/// follows Apple's own "split your content at a division" pattern instead.
+/// the screen is tall; notes left and sheet right is the layout we want
+/// both ways, so this follows Apple's "split your content at a division"
+/// pattern instead.
 struct FoldSplit<Leading: View, Trailing: View>: View {
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
@@ -50,7 +52,10 @@ struct FoldSplit<Leading: View, Trailing: View>: View {
             // Upright, and actually crossing this view.
             .first { $0.height > $0.width && $0.maxX > 0 && $0.minX < width }
         guard let fold else {
-            return (width / 2 - 0.5, 1, width / 2 + 0.5)
+            // The middle of the whole screen, bars included.
+            let insets = proxy.safeAreaInsets
+            let middle = (width + insets.leading + insets.trailing) / 2 - insets.leading
+            return (middle - 0.5, 1, middle + 0.5)
         }
         let gapWidth = min(max(fold.width, 1), maxGap)
         let center = min(max(fold.midX, gapWidth / 2), width - gapWidth / 2)

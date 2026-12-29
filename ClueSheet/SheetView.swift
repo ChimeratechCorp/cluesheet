@@ -43,7 +43,7 @@ struct SheetView: View {
             .toolbar {
                 // Every item has a title and a symbol, so the system can
                 // show it in a vertical bar on the side (the outer screen,
-                // and the inner screen held sideways) as well as on top.
+                // and the inner screen opened wide) as well as on top.
                 ToolbarItem(placement: .primaryAction) {
                     Button("Log turn", systemImage: "plus") { showingSuggestion = true }
                 }

@@ -27,7 +27,7 @@ what.
   yourself, or let the Helper do it.
 - **Notes:** a blank notepad for hunches and reminders.
 - **iPhone Duo (foldable):** unfolded, the screen splits in two: notes on the left, the
-  clue sheet on the right. Held upright, the split sits exactly on the fold. A switch at
+  clue sheet on the right. Opened wide, the split sits on the fold. A switch at
   the top of the left half flips it to the history. Folded, the sheet has the whole
   screen, and notes and history are in the ⋯ menu.
 - The game and notes are saved automatically, so closing the app doesn't lose them.
