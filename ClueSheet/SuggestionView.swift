@@ -28,42 +28,46 @@ struct SuggestionView: View {
 
     var body: some View {
         Form {
-            Picker("Type", selection: $kind) {
-                ForEach(Kind.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-
-            Section {
-                Picker(kind == .suggestion ? "Suggested by" : "Accused by", selection: $suggester) {
-                    ForEach(game.players.indices, id: \.self) { Text(game.players[$0].name).tag($0) }
+            Group {
+                Picker("Type", selection: $kind) {
+                    ForEach(Kind.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
-                cardPicker(.suspect, selection: $suspect)
-                cardPicker(.weapon, selection: $weapon)
-                cardPicker(.room, selection: $room)
-            }
+                .pickerStyle(.segmented)
 
-            if kind == .suggestion {
                 Section {
-                    Picker("Card shown by", selection: $shower) {
-                        Text("Nobody").tag(-1)
-                        ForEach(responders, id: \.self) { Text(game.players[$0].name).tag($0) }
+                    Picker(kind == .suggestion ? "Suggested by" : "Accused by", selection: $suggester) {
+                        ForEach(game.players.indices, id: \.self) { Text(game.players[$0].name).tag($0) }
                     }
-                    if iSuggested && shower >= 0 {
-                        Picker("Card I was shown", selection: $shownCard) {
-                            Text("Choose…").tag("")
-                            ForEach(picked.filter { !$0.isEmpty }, id: \.self) { Text($0).tag($0) }
+                    cardPicker(.suspect, selection: $suspect)
+                    cardPicker(.weapon, selection: $weapon)
+                    cardPicker(.room, selection: $room)
+                }
+
+                if kind == .suggestion {
+                    Section {
+                        Picker("Card shown by", selection: $shower) {
+                            Text("Nobody").tag(-1)
+                            ForEach(responders, id: \.self) { Text(game.players[$0].name).tag($0) }
                         }
+                        if iSuggested && shower >= 0 {
+                            Picker("Card I was shown", selection: $shownCard) {
+                                Text("Choose…").tag("")
+                                ForEach(picked.filter { !$0.isEmpty }, id: \.self) { Text($0).tag($0) }
+                            }
+                        }
+                    } footer: {
+                        Text("Players asked before the one who showed a card are recorded as having none of the three.")
                     }
-                } footer: {
-                    Text("Players asked before the one who showed a card are recorded as having none of the three.")
-                }
-            } else {
-                Section {
-                    Text("A wrong accusation means the envelope doesn't hold all three of these cards.")
-                        .foregroundStyle(.secondary)
+                } else {
+                    Section {
+                        Text("A wrong accusation means the envelope doesn't hold all three of these cards.")
+                            .foregroundStyle(Theme.secondaryText)
+                    }
                 }
             }
+            .listRowBackground(Theme.card)
         }
+        .noirList()
         .navigationTitle("Log turn")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

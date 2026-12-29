@@ -25,29 +25,29 @@ final class AppSettings {
     /// for white text in light mode and pale enough for black in dark mode.
     /// Green and orange are left out: on the sheet they mean "has it" and "?".
     enum Accent: String, CaseIterable {
-        case indigo, blue, teal, red, pink, graphite
+        case brass, crimson, steel, verdigris, plum, smoke
 
         var title: String { rawValue.capitalized }
 
         var light: UInt32 {
             switch self {
-            case .indigo: return 0x4F46E5
-            case .blue: return 0x0062CC
-            case .teal: return 0x00737D
-            case .red: return 0xC62839
-            case .pink: return 0xC2257A
-            case .graphite: return 0x48484A
+            case .brass: return 0x76561A
+            case .crimson: return 0x9B2533
+            case .steel: return 0x2F5673
+            case .verdigris: return 0x22625E
+            case .plum: return 0x6E3A66
+            case .smoke: return 0x45454A
             }
         }
 
         var dark: UInt32 {
             switch self {
-            case .indigo: return 0x8B8CFF
-            case .blue: return 0x5AB0FF
-            case .teal: return 0x4FD0DA
-            case .red: return 0xFF7A85
-            case .pink: return 0xFF85BF
-            case .graphite: return 0xD1D1D6
+            case .brass: return 0xD9B56C
+            case .crimson: return 0xEB8088
+            case .steel: return 0x8DB4D2
+            case .verdigris: return 0x7FBFB6
+            case .plum: return 0xCB98C2
+            case .smoke: return 0xCFCBC2
             }
         }
     }
@@ -75,7 +75,7 @@ final class AppSettings {
         showsLikely = saved.object(forKey: "showsLikely") as? Bool ?? true
         showsNumbers = saved.object(forKey: "showsNumbers") as? Bool ?? true
         keepsAwake = saved.bool(forKey: "keepsAwake")
-        accent = Accent(rawValue: saved.string(forKey: "accent") ?? "") ?? .indigo
+        accent = Accent(rawValue: saved.string(forKey: "accent") ?? "") ?? .brass
         haptics = saved.object(forKey: "haptics") as? Bool ?? true
         appearance = Appearance(rawValue: saved.string(forKey: "appearance") ?? "") ?? .system
     }

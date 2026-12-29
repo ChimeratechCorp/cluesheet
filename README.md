@@ -10,7 +10,9 @@ what.
   tips and what every mark means, and the cog opens Settings.
 - **New game**, in three short screens:
   1. **Version:** Classic Clue, Clue (2023), Star Wars, Harry Potter, The Office, The
-     Simpsons, Cluedo (UK) or Master Detective. It sets every card in the app, and what the
+     Simpsons, Cluedo (UK) or Master Detective. Or make a **Custom Game**: type
+     in the cards, or copy a version and change what's different; it's saved for next time.
+     The version sets every card in the app, and what the
      cards are called (Star Wars has planets and vehicles). The lists are in `Cards.swift`.
   2. **Players:** names in turn order, hand sizes (filled in for you), and which one is you.
      When the cards don't divide evenly, choose whether the leftovers are dealt out, face up

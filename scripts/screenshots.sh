@@ -55,6 +55,7 @@ duoctl rotate portrait
 shoot 14-title-first-launch
 shoot 25-title-folded -demoGame -screen title
 shoot 17-versions-folded -screen versions
+shoot 32-custom-folded -screen custom
 shoot 1-players-folded -screen players
 shoot 18-hand-folded -screen hand -version "Star Wars"
 shoot 2-sheet-folded -demoGame
@@ -75,11 +76,12 @@ shoot 10-log-turn-unfolded -demoGame -logTurn
 shoot 11-six-players-unfolded -demoGame -sixPlayers
 shoot 15-title-unfolded -demoGame -screen title
 shoot 20-versions-unfolded -screen versions
+shoot 31-custom-unfolded -screen customFilled
 shoot 12-players-unfolded -screen players -version "Star Wars"
 shoot 21-hand-unfolded -screen hand -version "Star Wars"
 shoot 22-settings-unfolded -screen settings
 shoot 26-help-unfolded -screen help
-shoot 28-dark-red-unfolded -demoGame -appearance dark -accent red
+shoot 28-dark-red-unfolded -demoGame -appearance dark -accent crimson
 shoot 16-star-wars-unfolded -demoGame -starWars
 shoot 13-tips-unfolded -demoGame -tips
 xcrun simctl ui "$DUO" appearance dark

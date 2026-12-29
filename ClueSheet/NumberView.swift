@@ -34,21 +34,25 @@ struct NumberView: View {
 
     var body: some View {
         Form {
-            Section {
-                Stepper("Number \(number)", value: $number, in: 1...highest)
+            Group {
+                Section {
+                    Stepper("Number \(number)", value: $number, in: 1...highest)
+                }
+                Section {
+                    picker(.suspect)
+                    picker(.weapon)
+                    picker(.room)
+                } header: {
+                    Text("Cards \(game.players[player].name) may have shown")
+                } footer: {
+                    Text(cards.count > 1
+                         ? "\(game.players[player].name) has at least one of these."
+                         : "Pick two or three cards. A number on one card is only a note.")
+                }
             }
-            Section {
-                picker(.suspect)
-                picker(.weapon)
-                picker(.room)
-            } header: {
-                Text("Cards \(game.players[player].name) may have shown")
-            } footer: {
-                Text(cards.count > 1
-                     ? "\(game.players[player].name) has at least one of these."
-                     : "Pick two or three cards. A number on one card is only a note.")
-            }
+            .listRowBackground(Theme.card)
         }
+        .noirList()
         .navigationTitle("Write a number")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

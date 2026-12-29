@@ -22,10 +22,11 @@ struct HelpView: View {
                 .listRowBackground(Color.clear)
             }
             switch page {
-            case .tips: tips
-            case .sheet: marks
+            case .tips: tips.listRowBackground(Theme.card)
+            case .sheet: marks.listRowBackground(Theme.card)
             }
         }
+        .noirList()
         .navigationTitle("Help")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -76,13 +77,13 @@ struct HelpView: View {
         Section("On the sheet") {
             row("checkmark.circle.fill", Theme.has, "Has the card", "Tap any square to enter what you know.")
             row("xmark", Theme.secondaryText, "Doesn't have it", "Tap the square to see why.")
-            row("questionmark", Color(uiColor: .systemOrange), "Probably has it", "A good guess, not proof.")
+            row("questionmark", Theme.likely, "Probably has it", "A good guess, not proof.")
             row("number", Theme.accent, "Small numbers",
                 "On that turn, the player showed one of the cards with the number. Tap a square to write your own.")
         }
         Section("During the game") {
             row("plus", Theme.accent, "Log each turn", "Pick the three cards and who showed one. The rest is worked out for you.")
-            row("lightbulb.fill", Color(uiColor: .systemOrange), "Tips", "What to ask next in this game, and why.")
+            row("lightbulb.fill", Theme.likely, "Tips", "What to ask next in this game, and why.")
             row("clock", Theme.accent, "History", "Swipe an entry to delete a mistake.")
             row("arrow.uturn.backward", Theme.accent, "Undo", "Take back your last entry from the ⋯ menu.")
             row("scribble", Theme.primaryText, "Card names", "The Helper circles a name once it must be the answer and crosses it out once it can't be. Tap any other name to mark it yourself: cross out, circle, then clear.")
@@ -98,7 +99,7 @@ struct HelpView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                Text(detail).font(.subheadline).foregroundStyle(Theme.secondaryText)
             }
         }
         .accessibilityElement(children: .combine)

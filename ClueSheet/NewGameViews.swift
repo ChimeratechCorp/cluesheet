@@ -5,6 +5,10 @@ import SwiftUI
 struct VersionsView: View {
     let selected: Edition
     let choose: (Edition) -> Void
+    /// Opens the form for typing in a version: a new one, or one to change.
+    let customize: (Edition?) -> Void
+
+    @Environment(CustomVersions.self) private var custom
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -12,14 +16,14 @@ struct VersionsView: View {
     var body: some View {
         Group {
             if sizeClass == .regular {
-                let half = (Edition.all.count + 1) / 2
+                let half = (all.count + 1) / 2
                 FoldSplit(showsDivider: false) {
-                    list(Array(Edition.all.prefix(half)))
+                    list(Array(all.prefix(half)))
                 } trailing: {
-                    list(Array(Edition.all.dropFirst(half)))
+                    list(Array(all.dropFirst(half)), endsWithCustom: true)
                 }
             } else {
-                list(Edition.all)
+                list(all, endsWithCustom: true)
             }
         }
         .background(Theme.background.ignoresSafeArea())
@@ -27,13 +31,25 @@ struct VersionsView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func list(_ editions: [Edition]) -> some View {
+    /// Your own first: they're the ones you play.
+    private var all: [Edition] { custom.all + Edition.all }
+
+    private func list(_ editions: [Edition], endsWithCustom: Bool = false) -> some View {
         ScrollView {
             VStack(spacing: 12) {
                 ForEach(editions) { edition in
                     Button { choose(edition) } label: { row(edition) }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(edition.name == selected.name ? .isSelected : [])
+                        .overlay(alignment: .trailing) {
+                            if custom.all.contains(edition) { editButton(edition) }
+                        }
+                }
+                if endsWithCustom {
+                    Button { customize(nil) } label: {
+                        row(icon: "plus", title: "Custom Game", detail: "Type in the cards from any version")
+                    }
+                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, SheetLayout.margin)
@@ -42,28 +58,46 @@ struct VersionsView: View {
         .scrollBounceBehavior(.basedOnSize)
     }
 
+    private func editButton(_ edition: Edition) -> some View {
+        Button("Edit \(edition.name)", systemImage: "pencil") { customize(edition) }
+            .labelStyle(.iconOnly)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Theme.accent)
+            .frame(width: 56, height: 56)
+            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .padding(.trailing, 6)
+    }
+
     private func row(_ edition: Edition) -> some View {
+        row(icon: Theme.icon(for: edition), title: edition.name, detail: edition.summary,
+            showsChevron: !custom.all.contains(edition))
+    }
+
+    private func row(icon: String, title: String, detail: String, showsChevron: Bool = true) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: Theme.icon(for: edition))
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 48, height: 48)
-                .background(Theme.tint(for: edition).gradient,
-                            in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            Image(systemName: icon)
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(Theme.accent)
+                .frame(width: 46, height: 46)
+                .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.smallRadius, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(edition.name).font(.headline)
-                Text(edition.summary)
+                Text(title).font(Theme.heading(.headline)).foregroundStyle(Theme.primaryText)
+                Text(detail)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                     .minimumScaleFactor(0.8)
             }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Theme.tertiaryText)
-                .accessibilityHidden(true)
+            // Room for the pencil, where there is one.
+            Spacer(minLength: showsChevron ? 0 : 44)
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.tertiaryText)
+                    .accessibilityHidden(true)
+            }
         }
         .padding(16)
         .contentShape(Rectangle())
@@ -83,15 +117,15 @@ struct PlayersView: View {
         Group {
             if sizeClass == .regular {
                 FoldSplit(showsDivider: false) {
-                    Form { table }
+                    Form { table.listRowBackground(Theme.card) }
                 } trailing: {
-                    Form { names }
+                    Form { names.listRowBackground(Theme.card) }
                         .safeAreaInset(edge: .bottom) { nextButton }
                 }
             } else {
                 Form {
-                    table
-                    names
+                    table.listRowBackground(Theme.card)
+                    names.listRowBackground(Theme.card)
                 }
                 .safeAreaInset(edge: .bottom) { nextButton }
             }
@@ -146,7 +180,7 @@ struct PlayersView: View {
                             .accessibilityValue("\(player.handSize)")
                     } else {
                         // Everyone gets the same, so there's nothing to set.
-                        Text("^[\(player.handSize) card](inflect: true)").foregroundStyle(.secondary)
+                        Text("^[\(player.handSize) card](inflect: true)").foregroundStyle(Theme.secondaryText)
                     }
                 }
             }
@@ -235,9 +269,10 @@ struct HandView: View {
                         Text(newGame.edition.word(for: category).many)
                     } icon: {
                         Image(systemName: Theme.icon(for: category, in: newGame.edition))
-                            .foregroundStyle(Theme.tint(for: category))
+                            .foregroundStyle(Theme.accent)
                     }
-                        .font(.headline)
+                        .font(Theme.heading(.headline))
+                        .foregroundStyle(Theme.primaryText)
                         .padding(.leading, 6)
                         .padding(.top, 6)
                         .accessibilityAddTraits(.isHeader)
@@ -265,7 +300,7 @@ struct HandView: View {
                         .minimumScaleFactor(0.8)
                         .multilineTextAlignment(.leading)
                     if isElsewhere {
-                        Text(pile == .hand ? "Face up" : "In your hand").font(.caption2).foregroundStyle(.secondary)
+                        Text(pile == .hand ? "Face up" : "In your hand").font(.caption2).foregroundStyle(Theme.secondaryText)
                     }
                 }
                 Spacer(minLength: 0)
@@ -277,7 +312,7 @@ struct HandView: View {
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(isPicked ? Theme.accent : Theme.card,
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        in: RoundedRectangle(cornerRadius: Theme.smallRadius, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -299,21 +334,16 @@ struct StepButton: View {
             if let hint {
                 Text(hint)
                     .font(.headline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20)
                     .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(Theme.card, in: Capsule())
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.smallRadius, style: .continuous))
             } else {
                 Button(action: action) {
-                    Text(title)
-                        .font(.headline)
-                        .foregroundStyle(Theme.onAccent)
-                        .frame(maxWidth: .infinity, minHeight: 32)
+                    Text(title).font(Theme.heading(.headline))
                 }
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
+                .buttonStyle(NoirButtonStyle())
             }
         }
         .frame(maxWidth: 360)

@@ -51,7 +51,10 @@ struct TitleView: View {
                 }
             }
         }
-        .background { backdrop }
+        .background { BlindsBackdrop().ignoresSafeArea() }
+        // Always night here, whatever the rest of the app is set to.
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .environment(\.colorScheme, .dark)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button("Help and tips", systemImage: "questionmark") { showingHelp = true }
@@ -76,14 +79,15 @@ struct TitleView: View {
     }
 
     private var name: some View {
-        VStack(spacing: 22) {
+        VStack(spacing: 14) {
             LogoMark()
-                .frame(width: 112, height: 112)
-                .shadow(color: Theme.accent.opacity(0.35), radius: 24, y: 12)
+                .frame(width: 150, height: 150)
+                .shadow(color: .black.opacity(0.6), radius: 18, y: 10)
                 .scaleEffect(arrived ? 1 : 0.86)
                 .accessibilityHidden(true)
             Text("Clue Sheet")
-                .font(.system(size: 42, weight: .bold, design: .rounded))
+                .font(.system(size: 42, weight: .bold, design: .serif))
+                .foregroundStyle(Theme.primaryText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
@@ -96,66 +100,35 @@ struct TitleView: View {
             if let game = store.game {
                 Button(action: resume) {
                     VStack(spacing: 2) {
-                        Text("Continue").font(.title3.weight(.semibold))
+                        Text("Continue").font(Theme.heading(.title3))
                         Text("\(game.edition.name), \(game.players.count) players")
                             .font(.subheadline)
                             .opacity(0.85)
                     }
-                    .foregroundStyle(Theme.onAccent)
-                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .padding(.vertical, 10)
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(NoirButtonStyle())
                 Button(action: startNew) { newGameLabel }
-                    .buttonStyle(.glass)
+                    .buttonStyle(NoirButtonStyle(isPrimary: false))
             } else {
-                Button(action: startNew) { newGameLabel.foregroundStyle(Theme.onAccent) }
-                    .buttonStyle(.glassProminent)
+                Button(action: startNew) { newGameLabel }
+                    .buttonStyle(NoirButtonStyle())
             }
         }
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
         .frame(maxWidth: 320)
         .opacity(arrived ? 1 : 0)
     }
 
     private var newGameLabel: some View {
         Text("New Game")
-            .font(.title3.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 36)
-    }
-
-    private var backdrop: some View {
-        LinearGradient(colors: [Theme.accent.opacity(0.16), Theme.accent.opacity(0.02)],
-                       startPoint: .topLeading, endPoint: .bottomTrailing)
-            .background(Theme.background)
-            .ignoresSafeArea()
+            .font(Theme.heading(.title3))
     }
 }
 
-/// The app's mark: a magnifying glass that has found the answer. The app
-/// icon is the same drawing.
+/// The app's mark: a fedora on a magnifying glass. The app icon is the same
+/// drawing.
 struct LogoMark: View {
     var body: some View {
-        Canvas { context, size in
-            let s = min(size.width, size.height)
-            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * s, y: y * s) }
-            let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s),
-                            cornerRadius: s * 0.24, style: .continuous)
-            context.fill(tile, with: .linearGradient(
-                Gradient(colors: [Color(red: 0.47, green: 0.44, blue: 0.98), Color(red: 0.25, green: 0.20, blue: 0.78)]),
-                startPoint: p(0.1, 0), endPoint: p(0.9, 1)))
-            var handle = Path()
-            handle.move(to: p(0.625, 0.625))
-            handle.addLine(to: p(0.775, 0.775))
-            context.stroke(handle, with: .color(.white), style: StrokeStyle(lineWidth: s * 0.095, lineCap: .round))
-            let lens = Path(ellipseIn: CGRect(x: 0.2 * s, y: 0.2 * s, width: 0.48 * s, height: 0.48 * s))
-            context.stroke(lens, with: .color(.white), lineWidth: s * 0.065)
-            var check = Path()
-            check.move(to: p(0.345, 0.445))
-            check.addLine(to: p(0.415, 0.515))
-            check.addLine(to: p(0.54, 0.375))
-            context.stroke(check, with: .color(.white),
-                           style: StrokeStyle(lineWidth: s * 0.06, lineCap: .round, lineJoin: .round))
-        }
+        Image("Logo").resizable().scaledToFit()
     }
 }

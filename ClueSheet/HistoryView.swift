@@ -33,9 +33,9 @@ struct HistoryView: View {
             } header: {
                 if embedded { Text("History") }
             }
+            .listRowBackground(Theme.card)
         }
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
+        .noirList()
     }
 
     private var standalone: some View {

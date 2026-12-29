@@ -21,17 +21,29 @@ enum DemoGame {
     /// With `-demoGame`, a Star Wars game with two cards face up.
     static let starWarsArgument = "-starWars"
 
-    /// For screenshots: `-screen` opens versions, players, hand, settings or help,
+    /// For screenshots: `-screen` opens versions, custom, players, hand, settings or help,
     /// and `-version "Star Wars"` picks the version being set up.
     static var screen: String? { UserDefaults.standard.string(forKey: "screen") }
 
     static var startingPath: [Route] {
         switch screen {
         case "versions": return [.versions]
+        case "custom", "customFilled": return [.versions, .custom]
         case "players": return [.versions, .players]
         case "hand": return [.versions, .players, .hand]
         default: return has(launchArgument) && screen == nil ? [.sheet] : []
         }
+    }
+
+    /// Half typed in for `-screen customFilled`, blank otherwise.
+    static var startingDraft: CustomDraft {
+        let draft = CustomDraft()
+        if screen == "customFilled" {
+            draft.copyCards(from: .classic)
+            draft.name = "Murder at Sea"
+            draft.groups[2].word = "Deck"
+        }
+        return draft
     }
 
     static var startingEdition: Edition {

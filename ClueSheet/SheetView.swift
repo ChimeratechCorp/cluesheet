@@ -177,10 +177,10 @@ struct SheetGrid: View {
                         Label("Something doesn't add up: \(problem) Check the history for a mistyped entry.",
                               systemImage: "exclamationmark.triangle.fill")
                             .font(.subheadline)
-                            .foregroundStyle(Color(uiColor: .systemRed))
+                            .foregroundStyle(Theme.warning)
                             .padding(14)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color(uiColor: .systemRed).opacity(0.12),
+                            .background(Theme.warning.opacity(0.12),
                                         in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
                             .padding(.bottom, 16)
                     }
@@ -230,16 +230,14 @@ struct SheetGrid: View {
     }
 
     private func header(category: ClueEngine.Category, metrics: SheetLayout.Metrics) -> some View {
-        let tint = Theme.tint(for: category)
-        return HStack(spacing: 0) {
+        HStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: Theme.icon(for: category, in: game.edition))
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 26, height: 26)
-                    .background(tint.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 24, height: 26)
                 Text(game.edition.word(for: category).many)
-                    .font(.headline)
+                    .font(Theme.heading(.headline))
                     .foregroundStyle(Theme.primaryText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -258,17 +256,17 @@ struct SheetGrid: View {
                             Text(initials(game.ownerName(i)))
                         }
                     }
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(isMe ? Theme.onAccent : Theme.secondaryText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .frame(width: 26, height: 26)
-                        .background(isMe ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Color(uiColor: .tertiarySystemFill)),
-                                    in: Circle())
+                        .background(isMe ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.fill),
+                                    in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                     // Cards known out of cards held. When they match, the
                     // rest of the column is X'd.
                     Text("\(known)/\(game.handSize(i))")
-                        .font(.system(size: 10, weight: .medium, design: .rounded).monospacedDigit())
+                        .font(.system(size: 10, weight: .medium).monospacedDigit())
                         .foregroundStyle(known == game.handSize(i) ? Theme.has : Theme.secondaryText)
                         .lineLimit(1)
                 }
@@ -467,7 +465,7 @@ struct SquareView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if mark == .has {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(Theme.has.opacity(0.15))
                     .padding(3)
             }
@@ -476,15 +474,15 @@ struct SquareView: View {
                 .padding(.top, showsTurns ? 12 : 0)
             if mark == .unknown && isLikely {
                 Text("?")
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color(uiColor: .systemOrange))
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Theme.likely)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.top, showsTurns ? 12 : 0)
             }
             if showsTurns {
                 // Turn numbers, small, like pencil marks in the corner.
                 Text(turns.map(String.init).joined(separator: " "))
-                    .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: 10, weight: .bold).monospacedDigit())
                     .foregroundStyle(mark == .has ? Theme.secondaryText : Theme.accent)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)

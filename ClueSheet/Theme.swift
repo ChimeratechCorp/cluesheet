@@ -2,20 +2,21 @@ import ClueEngine
 import SwiftUI
 import UIKit
 
-/// The look of the app: clean, current iOS. System backgrounds and type so
-/// it matches the rest of the phone in light and dark mode, Liquid Glass
-/// controls from the system bars, one indigo accent, and a colour per card
-/// category.
+/// The look of the app: film noir. Charcoal and bone, one brass accent like
+/// lamplight, serif headings, and square-cut shapes with hairline edges. In
+/// light mode it's ink on case-file paper.
 enum Theme {
-    /// Behind everything: the grouped background, like Settings.
-    static let background = Color(uiColor: .systemGroupedBackground)
+    /// Behind everything.
+    static let background = dynamic(light: 0xECE9E2, dark: 0x0E0F11)
     /// Cards that sit on the background, like each part of the grid.
-    static let card = Color(uiColor: .secondarySystemGroupedBackground)
+    static let card = dynamic(light: 0xFBFAF6, dark: 0x191B1E)
+    /// Small shapes on a card, such as a player's initials.
+    static let fill = dynamic(light: 0xE4DFD4, dark: 0x2A2C30)
     /// Hairlines between rows and columns.
-    static let separator = Color(uiColor: .separator)
-    static let primaryText = Color.primary
-    static let secondaryText = Color.secondary
-    static let tertiaryText = Color(uiColor: .tertiaryLabel)
+    static let separator = dynamic(light: 0xCDC7BA, dark: 0x35373B)
+    static let primaryText = dynamic(light: 0x17181A, dark: 0xEDE8DC)
+    static let secondaryText = dynamic(light: 0x5E5A52, dark: 0xA39E92)
+    static let tertiaryText = dynamic(light: 0x857F73, dark: 0x7D786E)
 
     /// The colour chosen in Settings.
     @MainActor static var accent: Color { color(of: AppSettings.shared.accent) }
@@ -25,17 +26,20 @@ enum Theme {
     /// Text on the accent colour, which is pale in dark mode.
     static let onAccent = dynamic(light: 0xFFFFFF, dark: 0x000000)
     /// "Has it".
-    static let has = Color(uiColor: .systemGreen)
+    static let has = dynamic(light: 0x2A6742, dark: 0x74B98F)
+    /// "Probably has it".
+    static let likely = dynamic(light: 0xA8480C, dark: 0xEE9A5A)
+    /// Something that doesn't add up.
+    static let warning = dynamic(light: 0xA3262E, dark: 0xF08A8A)
 
-    /// Corner radius of the cards. Continuous corners, like the system's.
-    static let cornerRadius: CGFloat = 20
+    /// Corner radius of the cards.
+    static let cornerRadius: CGFloat = 12
+    /// Of buttons and tiles.
+    static let smallRadius: CGFloat = 8
 
-    static func tint(for category: ClueEngine.Category) -> Color {
-        switch category {
-        case .suspect: return Color(uiColor: .systemPink)
-        case .weapon: return Color(uiColor: .systemTeal)
-        case .room: return Color(uiColor: .systemOrange)
-        }
+    /// Headings, in the system's serif, New York.
+    static func heading(_ style: Font.TextStyle) -> Font {
+        .system(style, design: .serif, weight: .semibold)
     }
 
     static func icon(for category: ClueEngine.Category, in edition: Edition) -> String {
@@ -49,7 +53,7 @@ enum Theme {
         }
     }
 
-    /// A plain symbol for each version on the title screen.
+    /// A plain symbol for each version, and one for any typed in by hand.
     static func icon(for edition: Edition) -> String {
         switch edition.name {
         case Edition.refresh2023.name: return "sparkles"
@@ -59,20 +63,8 @@ enum Theme {
         case Edition.simpsons.name: return "tv.fill"
         case Edition.cluedo.name: return "crown.fill"
         case Edition.masterDetective.name: return "person.3.fill"
-        default: return "magnifyingglass"
-        }
-    }
-
-    static func tint(for edition: Edition) -> Color {
-        switch edition.name {
-        case Edition.refresh2023.name: return Color(uiColor: .systemPink)
-        case Edition.starWars.name: return Color(uiColor: .darkGray)
-        case Edition.harryPotter.name: return Color(uiColor: .systemPurple)
-        case Edition.theOffice.name: return Color(uiColor: .systemTeal)
-        case Edition.simpsons.name: return Color(uiColor: .systemOrange)
-        case Edition.cluedo.name: return Color(uiColor: .systemGreen)
-        case Edition.masterDetective.name: return Color(uiColor: .systemBrown)
-        default: return color(of: .indigo)
+        case Edition.classic.name: return "magnifyingglass"
+        default: return "pencil.line"
         }
     }
 
@@ -91,8 +83,64 @@ enum Theme {
 }
 
 extension View {
-    /// A rounded card on the grouped background.
+    /// A card on the background, with a hairline edge.
     func cardBackground() -> some View {
-        background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
+        let shape = RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
+        return background(Theme.card, in: shape)
+            .overlay { shape.strokeBorder(Theme.separator, lineWidth: 0.5).allowsHitTesting(false) }
+    }
+
+    /// The app's colours for a Form or List in place of the system's greys.
+    func noirList() -> some View {
+        scrollContentBackground(.hidden)
+            .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// A wide button: solid accent for the main one, a hairline outline for others.
+struct NoirButtonStyle: ButtonStyle {
+    var isPrimary = true
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.smallRadius, style: .continuous)
+        configuration.label
+            .foregroundStyle(isPrimary ? Theme.onAccent : Theme.primaryText)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(isPrimary ? Theme.accent : Theme.card, in: shape)
+            .overlay { shape.strokeBorder(isPrimary ? Color.clear : Theme.accent.opacity(0.6), lineWidth: 1) }
+            .contentShape(shape)
+            .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}
+
+/// Light through window blinds, falling across a dark wall.
+struct BlindsBackdrop: View {
+    var body: some View {
+        Canvas { context, size in
+            let all = CGRect(origin: .zero, size: size)
+            let reach = max(size.width, size.height)
+            context.fill(Path(all), with: .radialGradient(
+                Gradient(colors: [Color(red: 0.19, green: 0.195, blue: 0.21), Color(red: 0.075, green: 0.08, blue: 0.09),
+                                  Color(red: 0.03, green: 0.033, blue: 0.038)]),
+                center: CGPoint(x: size.width * 0.28, y: size.height * 0.3), startRadius: 0, endRadius: reach * 0.85))
+            // Slats of lamplight, brightest near the window and fading out.
+            let step: CGFloat = 62, rise = size.width * 0.2
+            var y: CGFloat = -40
+            while y < size.height + rise {
+                var slat = Path()
+                slat.move(to: CGPoint(x: 0, y: y))
+                slat.addLine(to: CGPoint(x: size.width, y: y - rise))
+                slat.addLine(to: CGPoint(x: size.width, y: y - rise + step * 0.42))
+                slat.addLine(to: CGPoint(x: 0, y: y + step * 0.42))
+                slat.closeSubpath()
+                context.fill(slat, with: .linearGradient(
+                    Gradient(colors: [Color(red: 0.94, green: 0.84, blue: 0.6).opacity(0.13),
+                                      Color(red: 0.94, green: 0.84, blue: 0.6).opacity(0.01)]),
+                    startPoint: CGPoint(x: 0, y: y), endPoint: CGPoint(x: size.width * 0.9, y: y)))
+                y += step
+            }
+        }
+        .accessibilityHidden(true)
     }
 }

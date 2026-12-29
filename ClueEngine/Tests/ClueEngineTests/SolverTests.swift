@@ -342,7 +342,9 @@ final class SolverTests: XCTestCase {
         var rng = SeededGenerator(seed: 42)
         var solvedCount = 0
         // Every version, with every number of players.
-        let setups = Edition.all.flatMap { edition in (3...6).map { (edition, $0) } }
+        // A custom one can be small and uneven, so those are here too.
+        let small = custom(3, 3, 3), uneven = custom(4, 14, 12)
+        let setups = (Edition.all + [small, uneven]).flatMap { edition in (3...6).map { (edition, $0) } }
         let games = setups.count
         for (edition, playerCount) in setups {
             let truth = Deal.random(edition: edition, playerCount: playerCount, using: &rng)
@@ -398,6 +400,34 @@ final class SolverTests: XCTestCase {
                 }
             }
         }
+    }
+
+    func custom(_ suspects: Int, _ weapons: Int, _ rooms: Int, name: String = "Mine") -> Edition {
+        Edition.custom(name: name, words: [], cards: [
+            (0..<suspects).map { "Suspect \($0)" }, (0..<weapons).map { "Weapon \($0)" }, (0..<rooms).map { "Room \($0)" },
+        ])
+    }
+
+    func testCustomVersionIsTidiedAndNamed() {
+        let edition = Edition.custom(name: "  Haunted  House ", words: ["Ghost", " ", "City"],
+                                     cards: [["Casper ", "", " Slimer", "Moaning  Myrtle"], ["A", "B", "C"], ["D", "E", "F"]])
+        XCTAssertEqual(edition.name, "Haunted House")
+        XCTAssertEqual(edition.suspects, ["Casper", "Slimer", "Moaning Myrtle"])
+        XCTAssertEqual(edition.word(for: .suspect).many, "Ghosts")
+        XCTAssertEqual(edition.word(for: .weapon).many, "Weapons")
+        XCTAssertEqual(edition.word(for: .room).many, "Cities")
+        XCTAssertNil(edition.problem(taken: Edition.all.map(\.name)))
+    }
+
+    func testCustomVersionProblems() {
+        XCTAssertEqual(custom(3, 3, 3, name: " ").problem(taken: []), "Give this version a name")
+        XCTAssertEqual(custom(3, 3, 3, name: "star wars").problem(taken: ["Star Wars"]), "star wars is already in the list")
+        XCTAssertEqual(custom(1, 3, 3).problem(taken: []), "Add 2 more suspects")
+        XCTAssertEqual(custom(3, 3, 2).problem(taken: []), "Add 1 more room")
+        XCTAssertEqual(custom(10, 10, 11).problem(taken: []), "Take out 1: 30 cards is the most")
+        XCTAssertNil(custom(10, 10, 10).problem(taken: []))
+        let twice = Edition.custom(name: "Mine", words: [], cards: [["Rose", "B", "C"], ["D", "E", "F"], ["G", "H", "rose"]])
+        XCTAssertEqual(twice.problem(taken: []), "rose is there twice")
     }
 
     /// The sheet circles a name once the answer must be that card, and

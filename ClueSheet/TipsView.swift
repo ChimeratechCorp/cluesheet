@@ -28,18 +28,20 @@ struct TipsView: View {
 
     private var list: some View {
         List {
-            if let game = store.game, let sheet = store.sheet {
-                if sheet.contradiction != nil {
-                    tip("Tips are paused", "Two entries don't agree. Fix that first.")
-                } else if let advice = store.advice {
-                    tips(advice, game: game)
-                } else {
-                    tip("Tips are off", "Turn the Helper on in the ⋯ menu to get tips.")
+            Group {
+                if let game = store.game, let sheet = store.sheet {
+                    if sheet.contradiction != nil {
+                        tip("Tips are paused", "Two entries don't agree. Fix that first.")
+                    } else if let advice = store.advice {
+                        tips(advice, game: game)
+                    } else {
+                        tip("Tips are off", "Turn the Helper on in the ⋯ menu to get tips.")
+                    }
                 }
             }
+            .listRowBackground(Theme.card)
         }
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
+        .noirList()
     }
 
     @ViewBuilder
@@ -93,13 +95,13 @@ struct TipsView: View {
             if let category, let game {
                 Image(systemName: Theme.icon(for: category, in: game.edition))
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.tint(for: category))
+                    .foregroundStyle(Theme.accent)
                     .frame(width: 20, height: 22)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                Text(detail).font(.subheadline).foregroundStyle(Theme.secondaryText)
             }
         }
         .accessibilityElement(children: .combine)
