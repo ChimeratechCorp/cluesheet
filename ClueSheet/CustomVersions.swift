@@ -57,12 +57,14 @@ final class CustomDraft {
         var id: String { category.rawValue }
     }
 
-    var name: String
-    var groups: [Group]
+    var name = ""
+    var groups = CustomDraft.groups(from: nil)
     /// The saved version this changes; nil for a new one.
     private(set) var original: String?
 
-    init(editing edition: Edition? = nil) {
+    /// Starts over, blank or with a saved version to change. The form is
+    /// already watching this draft, so it changes in place.
+    func start(editing edition: Edition?) {
         name = edition?.name ?? ""
         original = edition?.name
         groups = Self.groups(from: edition)

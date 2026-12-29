@@ -27,55 +27,53 @@ struct SuggestionView: View {
     private var iSuggested: Bool { suggester == game.me }
 
     var body: some View {
-        Form {
-            Group {
+        NoirForm {
+            Section {
                 Picker("Type", selection: $kind) {
                     ForEach(Kind.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
+            }
 
-                Section {
-                    Picker(kind == .suggestion ? "Suggested by" : "Accused by", selection: $suggester) {
-                        ForEach(game.players.indices, id: \.self) { Text(game.players[$0].name).tag($0) }
-                    }
-                    cardPicker(.suspect, selection: $suspect)
-                    cardPicker(.weapon, selection: $weapon)
-                    cardPicker(.room, selection: $room)
+            Section {
+                PickRow(kind == .suggestion ? "Suggested by" : "Accused by", selection: $suggester) {
+                    ForEach(game.players.indices, id: \.self) { Text(game.players[$0].name).tag($0) }
                 }
+                cardPicker(.suspect, selection: $suspect)
+                cardPicker(.weapon, selection: $weapon)
+                cardPicker(.room, selection: $room)
+            }
 
-                if kind == .suggestion {
-                    Section {
-                        Picker("Card shown by", selection: $shower) {
-                            Text("Nobody").tag(-1)
-                            ForEach(responders, id: \.self) { Text(game.players[$0].name).tag($0) }
-                        }
-                        if iSuggested && shower >= 0 {
-                            Picker("Card I was shown", selection: $shownCard) {
-                                Text("Choose…").tag("")
-                                ForEach(picked.filter { !$0.isEmpty }, id: \.self) { Text($0).tag($0) }
-                            }
-                        }
-                    } footer: {
-                        Text("Players asked before the one who showed a card are recorded as having none of the three.")
+            if kind == .suggestion {
+                Section {
+                    PickRow("Card shown by", selection: $shower) {
+                        Text("Nobody").tag(-1)
+                        ForEach(responders, id: \.self) { Text(game.players[$0].name).tag($0) }
                     }
-                } else {
-                    Section {
-                        Text("A wrong accusation means the envelope doesn't hold all three of these cards.")
-                            .foregroundStyle(Theme.secondaryText)
+                    if iSuggested && shower >= 0 {
+                        PickRow("Card I was shown", selection: $shownCard) {
+                            Text("Choose…").tag("")
+                            ForEach(picked.filter { !$0.isEmpty }, id: \.self) { Text($0).tag($0) }
+                        }
                     }
+                } footer: {
+                    Text("Players asked before the one who showed a card are recorded as having none of the three.")
+                }
+            } else {
+                Section {
+                    Text("A wrong accusation means the envelope doesn't hold all three of these cards.")
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
-            .listRowBackground(Theme.card)
         }
-        .noirList()
-        .navigationTitle("Log turn")
-        .navigationBarTitleDisplayMode(.inline)
+        .noirTitle("Log turn")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel", systemImage: "xmark") { dismiss() }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save", systemImage: "checkmark") { save() }
+                ConfirmButton("Save") { save() }
                     .disabled(!canSave)
             }
         }
@@ -98,7 +96,7 @@ struct SuggestionView: View {
     }
 
     private func cardPicker(_ category: ClueEngine.Category, selection: Binding<String>) -> some View {
-        Picker(game.edition.word(for: category).one, selection: selection) {
+        PickRow(game.edition.word(for: category).one, selection: selection) {
             Text("Choose…").tag("")
             ForEach(game.edition.cards(in: category)) { Text($0.name).tag($0.name) }
         }

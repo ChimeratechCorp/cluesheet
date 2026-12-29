@@ -44,8 +44,7 @@ struct SheetView: View {
                 }
             }
             .background(Theme.background.ignoresSafeArea())
-            .navigationTitle(game.edition.name)
-            .navigationBarTitleDisplayMode(.inline)
+            .noirTitle(game.edition.name)
             .toolbar {
                 // Every item has a title and a symbol, so the system can
                 // show it in a vertical bar on the side (the outer screen,
@@ -201,14 +200,7 @@ struct SheetGrid: View {
                 .padding(.vertical, 8)
             }
         }
-        // Rows that scroll past a pinned heading would show above it, between
-        // the heading and the top of the screen.
-        .overlay(alignment: .top) {
-            Color.clear
-                .frame(height: 1)
-                .background(Theme.background, ignoresSafeAreaEdges: .top)
-                .allowsHitTesting(false)
-        }
+        .cleanTop()
         .tapFeedback(sheet, enabled: settings.haptics)
         .tapFeedback(store.nameMarks, enabled: settings.haptics)
         .alert(explaining?.name ?? "", isPresented: isExplaining, presenting: explaining) { _ in

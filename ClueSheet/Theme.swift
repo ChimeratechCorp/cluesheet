@@ -20,6 +20,8 @@ enum Theme {
 
     /// Brass: buttons, your column, icons and numbers.
     static let accent = dynamic(light: 0x76561A, dark: 0xD9B56C)
+    /// Behind white symbols, in both modes.
+    static let deepAccent = dynamic(light: 0x76561A, dark: 0x8A6824)
     /// Text on the accent colour, which is pale in dark mode.
     static let onAccent = dynamic(light: 0xFFFFFF, dark: 0x000000)
     /// "Has it".
@@ -61,7 +63,7 @@ enum Theme {
         case Edition.cluedo.name: return "crown.fill"
         case Edition.masterDetective.name: return "person.3.fill"
         case Edition.classic.name: return "magnifyingglass"
-        default: return "pencil.line"
+        default: return "book.closed.fill"
         }
     }
 

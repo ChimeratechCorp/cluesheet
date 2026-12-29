@@ -33,34 +33,29 @@ struct NumberView: View {
     }
 
     var body: some View {
-        Form {
-            Group {
-                Section {
-                    Stepper("Number \(number)", value: $number, in: 1...highest)
-                }
-                Section {
-                    picker(.suspect)
-                    picker(.weapon)
-                    picker(.room)
-                } header: {
-                    Text("Cards \(game.players[player].name) may have shown")
-                } footer: {
-                    Text(cards.count > 1
-                         ? "\(game.players[player].name) has at least one of these."
-                         : "Pick two or three cards. A number on one card is only a note.")
-                }
+        NoirForm {
+            Section {
+                Stepper("Number \(number)", value: $number, in: 1...highest)
             }
-            .listRowBackground(Theme.card)
+            Section {
+                picker(.suspect)
+                picker(.weapon)
+                picker(.room)
+            } header: {
+                Text("Cards \(game.players[player].name) may have shown")
+            } footer: {
+                Text(cards.count > 1
+                     ? "\(game.players[player].name) has at least one of these."
+                     : "Pick two or three cards. A number on one card is only a note.")
+            }
         }
-        .noirList()
-        .navigationTitle("Write a number")
-        .navigationBarTitleDisplayMode(.inline)
+        .noirTitle("Write a number")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel", systemImage: "xmark") { dismiss() }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save", systemImage: "checkmark") {
+                ConfirmButton("Save") {
                     store.write(number: number, player: player, cards: cards)
                     dismiss()
                 }
@@ -70,7 +65,7 @@ struct NumberView: View {
     }
 
     private func picker(_ category: ClueEngine.Category) -> some View {
-        Picker(game.edition.word(for: category).one, selection: Binding(get: { picks[category] ?? "" }, set: { picks[category] = $0 })) {
+        PickRow(game.edition.word(for: category).one, selection: Binding(get: { picks[category] ?? "" }, set: { picks[category] = $0 })) {
             Text("None").tag("")
             ForEach(game.edition.cards(in: category)) { Text($0.name).tag($0.name) }
         }

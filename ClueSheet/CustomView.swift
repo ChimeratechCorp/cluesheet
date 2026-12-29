@@ -16,20 +16,20 @@ struct CustomView: View {
         Group {
             if sizeClass == .regular {
                 FoldSplit(showsDivider: false) {
-                    Form {
+                    NoirForm {
                         about
                         section($draft.groups[0])
                         section($draft.groups[1])
                     }
                 } trailing: {
-                    Form {
+                    NoirForm {
                         section($draft.groups[2])
                         deleteButton
                     }
                     .safeAreaInset(edge: .bottom) { saveButton }
                 }
             } else {
-                Form {
+                NoirForm {
                     about
                     ForEach($draft.groups) { $group in section($group) }
                     deleteButton
@@ -37,16 +37,15 @@ struct CustomView: View {
                 .safeAreaInset(edge: .bottom) { saveButton }
             }
         }
-        .scrollDismissesKeyboard(.interactively)
-        .scrollContentBackground(.hidden)
         .background(Theme.background.ignoresSafeArea())
-        .navigationTitle(draft.original == nil ? "Custom Game" : "Edit Version")
-        .navigationBarTitleDisplayMode(.inline)
+        .noirTitle(draft.original == nil ? "Custom Game" : "Edit Version")
     }
 
     private var about: some View {
         Section {
             TextField("Name of the game", text: $draft.name)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
                 .submitLabel(.done)
             Menu {
                 ForEach(Edition.all + versions.all) { edition in
@@ -54,19 +53,19 @@ struct CustomView: View {
                 }
             } label: {
                 Label("Copy cards from a version", systemImage: "doc.on.doc")
+                    .foregroundStyle(Theme.accent)
             }
         } footer: {
             Text(draft.hasCards ? "Copying replaces the cards below."
                  : "Type the names on your cards, or copy a version and change what's different.")
         }
-        .listRowBackground(Theme.card)
     }
 
     private func section(_ group: Binding<CustomDraft.Group>) -> some View {
         let word = group.wrappedValue.word.isEmpty
             ? Edition.classic.word(for: group.wrappedValue.category).one : group.wrappedValue.word
         return Section {
-            LabeledContent("Called") {
+            ValueRow("Called") {
                 TextField(word, text: group.word)
                     .multilineTextAlignment(.trailing)
                     .submitLabel(.done)
@@ -76,15 +75,17 @@ struct CustomView: View {
                 TextField("\(word) name", text: $line.text)
                     .focused($focus, equals: line.id)
                     .submitLabel(.next)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
                     .onSubmit { moveOn(from: line.id, in: group) }
             }
             Button("Add another", systemImage: "plus") { addLine(to: group) }
+                .foregroundStyle(Theme.accent)
         } header: {
             Text(draft.edition.word(for: group.wrappedValue.category).many)
         } footer: {
             Text("Leave spare lines blank.")
         }
-        .listRowBackground(Theme.card)
     }
 
     /// Return goes to the next line, and makes one after the last.
@@ -114,12 +115,12 @@ struct CustomView: View {
         if draft.original != nil {
             Section {
                 Button("Delete This Version", role: .destructive) { confirmingDelete = true }
+                    .foregroundStyle(Theme.warning)
                     .confirmationDialog("Delete this version? A game already started keeps its cards.",
                                         isPresented: $confirmingDelete, titleVisibility: .visible) {
                         Button("Delete", role: .destructive, action: delete)
                     }
             }
-            .listRowBackground(Theme.card)
         }
     }
 }

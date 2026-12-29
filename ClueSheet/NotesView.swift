@@ -16,11 +16,10 @@ struct NotesView: View {
             editor
                 .padding(16)
                 .background(Theme.background.ignoresSafeArea())
-                .navigationTitle("Notes")
-                .navigationBarTitleDisplayMode(.inline)
+                .noirTitle("Notes")
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done", systemImage: "checkmark") { dismiss() }
+                        ConfirmButton("Done") { dismiss() }
                     }
                 }
         }

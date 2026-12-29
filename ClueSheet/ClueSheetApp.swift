@@ -1,20 +1,11 @@
 import ClueEngine
 import SwiftUI
-import UIKit
 
 @main
 struct ClueSheetApp: App {
     @State private var store = GameStore()
     @State private var settings = AppSettings.shared
     @State private var versions = CustomVersions()
-
-    init() {
-        // Screen titles in the same serif as the headings.
-        let size = UIFont.preferredFont(forTextStyle: .headline).pointSize
-        let plain = UIFont.systemFont(ofSize: size, weight: .semibold)
-        let serif = plain.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: size) } ?? plain
-        UINavigationBar.appearance().titleTextAttributes = [.font: serif]
-    }
 
     var body: some Scene {
         WindowGroup {
@@ -53,7 +44,7 @@ struct ContentView: View {
                             newGame.choose(edition)
                             path.append(.players)
                         } customize: { edition in
-                            draft = CustomDraft(editing: edition)
+                            draft.start(editing: edition)
                             path.append(.custom)
                         }
                     case .custom:

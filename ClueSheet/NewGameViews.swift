@@ -27,8 +27,7 @@ struct VersionsView: View {
             }
         }
         .background(Theme.background.ignoresSafeArea())
-        .navigationTitle("Choose a Version")
-        .navigationBarTitleDisplayMode(.inline)
+        .noirTitle("Choose a Version")
     }
 
     /// Your own first: they're the ones you play.
@@ -56,6 +55,7 @@ struct VersionsView: View {
             .padding(.vertical, 8)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .cleanTop()
     }
 
     private func editButton(_ edition: Edition) -> some View {
@@ -117,23 +117,21 @@ struct PlayersView: View {
         Group {
             if sizeClass == .regular {
                 FoldSplit(showsDivider: false) {
-                    Form { table.listRowBackground(Theme.card) }
+                    NoirForm { table }
                 } trailing: {
-                    Form { names.listRowBackground(Theme.card) }
+                    NoirForm { names }
                         .safeAreaInset(edge: .bottom) { nextButton }
                 }
             } else {
-                Form {
-                    table.listRowBackground(Theme.card)
-                    names.listRowBackground(Theme.card)
+                NoirForm {
+                    table
+                    names
                 }
                 .safeAreaInset(edge: .bottom) { nextButton }
             }
         }
-        .scrollContentBackground(.hidden)
         .background(Theme.background.ignoresSafeArea())
-        .navigationTitle("Players")
-        .navigationBarTitleDisplayMode(.inline)
+        .noirTitle("Players")
     }
 
     private var nextButton: some View {
@@ -143,9 +141,9 @@ struct PlayersView: View {
     @ViewBuilder
     private var table: some View {
         Section {
-            LabeledContent("Version", value: newGame.edition.name)
+            ValueRow("Version") { Text(newGame.edition.name).foregroundStyle(Theme.secondaryText) }
             Stepper("\(newGame.players.count) players", value: $newGame.playerCount, in: 3...6)
-            Picker("I am", selection: Binding(get: { newGame.me }, set: { newGame.sit(at: $0) })) {
+            PickRow("I am", selection: Binding(get: { newGame.me }, set: { newGame.sit(at: $0) })) {
                 ForEach(newGame.players.indices, id: \.self) { i in
                     Text(newGame.players[i].name).tag(i)
                 }
@@ -155,8 +153,8 @@ struct PlayersView: View {
         }
         if newGame.leftoverCount > 0 {
             Section {
-                Picker("Leftover cards", selection: Binding(get: { newGame.leftovers },
-                                                            set: { newGame.handle(leftovers: $0) })) {
+                PickRow("Leftover cards", selection: Binding(get: { newGame.leftovers },
+                                                             set: { newGame.handle(leftovers: $0) })) {
                     Text("Dealt out").tag(Leftovers.dealt)
                     Text("Face up").tag(Leftovers.faceUp)
                     Text("Face down").tag(Leftovers.faceDown)
@@ -173,6 +171,8 @@ struct PlayersView: View {
                 HStack {
                     TextField("Name", text: $player.name)
                         .submitLabel(.done)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
                     if newGame.leftovers == .dealt {
                         Stepper("^[\(player.handSize) card](inflect: true)", value: $player.handSize, in: 0...newGame.edition.dealtCount)
                             .fixedSize()
@@ -231,8 +231,7 @@ struct HandView: View {
         }
         .safeAreaBar(edge: .top) { pilePicker }
         .background(Theme.background.ignoresSafeArea())
-        .navigationTitle("Your Cards")
-        .navigationBarTitleDisplayMode(.inline)
+        .noirTitle("Your Cards")
         .tapFeedback(newGame.hand.union(newGame.faceUp), enabled: settings.haptics)
     }
 
@@ -346,7 +345,7 @@ struct StepButton: View {
                 .buttonStyle(NoirButtonStyle())
             }
         }
-        .frame(maxWidth: 360)
+        // As wide as the cards above it.
         .padding(.horizontal, SheetLayout.margin)
         .padding(.top, 24)
         .padding(.bottom, 10)

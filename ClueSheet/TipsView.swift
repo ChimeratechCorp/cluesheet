@@ -16,32 +16,27 @@ struct TipsView: View {
             list
         } else {
             list
-                .navigationTitle("Tips")
-                .navigationBarTitleDisplayMode(.inline)
+                .noirTitle("Tips")
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done", systemImage: "checkmark") { dismiss() }
+                        ConfirmButton("Done") { dismiss() }
                     }
                 }
         }
     }
 
     private var list: some View {
-        List {
-            Group {
-                if let game = store.game, let sheet = store.sheet {
-                    if sheet.contradiction != nil {
-                        tip("Tips are paused", "Two entries don't agree. Fix that first.")
-                    } else if let advice = store.advice {
-                        tips(advice, game: game)
-                    } else {
-                        tip("Tips are off", "Turn the Helper on in the ⋯ menu to get tips.")
-                    }
+        NoirForm {
+            if let game = store.game, let sheet = store.sheet {
+                if sheet.contradiction != nil {
+                    tip("Tips are paused", "Two entries don't agree. Fix that first.")
+                } else if let advice = store.advice {
+                    tips(advice, game: game)
+                } else {
+                    tip("Tips are off", "Turn the Helper on in the ⋯ menu to get tips.")
                 }
             }
-            .listRowBackground(Theme.card)
         }
-        .noirList()
     }
 
     @ViewBuilder

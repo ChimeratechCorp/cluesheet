@@ -40,11 +40,10 @@ struct HistoryView: View {
 
     private var standalone: some View {
         list
-            .navigationTitle("History")
-            .navigationBarTitleDisplayMode(.inline)
+            .noirTitle("History")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark") { dismiss() }
+                    ConfirmButton("Done") { dismiss() }
                 }
             }
     }

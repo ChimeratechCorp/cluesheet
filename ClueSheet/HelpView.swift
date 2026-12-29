@@ -11,27 +11,26 @@ struct HelpView: View {
     @State private var page = Page.tips
 
     var body: some View {
-        List {
-            Section {
-                Picker("Help", selection: $page) {
-                    ForEach(Page.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+        VStack(spacing: 0) {
+            Picker("Help", selection: $page) {
+                ForEach(Page.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
-            switch page {
-            case .tips: tips.listRowBackground(Theme.card)
-            case .sheet: marks.listRowBackground(Theme.card)
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.horizontal, SheetLayout.margin)
+            .padding(.vertical, 8)
+            NoirForm {
+                switch page {
+                case .tips: tips
+                case .sheet: marks
+                }
             }
         }
-        .noirList()
-        .navigationTitle("Help")
-        .navigationBarTitleDisplayMode(.inline)
+        .background(Theme.background.ignoresSafeArea())
+        .noirTitle("Help")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done", systemImage: "checkmark") { dismiss() }
+                ConfirmButton("Done") { dismiss() }
             }
         }
     }

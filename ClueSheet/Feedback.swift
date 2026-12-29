@@ -94,18 +94,22 @@ struct FeedbackSection: View {
             ForEach(Feedback.allCases) { kind in
                 Button { write(kind) } label: {
                     Label(kind.title, systemImage: kind.icon)
+                        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.accent)
             }
         } header: {
             Text("Feedback")
         } footer: {
             Text("Opens an email for you to finish and send. It includes your app, iOS and iPhone versions. A bug report adds the Clue version and number of players.")
-        }
-        .alert("No mail app is set up", isPresented: $showingAddress) {
-            Button("Copy Address") { UIPasteboard.general.string = Feedback.address }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("You can write to \(Feedback.address) from any email account.")
+                .alert("No mail app is set up", isPresented: $showingAddress) {
+                    Button("Copy Address") { UIPasteboard.general.string = Feedback.address }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("You can write to \(Feedback.address) from any email account.")
+                }
         }
     }
 
