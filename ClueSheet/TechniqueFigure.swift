@@ -31,13 +31,13 @@ private final class Clip {
     private var isAtEnd: Bool { index == frames.count - 1 }
 
     func load(_ technique: Technique) async {
-        if frames.isEmpty { frames = await TechniqueCache.frames(of: technique) }
+        if frames.isEmpty { frames = await TechniqueCache.shared.frames(of: technique) }
     }
 
     private var pause: Double {
-        guard index > 0 else { return 0.6 }
+        guard index > 0 else { return 1.2 }
         let words = frames[index].text.split(separator: " ").count
-        return max(1.2, 0.3 + 0.2 * Double(words)) + (isAtEnd ? 1.5 : 0)
+        return max(1.5, 0.4 + 0.2 * Double(words)) + (isAtEnd ? 1.5 : 0)
     }
 
     /// Goes on from the current step, over and over, until the task is cancelled.
@@ -46,7 +46,7 @@ private final class Clip {
             do {
                 try await Task.sleep(for: .seconds(pause))
             } catch { return }
-            withAnimation(isAtEnd ? .easeInOut(duration: 0.5) : .snappy(duration: 0.35)) {
+            withAnimation(.smooth(duration: isAtEnd ? 0.6 : 0.45)) {
                 index = isAtEnd ? 0 : index + 1
             }
         }
@@ -61,7 +61,6 @@ private struct ExamplePicture: View {
 
     @State private var clip = Clip()
     @State private var isVisible = false
-    @State private var width: CGFloat = 0
 
     private struct Phase: Equatable {
         let isLooping: Bool, isVisible: Bool
@@ -69,20 +68,28 @@ private struct ExamplePicture: View {
 
     var body: some View {
         let size = TechniqueFigure.size(of: technique)
-        let scale = min(1.15, max(0.3, width / size.width))
         VStack(spacing: 10) {
-            ZStack {
-                if let picture = isLooping ? clip.picture : clip.frames.last?.picture {
-                    TechniqueFigure(technique: technique, picture: picture).scaled(from: size, by: scale)
+            // Sized by the layout itself, so it's right from the first frame
+            // and while the phone folds.
+            Color.clear
+                .aspectRatio(size.width / size.height, contentMode: .fit)
+                .frame(maxWidth: size.width * 1.15)
+                .overlay(alignment: .topLeading) {
+                    GeometryReader { proxy in
+                        if let picture = isLooping ? clip.picture : clip.frames.last?.picture {
+                            TechniqueFigure(technique: technique, picture: picture)
+                                .scaled(from: size, by: proxy.size.width / size.width)
+                                .transition(.opacity)
+                        }
+                    }
                 }
-            }
-            .frame(width: size.width * scale, height: size.height * scale)
-            .onScrollVisibilityChange(threshold: 0.3) { isVisible = $0 }
+                .animation(.easeOut(duration: 0.25), value: clip.frames.isEmpty)
+                .onScrollVisibilityChange(threshold: 0.4) { isVisible = $0 }
             Group {
                 if isLooping {
                     StepCaption(technique: technique, index: clip.index)
                 } else {
-                    Text(technique.caption)
+                    Text(technique.resultText)
                         .foregroundStyle(Theme.primaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -90,8 +97,7 @@ private struct ExamplePicture: View {
             .font(.footnote)
             .multilineTextAlignment(.center)
         }
-        .frame(minWidth: 0, maxWidth: .infinity)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .frame(maxWidth: .infinity)
         .task(id: Phase(isLooping: isLooping, isVisible: isVisible)) {
             await clip.load(technique)
             if isLooping && isVisible { await clip.loop() }
@@ -108,8 +114,10 @@ private struct StepCaption: View {
     var body: some View {
         ZStack(alignment: .top) {
             ForEach(Array(technique.frameTexts.enumerated()), id: \.offset) { i, text in
+                // The old words leave before the new ones arrive.
                 Text(text)
                     .opacity(i == index ? 1 : 0)
+                    .animation(i == index ? .easeOut(duration: 0.25).delay(0.18) : .easeIn(duration: 0.15), value: index)
             }
         }
         .foregroundStyle(Theme.primaryText)
@@ -117,16 +125,21 @@ private struct StepCaption: View {
     }
 }
 
-/// Examples already solved, so Help opens quickly the next time. Solving is
-/// done away from the main thread.
-@MainActor
-private enum TechniqueCache {
-    private static var solving: [String: Task<[Technique.Frame], Never>] = [:]
+/// The examples, solved one at a time away from the main thread, and kept.
+actor TechniqueCache {
+    static let shared = TechniqueCache()
+    private var solved: [String: [Technique.Frame]] = [:]
 
-    static func frames(of technique: Technique) async -> [Technique.Frame] {
-        let task = solving[technique.id] ?? Task.detached { technique.frames() }
-        solving[technique.id] = task
-        return await task.value
+    func frames(of technique: Technique) -> [Technique.Frame] {
+        if let frames = solved[technique.id] { return frames }
+        let frames = technique.frames()
+        solved[technique.id] = frames
+        return frames
+    }
+
+    /// Solves them all ahead of time, so Help opens with nothing left to do.
+    nonisolated func warmUp() async {
+        for technique in Technique.all where !Task.isCancelled { _ = await frames(of: technique) }
     }
 }
 
@@ -189,6 +202,7 @@ struct TechniqueFigure: View {
                     Text("\(known)/\(hand)")
                         .font(.system(size: 10, weight: .medium).monospacedDigit())
                         .foregroundStyle(known == hand ? Theme.has : Theme.secondaryText)
+                        .contentTransition(.numericText(value: Double(known)))
                 }
                 .frame(width: Self.square)
             }
@@ -207,6 +221,8 @@ struct TechniqueFigure: View {
                 .overlay {
                     if row.name != .unknown {
                         NameMarkView(mark: row.name == .has ? .circled : .crossedOut, seed: row.card.name)
+                            // It draws itself, so it shouldn't fade in too.
+                            .transition(.asymmetric(insertion: .identity, removal: .opacity))
                     }
                 }
                 .padding(.leading, 14)
@@ -232,6 +248,6 @@ struct TechniqueFigure: View {
             // Clear of the turn numbers in the corner.
             .padding(0.5)
             .allowsHitTesting(false)
-            .transition(.asymmetric(insertion: .scale(scale: 1.5).combined(with: .opacity), removal: .opacity))
+            .transition(.asymmetric(insertion: .scale(scale: 1.12).combined(with: .opacity), removal: .opacity))
     }
 }

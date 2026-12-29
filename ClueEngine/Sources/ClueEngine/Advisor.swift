@@ -11,6 +11,8 @@ public struct Advice: Sendable, Hashable {
 
     /// Squares where the player probably has the card, with the reason.
     public internal(set) var likely: [CellKey: String] = [:]
+    /// For the likely squares that rest on one turn, that turn.
+    var evidence: [CellKey: UUID] = [:]
     /// Squares where the player probably doesn't, with the reason.
     public internal(set) var unlikely: [CellKey: String] = [:]
     /// Parts of the answer already proved.
@@ -100,6 +102,7 @@ public enum Advisor {
             }
             let left = open.cards.filter { !askedAgain.contains($0) }
             if left.count == 1 {
+                advice.evidence[CellKey(card: left[0], owner: open.owner)] = suggestion.id
                 advice.likely[CellKey(card: left[0], owner: open.owner)] =
                     "\(name(open.owner)) showed \(name(asker)) a card on turn \(open.turn). \(name(asker)) has asked about the others again since."
             }

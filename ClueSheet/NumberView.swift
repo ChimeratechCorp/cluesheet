@@ -18,7 +18,7 @@ struct NumberView: View {
     init(game: Game, player: Int, card: String) {
         self.game = game
         self.player = player
-        _number = State(initialValue: game.nextNumber)
+        _number = State(initialValue: game.numberToOffer(player: player, card: card))
         var picks: [ClueEngine.Category: String] = [:]
         if let start = game.edition.cards.first(where: { $0.name == card }) { picks[start.category] = card }
         _picks = State(initialValue: picks)
@@ -28,6 +28,12 @@ struct NumberView: View {
     /// next free one can always be written.
     private var highest: Int { max(10, game.nextNumber) }
 
+    /// Where this player already has the number.
+    private var alreadyWritten: [String] {
+        for case .numbered(_, number, player, let cards) in game.events { return cards }
+        return []
+    }
+
     private var cards: [String] {
         ClueEngine.Category.allCases.compactMap { picks[$0] }.filter { !$0.isEmpty }
     }
@@ -36,6 +42,10 @@ struct NumberView: View {
         NoirForm {
             Section {
                 CountStepper("Number \(number)", value: $number, in: 1...highest)
+            } footer: {
+                if !alreadyWritten.isEmpty {
+                    Text("Adds to the \(number) on \(alreadyWritten.formatted(.list(type: .and))). For a new turn, use \(game.nextNumber).")
+                }
             }
             Section {
                 picker(.suspect)
@@ -44,7 +54,7 @@ struct NumberView: View {
             } header: {
                 Text("Cards \(player == game.me ? "you" : game.players[player].name) may have shown")
             } footer: {
-                Text(cards.count > 1
+                Text(Set(cards + alreadyWritten).count > 1
                      ? "\(player == game.me ? "You have" : "\(game.players[player].name) has") at least one of these."
                      : "Pick two or three cards. A number on one card is only a note.")
             }

@@ -14,6 +14,7 @@ struct ClueSheetApp: App {
                 .environment(settings)
                 .environment(versions)
                 .onAppear { settings.applyAppearance() }
+                .task(priority: .utility) { await TechniqueCache.shared.warmUp() }
         }
     }
 }

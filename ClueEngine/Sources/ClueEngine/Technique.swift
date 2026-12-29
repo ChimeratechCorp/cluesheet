@@ -8,8 +8,6 @@ public struct Technique: Sendable, Identifiable, Hashable {
     public let section: String
     public let title: String
     public let detail: String
-    /// What to look at in the picture.
-    public let caption: String
     /// An SF Symbol.
     public let icon: String
     public let game: Game
@@ -83,12 +81,13 @@ public struct Technique: Sendable, Identifiable, Hashable {
     public func frames() -> [Frame] {
         var game = self.game
         game.events.removeLast(steps.reduce(0) { $0 + $1.events.count })
-        var frames = [Frame(text: "", picture: picture(solve(game), .nothing))]
+        var solved = solve(game)
+        var frames = [Frame(text: "", picture: picture(solved, .nothing))]
         for step in steps {
             game.events += step.events
-            frames.append(Frame(text: step.text, picture: picture(solve(game), .nothing)))
+            solved = solve(game)
+            frames.append(Frame(text: step.text, picture: picture(solved, .nothing)))
         }
-        let solved = solve(game)
         frames.append(Frame(text: foundText, picture: picture(solved, .found)))
         if let followsText { frames.append(Frame(text: followsText, picture: picture(solved, .everything))) }
         return frames
@@ -98,6 +97,9 @@ public struct Technique: Sendable, Identifiable, Hashable {
     public var frameTexts: [String] {
         [""] + steps.map(\.text) + [foundText] + (followsText.map { [$0] } ?? [])
     }
+
+    /// The words that go with a still of the result.
+    public var resultText: String { [foundText, followsText].compactMap { $0 }.joined(separator: " ") }
 
     /// Everything the app would show for a game.
     private struct Solved {
@@ -109,9 +111,9 @@ public struct Technique: Sendable, Identifiable, Hashable {
 
     private func solve(_ game: Game) -> Solved {
         let sheet = Solver.solve(game)
-        let likely = Advisor.advise(game, sheet: sheet).likely
-        return Solved(sheet: sheet, likely: likely,
-                      covered: game.coveredNumbers(sheet: sheet).filter { likely[$0.key] == nil },
+        let advice = Advisor.advise(game, sheet: sheet)
+        return Solved(sheet: sheet, likely: advice.likely,
+                      covered: game.fadedNumbers(sheet: sheet, advice: advice),
                       numbers: game.pencilMarks())
     }
 
@@ -161,7 +163,6 @@ public struct Technique: Sendable, Identifiable, Hashable {
         self.icon = icon
         self.title = title
         self.detail = detail
-        self.caption = caption
         self.steps = steps
         self.foundText = foundText ?? caption
         self.followsText = followsText

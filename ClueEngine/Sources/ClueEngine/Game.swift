@@ -204,6 +204,16 @@ extension Game {
         return max(turnNumbers().values.max() ?? 0, written.max() ?? 0) + 1
     }
 
+    /// The number to offer when writing one next to a card. Right after a
+    /// number for the same player, on other kinds of card, it's that number
+    /// again: people fill in a turn one square at a time.
+    public func numberToOffer(player: Int, card: String) -> Int {
+        func category(_ name: String) -> Category? { edition.cards.first { $0.name == name }?.category }
+        if case .numbered(_, let number, player, let cards) = events.last, cards.count < Category.allCases.count,
+           !cards.contains(where: { category($0) == category(card) }) { return number }
+        return nextNumber
+    }
+
     /// Write a number next to cards in a player's column. Cards given the
     /// same number for the same player join into one entry.
     public mutating func write(number: Int, player: Int, cards: [String]) {

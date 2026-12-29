@@ -65,4 +65,12 @@ extension Game {
         }
         return covered
     }
+
+    /// The numbers to fade on the sheet: the covered ones, except a turn that
+    /// is itself the reason for a "?" in that square.
+    public func fadedNumbers(sheet: Sheet, advice: Advice) -> [CellKey: [UUID: Cover]] {
+        var faded = coveredNumbers(sheet: sheet)
+        for (key, turn) in advice.evidence { faded[key]?[turn] = nil }
+        return faded.filter { !$0.value.isEmpty }
+    }
 }

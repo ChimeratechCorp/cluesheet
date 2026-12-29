@@ -163,8 +163,7 @@ final class GameStore {
         if helperOn, let game, let sheet {
             let advice = Advisor.advise(game, sheet: sheet)
             self.advice = advice
-            // Where a card is likely, the turn may be the reason why.
-            coveredNumbers = game.coveredNumbers(sheet: sheet).filter { advice.likely[$0.key] == nil }
+            coveredNumbers = game.fadedNumbers(sheet: sheet, advice: advice)
         } else {
             advice = nil
             coveredNumbers = [:]

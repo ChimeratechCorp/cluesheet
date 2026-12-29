@@ -420,6 +420,11 @@ private struct SquareMenu: ViewModifier {
                         Button("Erase number \(mark.turn)") {
                             store.erase(entry: mark.suggestion, card: mark.card)
                         }
+                        if let entry = game.events.first(where: { $0.id == mark.suggestion }),
+                           case .numbered(_, _, _, let cards) = entry, cards.count > 1 {
+                            // One at a time, the last one left could look like proof.
+                            Button("Erase \(mark.turn) from all \(cards.count) cards") { store.remove(entry) }
+                        }
                     } else if mark.isCrossedOut, let entry = game.crossOut(suggestion: mark.suggestion, card: mark.card) {
                         Button("Put back turn \(mark.turn)") { store.remove(entry) }
                     } else if !mark.isSeen {
@@ -442,10 +447,12 @@ private struct SquareMenu: ViewModifier {
 
     /// Which numbers in the square are faded, and why.
     private func faded(_ key: CellKey) -> String {
+        guard settings.showsNumbers else { return "" }
         let covered = store.coveredNumbers[key] ?? [:]
         return marks.compactMap { mark in
             guard !mark.isCrossedOut, let by = covered[mark.suggestion] else { return nil }
             let cause = switch by {
+            case .number(mark.turn): "the other \(mark.turn)s already explain that turn"
             case .number(let number): "the \(number)s already explain that turn"
             case .card(let card): "\(card) already explains that turn"
             }
@@ -486,6 +493,8 @@ struct SquareView: View {
     /// The player probably has it, though it isn't proved: a "?".
     var isLikely = false
 
+    @Environment(\.colorScheme) private var colorScheme
+
     private var showsTurns: Bool { !turns.isEmpty && mark != .lacks }
 
     private var numbers: AttributedString {
@@ -493,7 +502,7 @@ struct SquareView: View {
         var text = AttributedString()
         for turn in turns {
             var number = AttributedString(text.characters.isEmpty ? "\(turn.number)" : " \(turn.number)")
-            number.foregroundColor = turn.isFaded ? color.opacity(0.5) : color
+            number.foregroundColor = turn.isFaded ? color.opacity(colorScheme == .dark ? 0.5 : 0.65) : color
             text += number
         }
         return text
@@ -506,9 +515,14 @@ struct SquareView: View {
                     .fill(Theme.has.opacity(0.15))
                     .padding(3)
             }
-            MarkView(mark: mark)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.top, showsTurns ? 12 : 0)
+            // Keeps the square its full size while the mark comes and goes.
+            Color.clear
+            if mark != .unknown {
+                MarkView(mark: mark)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.top, showsTurns ? 12 : 0)
+                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+            }
             if mark == .unknown && isLikely {
                 Text("?")
                     .font(.system(size: 17, weight: .bold))
@@ -522,6 +536,7 @@ struct SquareView: View {
                     .font(.system(size: 10, weight: .bold).monospacedDigit())
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
+                    .contentTransition(.interpolate)
                     .padding(.horizontal, 5)
                     .padding(.top, 4)
             }

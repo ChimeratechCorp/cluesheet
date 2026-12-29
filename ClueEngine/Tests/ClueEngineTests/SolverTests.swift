@@ -318,6 +318,35 @@ final class SolverTests: XCTestCase {
         XCTAssertEqual(game.coveredNumbers(sheet: Solver.solve(game))[wrench]?[seven], .card("Study"))
     }
 
+    func testNumbersWrittenOneSquareAtATimeShareANumber() {
+        var game = makeGame(handSizes: [3, 3, 3, 3, 3, 3], myCards: ["Miss Scarlet", "Knife", "Kitchen"])
+        for card in ["Prof. Plum", "Wrench", "Study"] {
+            let number = game.numberToOffer(player: 2, card: card)
+            XCTAssertEqual(number, 1)
+            game.write(number: number, player: 2, cards: [card])
+        }
+        XCTAssertEqual(game.numberToOffer(player: 2, card: "Rope"), 2, "that turn is full")
+        game.write(number: 2, player: 2, cards: ["Rope"])
+        XCTAssertEqual(game.numberToOffer(player: 2, card: "Wrench"), 3, "a turn names one weapon")
+        XCTAssertEqual(game.numberToOffer(player: 3, card: "Hall"), 3, "someone else's turn")
+        game.events.append(.lacksCard(player: 4, card: "Hall"))
+        XCTAssertEqual(game.numberToOffer(player: 2, card: "Hall"), 3, "something else came between")
+    }
+
+    /// A "?" from other turns doesn't bring a faded number back.
+    func testAQuestionMarkFromOtherTurnsLeavesNumbersFaded() throws {
+        var game = makeGame(handSizes: [3, 3, 3, 3, 3, 3], myCards: ["Miss Scarlet", "Knife", "Kitchen"])
+        game.write(number: 7, player: 2, cards: ["Prof. Plum", "Wrench", "Study"])
+        game.write(number: 8, player: 2, cards: ["Prof. Plum", "Study"])
+        game.write(number: 9, player: 2, cards: ["Wrench", "Hall"])
+        game.write(number: 10, player: 2, cards: ["Wrench", "Library"])
+        let wrench = CellKey(card: "Wrench", owner: 2)
+        let seven = try XCTUnwrap(game.pencilMarks()[wrench]?.first).suggestion
+        let sheet = Solver.solve(game), advice = Advisor.advise(game, sheet: sheet)
+        XCTAssertNotNil(advice.likely[wrench])
+        XCTAssertEqual(game.fadedNumbers(sheet: sheet, advice: advice)[wrench], [seven: .number(8)])
+    }
+
     /// A slip must not leave the marks it led to behind.
     func testMistakenEntryLeavesNothingBehind() {
         var game = six([turn(0, "Mr. Green", "Rope", "Hall", by: 1), turn(1, "Mrs. White", "Wrench", "Study", by: 2)])
