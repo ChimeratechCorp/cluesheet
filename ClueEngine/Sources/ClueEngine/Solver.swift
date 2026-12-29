@@ -364,17 +364,26 @@ private struct Engine {
         steps -= 1
         if steps < 0 { return .gaveUp }
         do { try propagate() } catch { return .none }
-        // Place the card with the fewest possible owners next.
-        var best: (card: Int, open: [Int])?
-        for c in 0..<cardCount {
-            let open = (0..<owners).filter { get(c, $0) == .unknown }
-            if open.isEmpty { continue }
-            if best == nil || open.count < best!.open.count { best = (c, open) }
+        // Decide the tightest clue next: a turn whose shown card is still
+        // open, or once there are none, the card with the fewest possible
+        // owners. Turns first matters: several turns together can fill a
+        // hand, and trying cards one by one would take ages to notice.
+        var best: [(card: Int, owner: Int)] = []
+        func consider(_ options: [(card: Int, owner: Int)]) {
+            if !options.isEmpty && (best.isEmpty || options.count < best.count) { best = options }
         }
-        guard let best else { return .found(sheet.marks) }
-        for o in best.open {
+        for clause in atLeastOne where !clause.cards.contains(where: { get($0, clause.owner) == .has }) {
+            consider(clause.cards.filter { get($0, clause.owner) == .unknown }.map { ($0, clause.owner) })
+        }
+        if best.isEmpty {
+            for c in 0..<cardCount {
+                consider((0..<owners).filter { get(c, $0) == .unknown }.map { (c, $0) })
+            }
+        }
+        if best.isEmpty { return .found(sheet.marks) }
+        for option in best {
             var trial = self
-            do { try trial.set(best.card, o, .has, "", why: "") } catch { continue }
+            do { try trial.set(option.card, option.owner, .has, "", why: "") } catch { continue }
             let result = trial.findDeal(steps: &steps)
             if case .none = result { continue }
             return result
