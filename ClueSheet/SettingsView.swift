@@ -46,9 +46,7 @@ struct SettingsView: View {
                 }
                 FeedbackSection()
                 Section {
-                    LabeledContent("App version", value: Feedback.appVersion)
-                } footer: {
-                    Text("An unofficial companion for the board game. Not made or endorsed by the makers of Clue, Cluedo or any version listed.")
+                    NavigationLink("About Clue Sheet") { AboutView() }
                 }
             }
             .listRowBackground(Theme.card)
