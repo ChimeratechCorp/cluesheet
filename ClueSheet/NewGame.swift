@@ -89,11 +89,14 @@ final class NewGame {
     func size(_ pile: Pile) -> Int { pile == .hand ? handSize : faceUpCount }
 
     /// Whether tapping a card would do anything: it can come off, or there's
-    /// still room for it and it isn't in the other pile.
+    /// still room for it and it isn't in the other pile. One card of each
+    /// kind is the answer, so nobody can ever see a whole kind.
     func canToggle(_ card: String, in pile: Pile) -> Bool {
         if picked(pile).contains(card) { return true }
-        let other: Pile = pile == .hand ? .faceUp : .hand
-        return picked(pile).count < size(pile) && !picked(other).contains(card)
+        let seen = hand.union(faceUp)
+        let kind = ClueEngine.Category.allCases.map { edition.cards(in: $0).map(\.name) }.first { $0.contains(card) } ?? []
+        return picked(pile).count < size(pile) && !seen.contains(card)
+            && kind.filter { seen.contains($0) }.count < kind.count - 1
     }
 
     func toggle(_ card: String, in pile: Pile) {

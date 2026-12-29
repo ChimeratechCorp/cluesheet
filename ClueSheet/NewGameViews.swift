@@ -135,13 +135,13 @@ struct PlayersView: View {
                     TextField("Name", text: $player.name)
                         .submitLabel(.done)
                     if newGame.leftovers == .dealt {
-                        Stepper("\(player.handSize) cards", value: $player.handSize, in: 0...newGame.edition.dealtCount)
+                        Stepper("^[\(player.handSize) card](inflect: true)", value: $player.handSize, in: 0...newGame.edition.dealtCount)
                             .fixedSize()
                             .accessibilityLabel("Cards for \(player.name)")
                             .accessibilityValue("\(player.handSize)")
                     } else {
                         // Everyone gets the same, so there's nothing to set.
-                        Text("\(player.handSize) cards").foregroundStyle(.secondary)
+                        Text("^[\(player.handSize) card](inflect: true)").foregroundStyle(.secondary)
                     }
                 }
             }
