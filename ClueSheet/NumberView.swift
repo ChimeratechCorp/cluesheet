@@ -24,6 +24,10 @@ struct NumberView: View {
         _picks = State(initialValue: picks)
     }
 
+    /// Games seldom pass ten turns. One that does gets more numbers, so the
+    /// next free one can always be written.
+    private var highest: Int { max(10, game.nextNumber) }
+
     private var cards: [String] {
         ClueEngine.Category.allCases.compactMap { picks[$0] }.filter { !$0.isEmpty }
     }
@@ -31,7 +35,7 @@ struct NumberView: View {
     var body: some View {
         Form {
             Section {
-                Stepper("Number \(number)", value: $number, in: 1...99)
+                Stepper("Number \(number)", value: $number, in: 1...highest)
             }
             Section {
                 picker(.suspect)
