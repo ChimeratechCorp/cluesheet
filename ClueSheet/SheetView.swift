@@ -4,6 +4,7 @@ import SwiftUI
 /// The clue sheet: a row per card, a column per player.
 struct SheetView: View {
     @Environment(GameStore.self) private var store
+    @Environment(AppSettings.self) private var settings
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// Goes to the new-game screens. This game stays until another starts.
     let startNew: () -> Void
@@ -122,7 +123,7 @@ struct SheetView: View {
     private func explanation(of cell: Cell, sheet: Sheet) -> String {
         if let proved = sheet.reason(card: cell.card, owner: cell.owner) { return proved }
         let key = CellKey(card: cell.card, owner: cell.owner)
-        if let why = store.advice?.likely[key] { return "Probably has it. \(why)" }
+        if settings.showsLikely, let why = store.advice?.likely[key] { return "Probably has it. \(why)" }
         if let why = store.advice?.unlikely[key] { return "Probably doesn't have it. \(why)" }
         return "Not known yet."
     }
@@ -270,7 +271,7 @@ struct SheetGrid: View {
                         }
                     }
                         .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .foregroundStyle(isMe ? Color.white : Theme.secondaryText)
+                        .foregroundStyle(isMe ? Theme.onAccent : Theme.secondaryText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .frame(width: 26, height: 26)
@@ -325,17 +326,19 @@ struct SheetGrid: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityValue(nameMarkDescription(mark))
             ForEach(game.columns, id: \.self) { owner in
+                let turns = (pencilMarks[CellKey(card: card.name, owner: owner)] ?? [])
+                    .filter { !$0.isCrossedOut }.map(\.turn)
                 SquareView(mark: sheet.mark(card: card.name, owner: owner),
-                           turns: (pencilMarks[CellKey(card: card.name, owner: owner)] ?? [])
-                               .filter { !$0.isCrossedOut }.map(\.turn),
+                           turns: turns,
                            isLikely: isLikely(card, owner))
                     .frame(width: metrics.square, height: SheetLayout.rowHeight)
                     .contentShape(Rectangle())
                     .onTapGesture { editing = SheetView.Cell(card: card.name, owner: owner) }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(game.ownerName(owner)), \(card.name)")
-                    .accessibilityValue(isLikely(card, owner)
+                    .accessibilityValue((isLikely(card, owner)
                         ? "Probably has it" : markDescription(sheet.mark(card: card.name, owner: owner)))
+                        + (turns.isEmpty ? "" : ", numbered " + turns.map(String.init).joined(separator: ", ")))
                     .accessibilityAddTraits(.isButton)
             }
         }

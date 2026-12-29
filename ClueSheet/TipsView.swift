@@ -5,6 +5,7 @@ import SwiftUI
 /// nothing here fills in the sheet.
 struct TipsView: View {
     @Environment(GameStore.self) private var store
+    @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
 
     /// True when shown beside the sheet on a wide screen rather than as a pop-up.
@@ -70,7 +71,7 @@ struct TipsView: View {
                     }
                 }
             }
-            if !advice.likely.isEmpty {
+            if settings.showsLikely && !advice.likely.isEmpty {
                 Section("Probably (marked ?)") {
                     ForEach(advice.likely.keys.sorted { ($0.owner, $0.card) < ($1.owner, $1.card) }, id: \.self) { key in
                         tip("\(game.ownerName(key.owner)) has \(key.card)", advice.likely[key] ?? "")

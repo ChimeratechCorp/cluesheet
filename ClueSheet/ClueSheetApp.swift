@@ -44,6 +44,7 @@ struct ContentView: View {
                         PlayersView(newGame: newGame) { path.append(.hand) }
                     case .hand:
                         HandView(newGame: newGame) {
+                            settings.name = newGame.players[newGame.me].name
                             store.start(newGame.game)
                             path = [.sheet]
                         }

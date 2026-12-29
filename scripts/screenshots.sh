@@ -53,6 +53,7 @@ duoctl --help || true
 duoctl close
 duoctl rotate portrait
 shoot 14-title-first-launch
+shoot 25-title-folded -demoGame -screen title
 shoot 17-versions-folded -screen versions
 shoot 1-players-folded -screen players
 shoot 18-hand-folded -screen hand -version "Star Wars"
@@ -62,7 +63,7 @@ shoot 7-log-turn-folded -demoGame -logTurn
 shoot 8-six-players-folded -demoGame -sixPlayers
 duoctl rotate landscape
 shoot 9-sheet-folded-landscape -demoGame
-shoot 19-title-folded-landscape
+shoot 19-title-folded-landscape -demoGame -screen title
 
 # The Duo opens wide, so that's the main unfolded layout.
 duoctl open
@@ -70,7 +71,7 @@ duoctl rotate landscape
 shoot 5-split-unfolded-landscape -demoGame
 shoot 10-log-turn-unfolded -demoGame -logTurn
 shoot 11-six-players-unfolded -demoGame -sixPlayers
-shoot 15-title-unfolded
+shoot 15-title-unfolded -demoGame -screen title
 shoot 20-versions-unfolded -screen versions
 shoot 12-players-unfolded -screen players -version "Star Wars"
 shoot 21-hand-unfolded -screen hand -version "Star Wars"
@@ -79,10 +80,10 @@ shoot 16-star-wars-unfolded -demoGame -starWars
 shoot 13-tips-unfolded -demoGame -tips
 xcrun simctl ui "$DUO" appearance dark
 shoot 6-split-unfolded-dark -demoGame
-shoot 23-title-dark
+shoot 23-title-dark -demoGame -screen title
 xcrun simctl ui "$DUO" appearance light
 duoctl rotate portrait
 shoot 3-split-unfolded -demoGame
-shoot 24-title-upright
+shoot 24-title-upright -demoGame -screen title
 
 ls -l "$OUT"

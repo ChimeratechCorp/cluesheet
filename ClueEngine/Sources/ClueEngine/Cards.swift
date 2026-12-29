@@ -145,16 +145,18 @@ extension Edition {
         leftovers: .faceDown
     )
 
-    /// Nine weapons rather than six.
+    /// Nine weapons rather than six. Leftover cards go face down in Sales.
     public static let theOffice = Edition(
         name: "The Office",
         suspects: ["Jim Halpert", "Dwight Schrute", "Stanley Hudson", "Angela Martin", "Andy Bernard", "Pam Beesly"],
         weapons: ["Dundie Trophy", "Mr. A Knife", "World's Best Boss Mug", "Ream of Paper", "Bacon Grill",
                   "Rabid Bat", "Poisoned Pretzel", "Nunchucks", "Bike Chain"],
         rooms: ["Michael's Office", "Warehouse", "Conference Room", "Break Room", "Reception", "Annex",
-                "Accounting", "Parking Lot", "Kitchen"]
+                "Accounting", "Parking Lot", "Kitchen"],
+        leftovers: .faceDown
     )
 
+    /// The first printing. The 2002 one swaps Krusty and Smithers for others.
     public static let simpsons = Edition(
         name: "The Simpsons",
         suspects: ["Homer", "Marge", "Bart", "Lisa", "Krusty the Clown", "Waylon Smithers"],

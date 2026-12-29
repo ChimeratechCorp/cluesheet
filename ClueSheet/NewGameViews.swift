@@ -55,7 +55,6 @@ struct VersionsView: View {
                 Text(edition.summary)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
@@ -109,7 +108,7 @@ struct PlayersView: View {
         Section {
             LabeledContent("Version", value: newGame.edition.name)
             Stepper("\(newGame.players.count) players", value: $newGame.playerCount, in: 3...6)
-            Picker("I am", selection: $newGame.me) {
+            Picker("I am", selection: Binding(get: { newGame.me }, set: { newGame.sit(at: $0) })) {
                 ForEach(newGame.players.indices, id: \.self) { i in
                     Text(newGame.players[i].name).tag(i)
                 }
@@ -138,6 +137,8 @@ struct PlayersView: View {
                     if newGame.leftovers == .dealt {
                         Stepper("\(player.handSize) cards", value: $player.handSize, in: 0...newGame.edition.dealtCount)
                             .fixedSize()
+                            .accessibilityLabel("Cards for \(player.name)")
+                            .accessibilityValue("\(player.handSize)")
                     } else {
                         // Everyone gets the same, so there's nothing to set.
                         Text("\(player.handSize) cards").foregroundStyle(.secondary)
@@ -169,6 +170,8 @@ struct HandView: View {
     @Environment(GameStore.self) private var store
     @Environment(AppSettings.self) private var settings
     @Environment(\.horizontalSizeClass) private var sizeClass
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var pile = NewGame.Pile.hand
     @State private var confirming = false
@@ -223,14 +226,17 @@ struct HandView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(categories, id: \.self) { category in
-                    Label(newGame.edition.word(for: category).many,
-                          systemImage: Theme.icon(for: category, in: newGame.edition))
+                    Label {
+                        Text(newGame.edition.word(for: category).many)
+                    } icon: {
+                        Image(systemName: Theme.icon(for: category, in: newGame.edition))
+                            .foregroundStyle(Theme.tint(for: category))
+                    }
                         .font(.headline)
-                        .foregroundStyle(Theme.tint(for: category))
                         .padding(.leading, 6)
                         .padding(.top, 6)
                         .accessibilityAddTraits(.isHeader)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], spacing: 8) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 260 : 140), spacing: 8)], spacing: 8) {
                         ForEach(newGame.edition.cards(in: category)) { card in tile(card.name) }
                     }
                     .padding(.bottom, 8)
@@ -250,7 +256,7 @@ struct HandView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(card)
                         .font(.subheadline.weight(isPicked ? .semibold : .regular))
-                        .lineLimit(2)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                         .minimumScaleFactor(0.8)
                         .multilineTextAlignment(.leading)
                     if isElsewhere {

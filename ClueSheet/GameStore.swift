@@ -19,14 +19,16 @@ final class GameStore {
     /// Free-form notes for this game. Kept apart from `game` so typing
     /// doesn't re-run the solver on every keystroke.
     var notes: String = "" {
-        didSet { try? notes.write(to: notesURL, atomically: true, encoding: .utf8) }
+        didSet {
+            if isLoaded { try? notes.write(to: notesURL, atomically: true, encoding: .utf8) }
+        }
     }
 
     /// Card names the player has crossed out or circled by hand. Kept apart
     /// from `game` because they're the player's own notes, not evidence.
     var nameMarks: [String: NameMark] = [:] {
         didSet {
-            if let data = try? JSONEncoder().encode(nameMarks) {
+            if isLoaded, let data = try? JSONEncoder().encode(nameMarks) {
                 try? data.write(to: nameMarksURL, options: .atomic)
             }
         }
@@ -41,6 +43,10 @@ final class GameStore {
             recompute()
         }
     }
+
+    /// Nothing is written while the saved game is being read, so one that
+    /// can't be opened is never replaced by an empty one.
+    private var isLoaded = false
 
     private let saveURL = URL.documentsDirectory.appending(path: "game.json")
     private let notesURL = URL.documentsDirectory.appending(path: "notes.txt")
@@ -67,6 +73,7 @@ final class GameStore {
             nameMarks = (try? JSONDecoder().decode([String: NameMark].self, from: data)) ?? [:]
         }
         recompute()
+        isLoaded = true
     }
 
     func add(_ event: Event) {
@@ -121,6 +128,7 @@ final class GameStore {
     }
 
     private func save() {
+        guard isLoaded else { return }
         if let game, let data = try? JSONEncoder().encode(game) {
             try? data.write(to: saveURL, options: .atomic)
         } else if game == nil {

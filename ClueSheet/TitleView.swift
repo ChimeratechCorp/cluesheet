@@ -9,6 +9,7 @@ struct TitleView: View {
 
     @Environment(GameStore.self) private var store
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var showingSettings = DemoGame.screen == "settings"
@@ -22,6 +23,16 @@ struct TitleView: View {
                     centered { name }
                 } trailing: {
                     centered { buttons }
+                }
+            } else if typeSize.isAccessibilitySize {
+                // The largest text needs more room than there is.
+                ScrollView {
+                    VStack(spacing: 32) {
+                        name
+                        buttons
+                    }
+                    .padding(28)
+                    .frame(maxWidth: .infinity)
                 }
             } else if isWide {
                 // Folded and on its side: too short to stack.

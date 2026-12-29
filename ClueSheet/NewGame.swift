@@ -8,19 +8,23 @@ final class NewGame {
     private(set) var edition: Edition
     var players: [Player]
     /// Index of the person using the app.
-    var me: Int
+    private(set) var me: Int
     private(set) var leftovers: Leftovers
     private(set) var hand: Set<String> = []
     private(set) var faceUp: Set<String> = []
 
-    /// Starts from the last game's players, since it's usually the same table.
+    /// Starts from the last game's players, since it's usually the same
+    /// table. You go by `name`, the one in Settings.
     init(name: String, last: Game? = nil, edition: Edition = .classic) {
-        let names = last?.players.map(\.name) ?? [name, "Player 2", "Player 3", "Player 4"]
         self.edition = edition
         leftovers = edition.leftovers
         me = last?.me ?? 0
-        players = Self.deal(names: names, edition: edition, leftovers: edition.leftovers)
+        players = last?.players ?? (0..<4).map { Player(name: Self.standIn($0), handSize: 0) }
+        players[me].name = name.allSatisfy(\.isWhitespace) ? "Me" : name
+        redeal()
     }
+
+    private static func standIn(_ index: Int) -> String { "Player \(index + 1)" }
 
     /// Another version brings its own cards, so nothing picked from the old
     /// ones may stay.
@@ -35,12 +39,27 @@ final class NewGame {
     var playerCount: Int {
         get { players.count }
         set {
-            var names = Array(players.map(\.name).prefix(newValue))
-            while names.count < newValue { names.append("Player \(names.count + 1)") }
-            players = names.map { Player(name: $0, handSize: 0) }
-            me = min(me, newValue - 1)
+            while players.count < newValue {
+                players.append(Player(name: Self.standIn(players.count), handSize: 0))
+            }
+            // You stay at the table, whoever else leaves.
+            while players.count > newValue {
+                let leaving = players.count - 1 == me ? me - 1 : players.count - 1
+                players.remove(at: leaving)
+                if leaving < me { me -= 1 }
+            }
             redeal()
         }
+    }
+
+    /// Say which player you are. Your name moves along to a seat that
+    /// hasn't been named yet.
+    func sit(at seat: Int) {
+        if players[seat].name == Self.standIn(seat) {
+            players[seat].name = players[me].name
+            players[me].name = Self.standIn(me)
+        }
+        me = seat
     }
 
     func handle(leftovers choice: Leftovers) {
@@ -49,13 +68,9 @@ final class NewGame {
     }
 
     private func redeal() {
-        players = Self.deal(names: players.map(\.name), edition: edition, leftovers: leftovers)
+        let sizes = Game.defaultHandSizes(playerCount: players.count, edition: edition, leftovers: leftovers)
+        for (i, size) in sizes.enumerated() { players[i].handSize = size }
         faceUp = []
-    }
-
-    private static func deal(names: [String], edition: Edition, leftovers: Leftovers) -> [Player] {
-        zip(names, Game.defaultHandSizes(playerCount: names.count, edition: edition, leftovers: leftovers))
-            .map { Player(name: $0, handSize: $1) }
     }
 
     /// Cards that don't divide evenly.
