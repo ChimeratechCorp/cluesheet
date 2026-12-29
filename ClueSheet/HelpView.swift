@@ -41,11 +41,11 @@ struct HelpView: View {
     private var techniques: some View {
         Section("Count the hand") {
             row("person.fill.checkmark", Theme.accent, "Close out a full hand",
-                "Bo holds 3 cards and you know all 3. Every other square in Bo's column is an X.")
+                "If a player holds 3 cards and you know all 3, every other square in their column is an X.")
             row("square.grid.3x1.below.line.grid.1x2", Theme.accent, "Fill the last open squares",
-                "Bo holds 3 cards and only 3 squares in Bo's column aren't X'd. Bo has all 3.")
+                "If a player holds 3 cards and only 3 squares in their column aren't X'd, they have all 3.")
             row("rectangle.split.3x1.fill", Theme.accent, "Use up the hand with separate turns",
-                "Bo has 2 cards left to find and showed a card on two turns that had no cards in common. If you don't already know Bo has any of those six, one came from each turn, and the rest of Bo's open squares are X's.")
+                "Say a player has 2 cards left to find, and they showed a card on two turns with no cards in common. If you don't already know they have any of those six, one came from each turn, and the rest of their open squares are X's.")
         }
         Section("One card, one place") {
             row("arrow.left.and.right", Theme.accent, "X out the row",
@@ -59,17 +59,17 @@ struct HelpView: View {
         }
         Section("Narrow down what was shown") {
             row("number", Theme.accent, "Two out, one left",
-                "Bo showed Plum, Rope or Hall. When two of them turn out to be X's, Bo has the third. This is what the small numbers are for.")
+                "When a player shows one of three cards and two of them turn out to be X's, they have the third. This is what the small numbers are for.")
             row("circle.grid.cross.fill", Theme.accent, "Find the overlap",
-                "Bo has 1 card left to find, but showed one of Green, Rope or Hall on one turn and one of Green, Wrench or Study on another. Unless a card you already know Bo has explains one of those turns, the last card is Green.")
+                "If a player has 1 card left to find but showed a card on two different turns, it's the card both turns share. This only works if you don't already know they have one of the cards from either turn.")
             row("person.2.fill", Theme.accent, "Two players, two cards",
-                "Bo and Cy each have the Rope or the Knife, and you don't know which. Between them they hold both, so both are X's for everyone else and neither is the answer. It works with three players and three cards too.")
+                "If two players each have the Rope or the Knife, they hold both between them, even if you don't know who has which. Both are X's for everyone else, and neither is the answer. It works with three players and three cards too.")
             row("hand.raised.fill", Theme.accent, "When nobody answers someone else",
-                "Cy asked and nobody showed a card. Each of the three is either in Cy's own hand or the answer. X one out for Cy and it's the answer, unless your version sets leftover cards face down.")
+                "If another player asks and nobody shows a card, each of the three is either in their own hand or the answer. If you know they don't have one of them, it's the answer, unless your version sets leftover cards face down.")
         }
         Section {
             row("arrow.triangle.branch", Theme.accent, "Try it both ways",
-                "Pretend Bo has the Rope and follow it through. If someone ends up with too many cards, or there's no weapon left to be the answer, Bo can't have it.")
+                "Pretend a player has the Rope and follow it through. If someone ends up with too many cards, or there's no weapon left to be the answer, they can't have it.")
             row("xmark.seal.fill", Theme.accent, "Learn from a wrong accusation",
                 "At least one of those three cards isn't the answer. If you're sure two of them are, rule out the third.")
         } header: {
