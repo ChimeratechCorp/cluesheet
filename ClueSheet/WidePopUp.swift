@@ -139,8 +139,7 @@ private struct WideCard<Content: View>: View {
             : RectangleCornerRadii(topLeading: isSideways ? 44 : 12, topTrailing: 44)
     }
 
-    /// Unfolded, the same on both sides, so the card's middle is on the fold,
-    /// and clear of the clock.
+    /// Unfolded, the same on both sides, and clear of the clock.
     private func margins(clearOf insets: EdgeInsets) -> EdgeInsets {
         guard isWide else { return EdgeInsets(top: 11, leading: 11, bottom: 0, trailing: 11) }
         let side = max(insets.leading, insets.trailing, 24)

@@ -56,7 +56,6 @@ private final class Clip {
 /// A small sheet with a few words underneath: the example on a loop, running
 /// only while it can be seen, or a still of how it ends.
 private struct ExamplePicture: View {
-    @Environment(\.horizontalSizeClass) private var sizeClass
     let technique: Technique
     let isLooping: Bool
 
@@ -74,8 +73,7 @@ private struct ExamplePicture: View {
             // and while the phone folds.
             Color.clear
                 .aspectRatio(size.width / size.height, contentMode: .fit)
-                // Smaller unfolded, so a whole example fits with its words.
-                .frame(maxWidth: size.width * (sizeClass == .regular ? 0.88 : 1.15))
+                .frame(maxWidth: size.width * 1.15)
                 .overlay(alignment: .topLeading) {
                     GeometryReader { proxy in
                         if let picture = isLooping ? clip.picture : clip.frames.last?.picture {

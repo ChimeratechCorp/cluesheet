@@ -2,41 +2,19 @@ import SwiftUI
 
 /// Who made the app and why, from Settings. The words are in About.txt.
 struct AboutView: View {
-    @Environment(\.horizontalSizeClass) private var sizeClass
-
     var body: some View {
-        Group {
-            if sizeClass == .regular {
-                // Unfolded: the name on one side of the fold, the story on the other.
-                FoldSplit(showsDivider: false) {
-                    VStack(spacing: 22) {
-                        name
-                        disclaimer
-                    }
-                    .padding(28)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } trailing: {
-                    ScrollView {
-                        why
-                            .padding(.horizontal, SheetLayout.margin)
-                            .padding(.vertical, 12)
-                    }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .cleanTop()
-                }
-            } else {
-                ScrollView {
-                    VStack(spacing: 22) {
-                        name
-                        why
-                        disclaimer
-                    }
-                    .padding(20)
-                    .frame(maxWidth: .infinity)
-                }
-                .cleanTop()
+        ScrollView {
+            VStack(spacing: 22) {
+                name
+                why
+                disclaimer
             }
+            // Lines any longer are hard to read.
+            .frame(maxWidth: 620)
+            .padding(20)
+            .frame(maxWidth: .infinity)
         }
+        .cleanTop()
         .background(Theme.background.ignoresSafeArea())
         .noirTitle("About")
     }

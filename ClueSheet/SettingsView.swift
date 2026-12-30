@@ -6,37 +6,16 @@ struct SettingsView: View {
 
     @Environment(GameStore.self) private var store
     @Environment(AppSettings.self) private var settings
-    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
-        Group {
-            if sizeClass == .regular {
-                // Unfolded, half goes on each side of the fold.
-                FoldSplit(showsDivider: false) {
-                    NoirForm {
-                        appearance
-                        name
-                        duringGame
-                    }
-                } trailing: {
-                    NoirForm {
-                        sheet
-                        FeedbackSection()
-                        about
-                    }
-                }
-            } else {
-                NoirForm {
-                    appearance
-                    sheet
-                    name
-                    duringGame
-                    FeedbackSection()
-                    about
-                }
-            }
+        NoirForm {
+            appearance
+            sheet
+            name
+            duringGame
+            FeedbackSection()
+            about
         }
-        .background(Theme.background.ignoresSafeArea())
         .tint(Theme.accent)
         .noirTitle("Settings")
         .navigationDestination(for: Page.self) { _ in

@@ -9,7 +9,6 @@ struct HelpView: View {
         case sheet = "The Sheet", tips = "Tips", advanced = "Advanced"
     }
 
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var page = Page.sheet
 
     var body: some View {
@@ -21,19 +20,11 @@ struct HelpView: View {
             .labelsHidden()
             .padding(.horizontal, SheetLayout.margin)
             .padding(.vertical, 8)
-            Group {
-                if sizeClass == .regular {
-                    // Unfolded, half goes on each side of the fold.
-                    FoldSplit(showsDivider: false) {
-                        NoirForm { first }
-                    } trailing: {
-                        NoirForm { second }
-                    }
-                } else {
-                    NoirForm {
-                        first
-                        second
-                    }
+            NoirForm {
+                switch page {
+                case .sheet: sheet
+                case .tips: tips
+                case .advanced: techniques
                 }
             }
             // A new page, so it starts at the top.
@@ -43,62 +34,33 @@ struct HelpView: View {
         .noirTitle("Help")
     }
 
-    /// The first half of the page, and the left side when unfolded.
-    @ViewBuilder
-    private var first: some View {
-        switch page {
-        case .sheet: basics
-        case .tips: noteTaking
-        case .advanced: techniques(Self.techniqueHalves.first, isLast: false)
-        }
-    }
-
-    @ViewBuilder
-    private var second: some View {
-        switch page {
-        case .sheet: extras
-        case .tips: playing
-        case .advanced: techniques(Self.techniqueHalves.second, isLast: true)
-        }
-    }
-
-    /// The sections, split where the two halves are closest in length.
-    private static let techniqueHalves: (first: [String], second: [String]) = {
-        let sections = Technique.all.reduce(into: [String]()) { if $0.last != $1.section { $0.append($1.section) } }
-        func count(_ names: some Sequence<String>) -> Int {
-            names.reduce(0) { total, name in total + Technique.all.count { $0.section == name } }
-        }
-        let split = sections.indices.dropFirst().min {
-            abs(count(sections[..<$0]) - count(sections[$0...])) < abs(count(sections[..<$1]) - count(sections[$1...]))
-        } ?? sections.endIndex
-        return (Array(sections[..<split]), Array(sections[split...]))
-    }()
-
     /// What the solver does, in words and pictures.
-    private func techniques(_ sections: [String], isLast: Bool) -> some View {
+    @ViewBuilder
+    private var techniques: some View {
+        let sections = Technique.all.reduce(into: [String]()) { if $0.last != $1.section { $0.append($1.section) } }
         ForEach(sections, id: \.self) { name in
             Section {
                 ForEach(Technique.all.filter { $0.section == name }) { TechniqueRow(technique: $0) }
             } header: {
                 Text(name)
             } footer: {
-                if isLast && name == sections.last {
+                if name == sections.last {
                     Text("These all work on a paper sheet too. The Helper does them for you; turn it off in Settings to work them out yourself.")
                 }
             }
         }
     }
 
-    /// Filling in the sheet, and reading it.
+    /// How the sheet works, and what the marks mean.
     @ViewBuilder
-    private var basics: some View {
+    private var sheet: some View {
         Section("Fill it in") {
             row("plus", Theme.accent, "Log each turn",
-                "Tap +, then pick who asked, the three cards and who showed one. The rest is worked out for you.")
+                "Tap +, then pick who asked, the three cards and who showed one. If you asked, pick the card you saw too. The rest is worked out for you.")
             row("hand.tap.fill", Theme.accent, "Or log it on the sheet",
                 "Tap the name of whoever is asking. Then tap the three cards in the column of whoever showed one. Everyone in between gets X's. If nobody showed one, use + instead.")
             row("square.grid.3x3.fill", Theme.accent, "Tap any square",
-                "Say they have the card or don't, or write a small number. Tap it again to change it, or to see why it's marked.")
+                "Say they have the card or don't, or write a small number. Tap it again to change it, to cross out or erase a number, or to see why it's marked.")
             row("scribble", Theme.primaryText, "Tap a card name",
                 "Mark it up yourself: once crosses it out, twice circles it, a third time clears it.")
         }
@@ -110,23 +72,18 @@ struct HelpView: View {
             row("questionmark", Theme.likely, "They probably do",
                 "An orange ? is a good guess, not proof.")
             row("number", Theme.accent, "Small numbers",
-                "Each player's column has its own count: 1 for the first card they showed, 2 for the second. The card is one of the squares with that number.")
+                "Each player's column has its own count: 1 for the first time they showed a card, 2 for the next. The card is one of the squares with that number.")
             row("circle", Theme.accent, "Circled and crossed out names",
                 "When the Helper circles a name, it's the answer. When it crosses one out, it can't be. Tap the name to see why.")
             row("person.fill", Theme.accent, "The count under a player",
                 "2/3 means you know two of their three cards.")
         }
-    }
-
-    /// The buttons around it.
-    @ViewBuilder
-    private var extras: some View {
         Section("Handy during a game") {
             row("note.text", Theme.accent, "Notes",
                 "A blank page for hunches. Unfolded, Notes, History and Tips all sit beside the sheet.")
             row("lightbulb.fill", Theme.likely, "Tips",
                 "What to ask next, and why. When the phone is folded, it's in the ⋯ menu. It needs the Helper on.")
-            row("clock", Theme.accent, "History",
+            row("clock.arrow.circlepath", Theme.accent, "History",
                 "Everything you've entered, newest first. Swipe left on a mistake to delete it.")
             row("arrow.uturn.backward", Theme.accent, "Undo",
                 "The curved arrow takes back your last entry.")
@@ -134,14 +91,16 @@ struct HelpView: View {
                 "Tap +, then Wrong accusation. It helps narrow down the answer.")
             row("eye.slash", Theme.accent, "Hide the sheet",
                 "Tap the eye to cover everything when someone leans over. Tap anywhere to bring it back.")
+            row("plus.square.on.square", Theme.accent, "New Game",
+                "In the ⋯ menu. Pick a version, search by name or card, or type in your own with Custom Game.")
             row("wand.and.stars", Theme.accent, "The Helper",
                 "It fills in whatever your entries prove. Turn it off in the ⋯ menu to work it all out yourself.")
         }
     }
 
-    /// Tips on taking notes.
+    /// Tips on taking notes, then on playing.
     @ViewBuilder
-    private var noteTaking: some View {
+    private var tips: some View {
         Section("Take better notes") {
             row("ear.fill", Theme.accent, "Write down every turn",
                 "Log other players' turns too. Who showed a card, and who couldn't, solves more squares than your own turns do.")
@@ -156,14 +115,9 @@ struct HelpView: View {
             row("checkmark.circle", Theme.accent, "Fix slips right away",
                 "If the sheet warns that something doesn't add up, undo your last entry or delete the wrong one in History. One slip can throw off other squares.")
         }
-    }
-
-    /// Tips on playing.
-    @ViewBuilder
-    private var playing: some View {
         Section("Ask better questions") {
             row("scope", Theme.accent, "Test one card at a time",
-                "Name two cards you hold and one you don't. Either someone has to show you that one, or nobody can and it's almost surely the answer.")
+                "Name two cards you hold and one you don't. Either someone has to show you that one, or nobody can, and it's the answer unless your version sets cards aside.")
             row("arrow.trianglehead.clockwise", Theme.accent, "Think about seat order",
                 "The next player answers first. To hear from someone further around, name cards the players before them don't have.")
             row("sparkle.magnifyingglass", Theme.accent, "When nobody shows a card",
