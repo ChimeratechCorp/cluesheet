@@ -77,7 +77,7 @@ struct ContentView: View {
 
     /// The game in progress stays until the new one starts.
     private func startNew() {
-        newGame = NewGame(name: settings.name, last: store.game, edition: store.game?.edition ?? .classic)
+        newGame.start(name: settings.name, last: store.game, edition: store.game?.edition ?? .classic)
         path.append(.versions)
     }
 }

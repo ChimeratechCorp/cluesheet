@@ -5,25 +5,31 @@ import Observation
 /// then the players, then your cards.
 @Observable
 final class NewGame {
-    private(set) var edition: Edition
-    var players: [Player]
+    private(set) var edition: Edition = .classic
+    var players: [Player] = []
     /// Index of the person using the app.
-    private(set) var me: Int
-    private(set) var leftovers: Leftovers
+    private(set) var me = 0
+    private(set) var leftovers = Edition.classic.leftovers
     private(set) var hand: Set<String> = []
     private(set) var faceUp: Set<String> = []
 
     /// Starts with as many players as the last game, and you in the same
     /// seat. You go by `name`, the one in Settings; the others are always
     /// P2, P3 and so on until they're named.
-    init(name: String, last: Game? = nil, edition: Edition = .classic) {
+    ///
+    /// The setup screens hold on to this object, so a new game starts over
+    /// in the same one. Swapping in another left them showing the old one.
+    func start(name: String, last: Game? = nil, edition: Edition = .classic) {
         self.edition = edition
         leftovers = edition.leftovers
+        hand = []
         me = last?.me ?? 0
         players = (0..<(last?.players.count ?? 4)).map { Player(name: Self.standIn($0), handSize: 0) }
         players[me].name = name.allSatisfy(\.isWhitespace) ? "Me" : name
         redeal()
     }
+
+    init(name: String, edition: Edition = .classic) { start(name: name, edition: edition) }
 
     private static func standIn(_ index: Int) -> String { "P\(index + 1)" }
 
