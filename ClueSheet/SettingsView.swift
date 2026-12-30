@@ -2,15 +2,16 @@ import SwiftUI
 
 /// Settings, from the cog on the title screen or the game's ⋯ menu.
 struct SettingsView: View {
+    private enum Page { case about }
+
     @Environment(GameStore.self) private var store
     @Environment(AppSettings.self) private var settings
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         Group {
             if sizeClass == .regular {
-                // Unfolded, it fills the screen: half on each side of the fold.
+                // Unfolded, half goes on each side of the fold.
                 FoldSplit(showsDivider: false) {
                     NoirForm {
                         appearance
@@ -38,10 +39,8 @@ struct SettingsView: View {
         .background(Theme.background.ignoresSafeArea())
         .tint(Theme.accent)
         .noirTitle("Settings")
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                ConfirmButton("Done") { dismiss() }
-            }
+        .navigationDestination(for: Page.self) { _ in
+            AboutView().environment(\.isPushedInCard, true)
         }
     }
 
@@ -112,7 +111,7 @@ struct SettingsView: View {
     @ViewBuilder
     private var about: some View {
         Section {
-            NavigationLink { AboutView() } label: {
+            NavigationLink(value: Page.about) {
                 HStack {
                     Text("About Clue Sheet")
                     Spacer(minLength: 0)

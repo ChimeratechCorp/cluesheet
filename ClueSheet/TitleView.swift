@@ -71,22 +71,9 @@ struct TitleView: View {
                 Button("Settings", systemImage: "gearshape") { showingSettings = true }
             }
         }
-        .fullScreenCover(isPresented: $showingSettings) {
-            PopUp { SettingsView() }
-        }
-        .fullScreenCover(isPresented: $showingHelp) {
-            PopUp { HelpView() }
-        }
-        .fullScreenCover(isPresented: $showingAbout) {
-            PopUp {
-                AboutView()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            ConfirmButton("Done") { showingAbout = false }
-                        }
-                    }
-            }
-        }
+        .widePopUp(isPresented: $showingSettings) { SettingsView() }
+        .widePopUp(isPresented: $showingHelp) { HelpView() }
+        .widePopUp(isPresented: $showingAbout) { AboutView() }
         .onAppear {
             withAnimation(reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.2)) { arrived = true }
         }

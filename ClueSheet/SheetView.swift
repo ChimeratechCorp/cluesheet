@@ -126,12 +126,8 @@ struct SheetView: View {
             .sheet(isPresented: $showingTips) {
                 PopUp(canHide: true) { TipsView() }
             }
-            .fullScreenCover(isPresented: $showingSettings) {
-                PopUp { SettingsView() }
-            }
-            .fullScreenCover(isPresented: $showingHelp) {
-                PopUp { HelpView() }
-            }
+            .widePopUp(isPresented: $showingSettings) { SettingsView() }
+            .widePopUp(isPresented: $showingHelp) { HelpView() }
             .onAppear { UIApplication.shared.isIdleTimerDisabled = settings.keepsAwake }
             .onChange(of: settings.keepsAwake) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }

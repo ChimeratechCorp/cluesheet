@@ -238,6 +238,7 @@ extension View {
                         .lineLimit(1)
                 }
             }
+            .modifier(CardHeader(title: title))
     }
 
     /// Keeps what scrolls away from showing above the top of its pane.

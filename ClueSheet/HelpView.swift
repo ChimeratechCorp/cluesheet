@@ -9,7 +9,6 @@ struct HelpView: View {
         case sheet = "The Sheet", tips = "Tips", advanced = "Advanced"
     }
 
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var page = Page.sheet
 
@@ -24,7 +23,7 @@ struct HelpView: View {
             .padding(.vertical, 8)
             Group {
                 if sizeClass == .regular {
-                    // Unfolded, it fills the screen: half on each side of the fold.
+                    // Unfolded, half goes on each side of the fold.
                     FoldSplit(showsDivider: false) {
                         NoirForm { first }
                     } trailing: {
@@ -42,11 +41,6 @@ struct HelpView: View {
         }
         .background(Theme.background.ignoresSafeArea())
         .noirTitle("Help")
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                ConfirmButton("Done") { dismiss() }
-            }
-        }
     }
 
     /// The first half of the page, and the left side when unfolded.
