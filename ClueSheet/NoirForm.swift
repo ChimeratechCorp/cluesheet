@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A form in the app's own shapes. The system's Form rounds its cards far
 /// more than the rest of the app, with no way to change it, so this lays out
-/// the same `Section`s as square-cut cards with serif headings.
+/// the same `Section`s as cards that match the sheet.
 struct NoirForm<Content: View>: View {
     @ViewBuilder var content: Content
 
@@ -21,7 +21,7 @@ struct NoirForm<Content: View>: View {
                         if !section.content.isEmpty { rows(section.content) }
                         if !section.footer.isEmpty {
                             section.footer
-                                .font(.footnote)
+                                .font(Theme.text(.footnote))
                                 .foregroundStyle(Theme.secondaryText)
                                 .padding(.horizontal, 6)
                         }
@@ -176,6 +176,7 @@ struct PopUp<Content: View>: View {
 
     var body: some View {
         NavigationStack { content }
+            .font(Theme.text(.body))
             .presentationBackground(Theme.background)
     }
 }
@@ -198,7 +199,7 @@ struct ConfirmButton: View {
 }
 
 extension View {
-    /// A screen's title, in the same serif as the headings.
+    /// A screen's title, in the same letters as the headings.
     func noirTitle(_ title: String) -> some View {
         navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)

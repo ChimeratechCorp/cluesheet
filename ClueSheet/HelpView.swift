@@ -93,7 +93,7 @@ struct HelpView: View {
     @ViewBuilder
     private var marks: some View {
         Section("On the sheet") {
-            row("checkmark.circle.fill", Theme.has, "Has the card", "Tap any square to enter what you know.")
+            row("checkmark.square.fill", Theme.has, "Has the card", "Tap any square to enter what you know.")
             row("xmark", Theme.secondaryText, "Doesn't have it", "Tap the square to see why.")
             row("questionmark", Theme.likely, "Probably has it", "A good guess, not proof.")
             row("number", Theme.accent, "Small numbers",
@@ -131,8 +131,8 @@ struct HelpRow: View {
                 .frame(width: 26, height: 22)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(Theme.secondaryText)
+                Text(title).font(Theme.text(.headline, .semibold))
+                Text(detail).font(Theme.text(.subheadline)).foregroundStyle(Theme.secondaryText)
             }
         }
     }

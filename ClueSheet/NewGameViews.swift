@@ -61,7 +61,7 @@ struct VersionsView: View {
     private func editButton(_ edition: Edition) -> some View {
         Button("Edit \(edition.name)", systemImage: "pencil") { customize(edition) }
             .labelStyle(.iconOnly)
-            .font(.body.weight(.semibold))
+            .font(Theme.text(.body, .semibold))
             .foregroundStyle(Theme.accent)
             .frame(width: 56, height: 56)
             .contentShape(Rectangle())
@@ -85,7 +85,7 @@ struct VersionsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(Theme.heading(.headline)).foregroundStyle(Theme.primaryText)
                 Text(detail)
-                    .font(.subheadline)
+                    .font(Theme.text(.subheadline))
                     .foregroundStyle(Theme.secondaryText)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                     .minimumScaleFactor(0.8)
@@ -307,12 +307,12 @@ struct HandView: View {
             HStack(spacing: 6) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(card)
-                        .font(.subheadline.weight(isPicked ? .semibold : .regular))
+                        .font(Theme.text(.subheadline, isPicked ? .semibold : .regular))
                         .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                         .minimumScaleFactor(0.8)
                         .multilineTextAlignment(.leading)
                     if isElsewhere {
-                        Text(pile == .hand ? "Face up" : "In your hand").font(.caption2).foregroundStyle(Theme.secondaryText)
+                        Text(pile == .hand ? "Face up" : "In your hand").font(Theme.text(.caption2)).foregroundStyle(Theme.secondaryText)
                     }
                 }
                 Spacer(minLength: 0)
@@ -345,7 +345,7 @@ struct StepButton: View {
         Group {
             if let hint {
                 Text(hint)
-                    .font(.headline)
+                    .font(Theme.text(.headline, .semibold))
                     .foregroundStyle(Theme.secondaryText)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20)

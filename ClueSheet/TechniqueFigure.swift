@@ -94,7 +94,7 @@ private struct ExamplePicture: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .font(.footnote)
+            .font(Theme.text(.footnote))
             .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -193,28 +193,23 @@ struct TechniqueFigure: View {
                 let isMe = owner == technique.game.me
                 let known = picture.known[index], hand = technique.game.handSize(owner)
                 VStack(spacing: 2) {
-                    Text(isMe ? "Me" : "P\(owner + 1)")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(isMe ? Theme.onAccent : Theme.secondaryText)
-                        .frame(width: 26, height: 24)
-                        .background(isMe ? Theme.accent : Theme.fill,
-                                    in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    PlayerHeading(name: isMe ? "Me" : "P\(owner + 1)", isMe: isMe)
                     Text("\(known)/\(hand)")
-                        .font(.system(size: 10, weight: .medium).monospacedDigit())
-                        .foregroundStyle(known == hand ? Theme.has : Theme.secondaryText)
+                        .font(Theme.fixed(11, .medium).monospacedDigit())
+                        .foregroundStyle(known == hand ? Theme.primaryText : Theme.secondaryText)
                         .contentTransition(.numericText(value: Double(known)))
                 }
                 .frame(width: Self.square)
             }
         }
         .frame(height: Self.headerHeight)
-        .overlay(alignment: .bottom) { Hairline() }
+        .overlay(alignment: .bottom) { Hairline(color: Theme.accent) }
     }
 
     private func row(_ row: Technique.Picture.Row) -> some View {
         HStack(spacing: 0) {
             Text(row.card.name)
-                .font(.system(size: 15))
+                .font(Theme.fixed(15))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .foregroundStyle(row.name == .lacks ? Theme.secondaryText : Theme.primaryText)

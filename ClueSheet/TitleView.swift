@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The title screen: the name, Continue, New Game, About, help, and a cog
 /// for settings.
-/// Unfolded, nothing sits on the fold: the name goes on one side and the
-/// buttons on the other.
+/// A giant fingerprint fills the dark behind them. Unfolded, nothing sits on
+/// the fold: the name goes on one side and the buttons on the other.
 struct TitleView: View {
     let resume: () -> Void
     let startNew: () -> Void
@@ -21,38 +21,47 @@ struct TitleView: View {
     var body: some View {
         GeometryReader { proxy in
             let isWide = proxy.size.width > proxy.size.height
-            if sizeClass == .regular && isWide {
-                FoldSplit(showsDivider: false) {
-                    centered { name }
-                } trailing: {
-                    centered { buttons }
-                }
-            } else if typeSize.isAccessibilitySize {
+            if typeSize.isAccessibilitySize && !(sizeClass == .regular && isWide) {
                 // The largest text needs more room than there is.
                 ScrollView {
-                    VStack(spacing: 32) {
-                        name
+                    VStack(alignment: .leading, spacing: 32) {
+                        name(110)
                         buttons
                     }
                     .padding(28)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else if sizeClass == .regular && isWide {
+                FoldSplit(showsDivider: false) {
+                    name(150)
+                        .padding(.leading, 48)
+                        .padding(.bottom, 4)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                } trailing: {
+                    centered { buttons }
                 }
             } else if isWide {
                 // Folded and on its side: too short to stack.
                 HStack(spacing: 0) {
-                    centered { name }
+                    name(120)
+                        .padding(.leading, 32)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                     centered { buttons }
                 }
             } else {
                 // Upright. Unfolded, the fold runs across the middle.
+                let isLarge = sizeClass == .regular
                 VStack(spacing: 0) {
-                    centered { name }
+                    name(isLarge ? 180 : 132)
+                        .padding(.leading, isLarge ? 48 : 28)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     centered { buttons }
-                        .frame(height: sizeClass == .regular ? proxy.size.height / 2 : 264)
+                        .frame(height: isLarge ? proxy.size.height / 2 : 264)
                 }
             }
         }
-        .background { BlindsBackdrop().ignoresSafeArea() }
+        .background { backdrop.ignoresSafeArea() }
+        .containerBackground(Theme.night, for: .navigation)
         // Always night here, whatever the rest of the app is set to.
         .toolbarColorScheme(.dark, for: .navigationBar)
         .environment(\.colorScheme, .dark)
@@ -89,21 +98,34 @@ struct TitleView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var name: some View {
-        VStack(spacing: 14) {
-            LogoMark()
-                .frame(width: 150, height: 150)
-                .shadow(color: .black.opacity(0.6), radius: 18, y: 10)
-                .scaleEffect(arrived ? 1 : 0.86)
-                .accessibilityHidden(true)
-            Text("Clue Sheet")
-                .font(.system(size: 42, weight: .bold, design: .serif))
-                .foregroundStyle(Theme.primaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .accessibilityAddTraits(.isHeader)
+    /// The print runs off the edges, behind the name.
+    private var backdrop: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            if size.width > size.height {
+                FingerprintBackdrop(center: CGPoint(x: size.width * 0.242, y: size.height * 0.374),
+                                    scale: size.height * 1.25 / 669)
+            } else {
+                FingerprintBackdrop(center: CGPoint(x: size.width * 0.6, y: size.height * 0.44),
+                                    scale: size.width * 1.2 / 466)
+            }
         }
+    }
+
+    /// The name, on two lines set close together.
+    private func name(_ size: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: -size * 0.34) {
+            Text("Clue")
+            Text("Sheet")
+        }
+        .font(Theme.title(size))
+        .foregroundStyle(Theme.primaryText)
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Clue Sheet")
+        .accessibilityAddTraits(.isHeader)
         .opacity(arrived ? 1 : 0)
+        .offset(y: arrived ? 0 : 12)
     }
 
     private var buttons: some View {
@@ -113,7 +135,7 @@ struct TitleView: View {
                     VStack(spacing: 2) {
                         Text("Continue").font(Theme.heading(.title3))
                         Text("\(game.edition.name), \(game.players.count) players")
-                            .font(.subheadline)
+                            .font(Theme.text(.subheadline))
                             .opacity(0.85)
                     }
                     .multilineTextAlignment(.center)
@@ -147,8 +169,8 @@ struct TitleView: View {
     }
 }
 
-/// The app's mark: a fedora on a magnifying glass. The app icon is the same
-/// drawing.
+/// The app's mark, a fingerprint under a brass magnifying glass. The app
+/// icon is the same drawing.
 struct LogoMark: View {
     var body: some View {
         Image("Logo").resizable().scaledToFit()

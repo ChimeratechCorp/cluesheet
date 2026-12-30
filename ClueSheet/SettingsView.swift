@@ -19,7 +19,7 @@ struct SettingsView: View {
                             Spacer(minLength: 0)
                             if isPicked {
                                 Image(systemName: "checkmark")
-                                    .fontWeight(.semibold)
+                                    .font(Theme.text(.body, .semibold))
                                     .foregroundStyle(Theme.accent)
                             }
                         }

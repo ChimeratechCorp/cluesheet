@@ -34,7 +34,7 @@ struct HistoryView: View {
                 let events = Array(game.events.reversed())
                 ForEach(events) { event in
                     Text(describe(event, game: game))
-                        .font(.subheadline)
+                        .font(Theme.text(.subheadline))
                         .foregroundStyle(Theme.primaryText)
                         .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                         .swipeActions {

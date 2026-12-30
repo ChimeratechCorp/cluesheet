@@ -44,7 +44,7 @@ struct NotesView: View {
                     Button("Hide Keyboard", systemImage: "keyboard.chevron.compact.down") { isTyping = false }
                 }
             }
-            .font(.body)
+            .font(Theme.text(.body))
             .scrollContentBackground(.hidden)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)

@@ -7,12 +7,15 @@ struct ClueSheetApp: App {
     @State private var settings = AppSettings.shared
     @State private var versions = CustomVersions()
 
+    init() { Theme.styleControls() }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .environment(store)
                 .environment(settings)
                 .environment(versions)
+                .font(Theme.text(.body))
                 .onAppear { settings.applyAppearance() }
                 .task(priority: .utility) { await TechniqueCache.shared.warmUp() }
         }

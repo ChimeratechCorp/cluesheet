@@ -95,8 +95,8 @@ struct TipsView: View {
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(Theme.secondaryText)
+                Text(title).font(Theme.text(.headline, .semibold))
+                Text(detail).font(Theme.text(.subheadline)).foregroundStyle(Theme.secondaryText)
             }
         }
         .accessibilityElement(children: .combine)

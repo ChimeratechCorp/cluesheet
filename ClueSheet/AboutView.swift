@@ -6,19 +6,17 @@ struct AboutView: View {
         ScrollView {
             VStack(spacing: 22) {
                 VStack(spacing: 6) {
-                    // On the dark of the app icon: the glass is see-through.
                     LogoMark()
-                        .padding(10)
                         .frame(width: 104, height: 104)
-                        .background(Color("LaunchBackground"), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                         .padding(.bottom, 8)
                         .accessibilityHidden(true)
                     Text("Clue Sheet")
-                        .font(.system(.title, design: .serif, weight: .bold))
+                        .font(Theme.heading(.title))
                         .foregroundStyle(Theme.primaryText)
                         .accessibilityAddTraits(.isHeader)
                     Text("Version \(Feedback.appVersion)")
-                        .font(.subheadline)
+                        .font(Theme.text(.subheadline))
                         .foregroundStyle(Theme.secondaryText)
                 }
                 if let story = Self.story {
@@ -27,7 +25,7 @@ struct AboutView: View {
                             .font(Theme.heading(.headline))
                             .accessibilityAddTraits(.isHeader)
                         Text(story)
-                            .font(.system(.body, design: .serif))
+                            .font(Theme.text(.body))
                             .lineSpacing(4)
                     }
                     .foregroundStyle(Theme.primaryText)
@@ -36,7 +34,7 @@ struct AboutView: View {
                     .cardBackground()
                 }
                 Text("An unofficial companion for the board game. Not made or endorsed by the makers of Clue, Cluedo or any version listed.")
-                    .font(.footnote)
+                    .font(Theme.text(.footnote))
                     .foregroundStyle(Theme.secondaryText)
                     .multilineTextAlignment(.center)
             }

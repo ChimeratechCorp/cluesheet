@@ -51,6 +51,10 @@ struct SheetView: View {
                 // and the inner screen opened wide) as well as on top.
                 ToolbarItem(placement: .primaryAction) {
                     Button("Log turn", systemImage: "plus") { showingSuggestion = true }
+                        // The one button that matters most here. The plus is
+                        // white, so it's on the deeper brass.
+                        .buttonStyle(.glassProminent)
+                        .tint(Theme.deepAccent)
                 }
                 // The system's own overflow menu, as Apple asks for on the
                 // Duo, rather than an ellipsis menu of our own.
@@ -178,13 +182,13 @@ struct SheetGrid: View {
                                   systemImage: "exclamationmark.triangle.fill")
                             if store.canUndo {
                                 Button("Undo Last Entry") { store.undo() }
-                                    .fontWeight(.semibold)
+                                    .font(Theme.text(.subheadline, .semibold))
                                     .buttonStyle(.plain)
                                     .frame(minHeight: 44)
                                     .contentShape(Rectangle())
                             }
                         }
-                            .font(.subheadline)
+                            .font(Theme.text(.subheadline))
                             .foregroundStyle(Theme.warning)
                             .padding(14)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -232,45 +236,26 @@ struct SheetGrid: View {
 
     private func header(category: ClueEngine.Category, metrics: SheetLayout.Metrics) -> some View {
         HStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: Theme.icon(for: category, in: game.edition))
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 24, height: 26)
-                Text(game.edition.word(for: category).many)
-                    .font(Theme.heading(.headline))
-                    // The column's width is fixed, so past this it's cut off.
-                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
-                    .foregroundStyle(Theme.primaryText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .padding(.leading, SheetLayout.nameLeading - 4)
+            Text(game.edition.word(for: category).many)
+                .font(Theme.heading(.headline))
+                // The column's width is fixed, so past this it's cut off.
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                .foregroundStyle(Theme.primaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            .padding(.leading, SheetLayout.nameLeading)
             .padding(.trailing, 6)
             .frame(width: metrics.nameColumn, alignment: .leading)
             ForEach(game.columns, id: \.self) { i in
                 let isMe = i == game.me
                 let known = sheet.knownCount(owner: i)
                 VStack(spacing: 2) {
-                    Group {
-                        if i == game.pile {
-                            Image(systemName: "rectangle.portrait.on.rectangle.portrait.fill")
-                        } else {
-                            Text(initials(game.ownerName(i)))
-                        }
-                    }
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(isMe ? Theme.onAccent : Theme.secondaryText)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(width: 26, height: 26)
-                        .background(isMe ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.fill),
-                                    in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    PlayerHeading(name: i == game.pile ? nil : initials(game.ownerName(i)), isMe: isMe)
                     // Cards known out of cards held. When they match, the
                     // rest of the column is X'd.
                     Text("\(known)/\(game.handSize(i))")
-                        .font(.system(size: 10, weight: .medium).monospacedDigit())
-                        .foregroundStyle(known == game.handSize(i) ? Theme.has : Theme.secondaryText)
+                        .font(Theme.fixed(11, .medium).monospacedDigit())
+                        .foregroundStyle(known == game.handSize(i) ? Theme.primaryText : Theme.secondaryText)
                         .lineLimit(1)
                 }
                     .frame(width: metrics.square)
@@ -281,7 +266,7 @@ struct SheetGrid: View {
         .frame(height: SheetLayout.headerHeight)
         .background(Theme.card)
         .overlay(alignment: .bottom) {
-            Hairline()
+            Hairline(color: Theme.accent)
         }
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: Theme.cornerRadius,
                                           topTrailingRadius: Theme.cornerRadius,
@@ -302,9 +287,9 @@ struct SheetGrid: View {
             // Generator": one line if it fits, a little smaller if need be,
             // and only then two lines.
             ViewThatFits(in: .horizontal) {
-                Text(card.name).lineLimit(1).font(.system(size: metrics.nameSize))
-                Text(card.name).lineLimit(1).font(.system(size: metrics.nameSize * 0.87))
-                Text(card.name).lineLimit(2).font(.system(size: metrics.nameSize * 0.93))
+                Text(card.name).lineLimit(1).font(Theme.fixed(metrics.nameSize))
+                Text(card.name).lineLimit(1).font(Theme.fixed(metrics.nameSize * 0.87))
+                Text(card.name).lineLimit(2).font(Theme.fixed(metrics.nameSize * 0.93))
                     .minimumScaleFactor(0.8)
             }
                 .foregroundStyle(mark == .crossedOut ? Theme.secondaryText : Theme.primaryText)
@@ -510,22 +495,18 @@ struct SquareView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if mark == .has {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(Theme.has.opacity(0.15))
-                    .padding(3)
-            }
             // Keeps the square its full size while the mark comes and goes.
             Color.clear
             if mark != .unknown {
-                MarkView(mark: mark)
+                MarkView(mark: mark, size: showsTurns ? 24 : 28)
+                    .padding(.horizontal, 3)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.top, showsTurns ? 12 : 0)
+                    .padding(.top, showsTurns ? 14 : 0)
                     .transition(.scale(scale: 0.8).combined(with: .opacity))
             }
             if mark == .unknown && isLikely {
                 Text("?")
-                    .font(.system(size: 17, weight: .bold))
+                    .font(Theme.fixed(18, .semibold))
                     .foregroundStyle(Theme.likely)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.top, showsTurns ? 12 : 0)
@@ -533,12 +514,12 @@ struct SquareView: View {
             if showsTurns {
                 // Turn numbers, small, like pencil marks in the corner.
                 Text(numbers)
-                    .font(.system(size: 10, weight: .bold).monospacedDigit())
+                    .font(Theme.fixed(11.5, .semibold).monospacedDigit())
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                     .contentTransition(.interpolate)
                     .padding(.horizontal, 5)
-                    .padding(.top, 4)
+                    .padding(.top, 3)
             }
         }
         .overlay(alignment: .leading) {
@@ -547,18 +528,49 @@ struct SquareView: View {
     }
 }
 
+/// A player's name over their column: brass for yours. Without a name, it's
+/// the cards put aside.
+struct PlayerHeading: View {
+    let name: String?
+    let isMe: Bool
+
+    var body: some View {
+        Group {
+            if let name {
+                Text(name)
+            } else {
+                Image(systemName: "rectangle.portrait.on.rectangle.portrait.fill")
+            }
+        }
+        .font(Theme.fixed(15, .semibold))
+        .foregroundStyle(isMe ? Theme.accent : Theme.primaryText)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .frame(height: 20)
+    }
+}
+
+/// "Has it" is a solid brass square with a check, and "doesn't" a plain X.
 struct MarkView: View {
     let mark: Mark
+    /// How large the brass square is, where there's room for it.
+    var size: CGFloat = 28
 
     var body: some View {
         switch mark {
         case .has:
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(Theme.has)
+            RoundedRectangle(cornerRadius: size / 4, style: .continuous)
+                .fill(Theme.has)
+                .aspectRatio(1, contentMode: .fit)
+                .frame(maxWidth: size, maxHeight: size)
+                .overlay {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: size * 0.46, weight: .bold))
+                        .foregroundStyle(Theme.onAccent)
+                }
         case .lacks:
             Image(systemName: "xmark")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Theme.secondaryText)
         case .unknown:
             Color.clear
