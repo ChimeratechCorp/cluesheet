@@ -9,6 +9,7 @@ struct HelpView: View {
     }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var page = Page.advanced
 
     var body: some View {
@@ -20,11 +21,19 @@ struct HelpView: View {
             .labelsHidden()
             .padding(.horizontal, SheetLayout.margin)
             .padding(.vertical, 8)
-            NoirForm {
-                switch page {
-                case .advanced: techniques
-                case .tips: tips
-                case .sheet: marks
+            Group {
+                if sizeClass == .regular {
+                    // Unfolded, it fills the screen: half on each side of the fold.
+                    FoldSplit(showsDivider: false) {
+                        NoirForm { first }
+                    } trailing: {
+                        NoirForm { second }
+                    }
+                } else {
+                    NoirForm {
+                        first
+                        second
+                    }
                 }
             }
             // A new page, so it starts at the top.
@@ -39,17 +48,46 @@ struct HelpView: View {
         }
     }
 
-    /// What the solver does, in words and pictures.
+    /// The first half of the page, and the left side when unfolded.
     @ViewBuilder
-    private var techniques: some View {
+    private var first: some View {
+        switch page {
+        case .advanced: techniques(Self.techniqueHalves.first, isLast: false)
+        case .tips: learning
+        case .sheet: marks
+        }
+    }
+
+    @ViewBuilder
+    private var second: some View {
+        switch page {
+        case .advanced: techniques(Self.techniqueHalves.second, isLast: true)
+        case .tips: winning
+        case .sheet: during
+        }
+    }
+
+    /// The sections, split where the two halves are closest in length.
+    private static let techniqueHalves: (first: [String], second: [String]) = {
         let sections = Technique.all.reduce(into: [String]()) { if $0.last != $1.section { $0.append($1.section) } }
+        func count(_ names: some Sequence<String>) -> Int {
+            names.reduce(0) { total, name in total + Technique.all.count { $0.section == name } }
+        }
+        let split = sections.indices.dropFirst().min {
+            abs(count(sections[..<$0]) - count(sections[$0...])) < abs(count(sections[..<$1]) - count(sections[$1...]))
+        } ?? sections.endIndex
+        return (Array(sections[..<split]), Array(sections[split...]))
+    }()
+
+    /// What the solver does, in words and pictures.
+    private func techniques(_ sections: [String], isLast: Bool) -> some View {
         ForEach(sections, id: \.self) { name in
             Section {
                 ForEach(Technique.all.filter { $0.section == name }) { TechniqueRow(technique: $0) }
             } header: {
                 Text(name)
             } footer: {
-                if name == sections.last {
+                if isLast && name == sections.last {
                     Text("These all work on a paper sheet too. The Helper does them for you; turn it off in Settings to work them out yourself.")
                 }
             }
@@ -57,7 +95,7 @@ struct HelpView: View {
     }
 
     @ViewBuilder
-    private var tips: some View {
+    private var learning: some View {
         Section("Learn more each turn") {
             row("scope", Theme.accent, "Test one card at a time",
                 "Name two cards you hold and one you don't. If someone shows a card, it has to be the one you're testing.")
@@ -74,6 +112,10 @@ struct HelpView: View {
             row("sparkle.magnifyingglass", Theme.accent, "When nobody shows a card",
                 "Any of the three that you don't hold is in the envelope, unless your version sets leftover cards aside.")
         }
+    }
+
+    @ViewBuilder
+    private var winning: some View {
         Section("Give away less") {
             row("rectangle.on.rectangle", Theme.accent, "Show the same card again",
                 "If you have to show a card, pick one that player has already seen.")
@@ -99,6 +141,10 @@ struct HelpView: View {
             row("number", Theme.accent, "Small numbers",
                 "Each player's column has its own count: 1 for the first card they showed, 2 for the second. The card they showed is one of the squares with that number. Tap a square to write your own.")
         }
+    }
+
+    @ViewBuilder
+    private var during: some View {
         Section("During the game") {
             row("plus", Theme.accent, "Log each turn", "Pick the three cards and who showed one. The rest is worked out for you.")
             row("hand.tap.fill", Theme.accent, "Or log it on the sheet",

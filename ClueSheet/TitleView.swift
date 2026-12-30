@@ -71,13 +71,13 @@ struct TitleView: View {
                 Button("Settings", systemImage: "gearshape") { showingSettings = true }
             }
         }
-        .sheet(isPresented: $showingSettings) {
+        .fullScreenCover(isPresented: $showingSettings) {
             PopUp { SettingsView() }
         }
-        .sheet(isPresented: $showingHelp) {
+        .fullScreenCover(isPresented: $showingHelp) {
             PopUp { HelpView() }
         }
-        .sheet(isPresented: $showingAbout) {
+        .fullScreenCover(isPresented: $showingAbout) {
             PopUp {
                 AboutView()
                     .toolbar {
