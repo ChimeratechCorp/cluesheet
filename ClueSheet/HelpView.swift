@@ -1,16 +1,17 @@
 import ClueEngine
 import SwiftUI
 
-/// Help, from the title screen or the game's ⋯ menu: the deductions
-/// that solve the sheet, tips on playing, and what every mark means.
+/// Help, from the title screen or the game's ⋯ menu, from the basics up: how
+/// the sheet works, tips on taking notes and playing, then the deductions
+/// that solve it.
 struct HelpView: View {
     private enum Page: String, CaseIterable {
-        case advanced = "Advanced", tips = "Tips", sheet = "The Sheet"
+        case sheet = "The Sheet", tips = "Tips", advanced = "Advanced"
     }
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var page = Page.advanced
+    @State private var page = Page.sheet
 
     var body: some View {
         VStack(spacing: 0) {
@@ -52,18 +53,18 @@ struct HelpView: View {
     @ViewBuilder
     private var first: some View {
         switch page {
+        case .sheet: basics
+        case .tips: noteTaking
         case .advanced: techniques(Self.techniqueHalves.first, isLast: false)
-        case .tips: learning
-        case .sheet: marks
         }
     }
 
     @ViewBuilder
     private var second: some View {
         switch page {
+        case .sheet: extras
+        case .tips: playing
         case .advanced: techniques(Self.techniqueHalves.second, isLast: true)
-        case .tips: winning
-        case .sheet: during
         }
     }
 
@@ -94,66 +95,89 @@ struct HelpView: View {
         }
     }
 
+    /// Filling in the sheet, and reading it.
     @ViewBuilder
-    private var learning: some View {
-        Section("Learn more each turn") {
-            row("scope", Theme.accent, "Test one card at a time",
-                "Name two cards you hold and one you don't. If someone shows a card, it has to be the one you're testing.")
-            row("hand.raised.fill", Theme.accent, "Watch who passes",
-                "A player who can't show a card has none of the three. That's three X's, as useful as seeing a card.")
-            row("arrow.trianglehead.clockwise", Theme.accent, "Think about seat order",
-                "The next player answers first. To hear from someone further around, name cards the players before them don't have.")
-            row("eye.fill", Theme.accent, "Listen on every turn",
-                "Log other players' turns too. Who showed a card, and who couldn't, solves more squares than your own turns do.")
+    private var basics: some View {
+        Section("Fill it in") {
+            row("plus", Theme.accent, "Log each turn",
+                "Tap +, pick the three cards and who showed one. The rest is worked out for you.")
+            row("hand.tap.fill", Theme.accent, "Or log it on the sheet",
+                "Tap the name of whoever is asking. Then tap the three cards in the column of whoever showed one. Everyone in between gets X's.")
+            row("square.grid.3x3.fill", Theme.accent, "Tap any square",
+                "Say they have the card or don't, or write a small number. Tap it again to change it, or to see why it's marked.")
+            row("scribble", Theme.primaryText, "Tap a card name",
+                "Mark it up yourself: once crosses it out, twice circles it, a third time clears it.")
         }
-        Section("Read the sheet") {
-            row("number", Theme.accent, "Chase the small numbers",
-                "One of the squares with the same number in a player's column is a card they showed. Rule out the others and you have it.")
-            row("sparkle.magnifyingglass", Theme.accent, "When nobody shows a card",
-                "Any of the three that you don't hold is in the envelope, unless your version sets leftover cards aside.")
+        Section("What the marks mean") {
+            row("checkmark.square.fill", Theme.has, "They have it",
+                "A solid brass check means that player holds the card.")
+            row("xmark", Theme.secondaryText, "They don't",
+                "An X means that player can't have it.")
+            row("questionmark", Theme.likely, "They probably do",
+                "An orange ? is a good guess, not proof.")
+            row("number", Theme.accent, "Small numbers",
+                "Each player's column has its own count: 1 for the first card they showed, 2 for the second. The card is one of the squares with that number.")
+            row("circle", Theme.accent, "Circled and crossed out names",
+                "A circled name must be the answer. A crossed out one can't be.")
         }
     }
 
+    /// The buttons around it.
     @ViewBuilder
-    private var winning: some View {
-        Section("Give away less") {
-            row("rectangle.on.rectangle", Theme.accent, "Show the same card again",
-                "If you have to show a card, pick one that player has already seen.")
+    private var extras: some View {
+        Section("Handy during a game") {
+            row("note.text", Theme.accent, "Notes",
+                "A blank page for hunches. Unfolded, it sits beside the sheet.")
+            row("lightbulb.fill", Theme.likely, "Tips",
+                "What to ask next in this game, and why.")
+            row("clock", Theme.accent, "History",
+                "Every turn you logged. Swipe one to delete a mistake.")
+            row("arrow.uturn.backward", Theme.accent, "Undo",
+                "The curved arrow takes back your last entry.")
+            row("eye.slash", Theme.accent, "Hide the sheet",
+                "Tap the eye to cover everything when someone leans over. Tap anywhere to bring it back.")
+            row("wand.and.stars", Theme.accent, "The Helper",
+                "It fills in whatever your entries prove. Turn it off in the ⋯ menu to work it all out yourself.")
+        }
+    }
+
+    /// Tips on taking notes.
+    @ViewBuilder
+    private var noteTaking: some View {
+        Section("Take better notes") {
+            row("ear.fill", Theme.accent, "Write down every turn",
+                "Log other players' turns too. Who showed a card, and who couldn't, solves more squares than your own turns do.")
+            row("hand.raised.fill", Theme.accent, "Watch who passes",
+                "A player who can't show a card has none of the three. That's three X's, as useful as seeing a card.")
+            row("number", Theme.accent, "Chase the small numbers",
+                "One of the squares with the same number in a player's column is a card they showed. Rule out the others and you have it.")
+            row("rectangle.on.rectangle", Theme.accent, "Remember what you've shown",
+                "When you show a card, jot down which one and who saw it. If they ask again, show them the same one.")
+            row("note.text", Theme.accent, "Keep hunches in Notes",
+                "A player who keeps naming a card is either hunting for it or holding it. Write it down, and keep the sheet for what you know.")
+            row("checkmark.circle", Theme.accent, "Fix slips right away",
+                "If something doesn't add up, look through History first. One wrong entry can throw off other squares.")
+        }
+    }
+
+    /// Tips on playing.
+    @ViewBuilder
+    private var playing: some View {
+        Section("Ask better questions") {
+            row("scope", Theme.accent, "Test one card at a time",
+                "Name two cards you hold and one you don't. If someone shows a card, it has to be the one you're testing.")
+            row("arrow.trianglehead.clockwise", Theme.accent, "Think about seat order",
+                "The next player answers first. To hear from someone further around, name cards the players before them don't have.")
+            row("sparkle.magnifyingglass", Theme.accent, "When nobody shows a card",
+                "Any of the three that you don't hold is in the envelope, unless your version sets leftover cards aside.")
             row("theatermasks.fill", Theme.accent, "Bluff with your own cards",
                 "Name a card you hold now and then. Others may think it's in the envelope and waste turns on it.")
-            row("ear.fill", Theme.accent, "Notice what others repeat",
-                "A player who keeps naming a card is either hunting for it or holding it. Your sheet often tells you which.")
         }
         Section("Win the race") {
             row("house.fill", Theme.accent, "Start on the rooms early",
                 "There are usually more rooms than anything else, and you have to be in a room to ask about it.")
             row("flag.checkered", Theme.accent, "Know when to guess",
                 "A wrong accusation puts you out, so wait until you're sure. If someone else is about to win and only a few answers are left, a guess can be worth it.")
-        }
-    }
-
-    @ViewBuilder
-    private var marks: some View {
-        Section("On the sheet") {
-            row("checkmark.square.fill", Theme.has, "Has the card", "Tap any square to enter what you know.")
-            row("xmark", Theme.secondaryText, "Doesn't have it", "Tap the square to see why.")
-            row("questionmark", Theme.likely, "Probably has it", "A good guess, not proof.")
-            row("number", Theme.accent, "Small numbers",
-                "Each player's column has its own count: 1 for the first card they showed, 2 for the second. The card they showed is one of the squares with that number. Tap a square to write your own.")
-            row("scribble", Theme.primaryText, "Card names", "The Helper circles a name once it must be the answer and crosses it out once it can't be. Tap any other name to mark it yourself: cross out, circle, then clear.")
-        }
-    }
-
-    @ViewBuilder
-    private var during: some View {
-        Section("During the game") {
-            row("plus", Theme.accent, "Log each turn", "Pick the three cards and who showed one. The rest is worked out for you.")
-            row("hand.tap.fill", Theme.accent, "Or log it on the sheet",
-                "Tap the name of whoever is asking. Then tap the three cards in the column of whoever showed one. Everyone in between gets X's.")
-            row("lightbulb.fill", Theme.likely, "Tips", "What to ask next in this game, and why.")
-            row("clock", Theme.accent, "History", "Swipe an entry to delete a mistake.")
-            row("eye.slash", Theme.accent, "Hide the sheet", "Tap the eye to cover everything when someone leans over. Tap anywhere to bring it back.")
-            row("arrow.uturn.backward", Theme.accent, "Undo", "Take back your last entry with the curved arrow.")
         }
     }
 
