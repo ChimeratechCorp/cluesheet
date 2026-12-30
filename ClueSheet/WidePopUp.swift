@@ -62,7 +62,7 @@ private struct WideCard<Content: View>: View {
     var body: some View {
         GeometryReader { safe in
             let margins = margins(clearOf: safe.safeAreaInsets)
-            let shape = UnevenRoundedRectangle(cornerRadii: corners, style: .continuous)
+            let shape = UnevenRoundedRectangle(cornerRadii: corners(isSideways: safe.size.width > safe.size.height), style: .continuous)
             ZStack {
                 Color.black.opacity(isUp ? 0.22 : 0)
                     .onTapGesture(perform: close)
@@ -125,10 +125,12 @@ private struct WideCard<Content: View>: View {
             }
     }
 
-    private var corners: RectangleCornerRadii {
+    /// Folded, it follows the phone: nearly square along the hinge, round on
+    /// the other side.
+    private func corners(isSideways: Bool) -> RectangleCornerRadii {
         isWide
             ? RectangleCornerRadii(topLeading: 28, bottomLeading: 28, bottomTrailing: 28, topTrailing: 28)
-            : RectangleCornerRadii(topLeading: 12, topTrailing: 44)
+            : RectangleCornerRadii(topLeading: isSideways ? 44 : 12, topTrailing: 44)
     }
 
     /// Unfolded, the same on both sides, so the card's middle is on the fold,
