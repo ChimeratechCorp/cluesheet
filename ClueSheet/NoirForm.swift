@@ -81,9 +81,11 @@ struct PickRow<Value: Hashable, Options: View>: View {
         } else {
             HStack(spacing: 12) {
                 label
-                    .layoutPriority(1)
+                    .layoutPriority(2)
                 Spacer(minLength: 0)
                 menu(alignment: .trailing)
+                    // Ahead of the spacer, so it wraps only when it must.
+                    .layoutPriority(1)
                     .padding(.vertical, -6)
             }
         }
@@ -111,7 +113,9 @@ struct PickRow<Value: Hashable, Options: View>: View {
             }
             .font(Theme.text(.body))
             .foregroundStyle(Theme.accent)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: alignment)
+            // On the right it stays as narrow as its words, so the menu
+            // opens beside them.
+            .frame(maxWidth: alignment == .leading ? .infinity : nil, minHeight: 44, alignment: alignment)
             .contentShape(Rectangle())
         }
         .accessibilityLabel(title)
