@@ -21,7 +21,7 @@ private struct SheetCover: View {
     let show: () -> Void
 
     /// Seconds.
-    private static let hold = 3.0
+    private static let hold = 1.5
     /// Points a finger may drift.
     private static let drift = 40.0
     @State private var pressedAt: Date?
@@ -35,7 +35,7 @@ private struct SheetCover: View {
                 ring
                 VStack(spacing: 4) {
                     Text("Sheet hidden").font(Theme.heading(.title2))
-                    Text("Hold for 3 seconds to show it")
+                    Text("Hold to show it")
                         .font(Theme.text(.subheadline))
                         .foregroundStyle(Theme.secondaryText)
                 }

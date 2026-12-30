@@ -90,7 +90,7 @@ struct HelpView: View {
             row("xmark.seal.fill", Theme.accent, "Someone guessed wrong?",
                 "Tap +, then Wrong accusation. It helps narrow down the answer.")
             row("eye.slash", Theme.accent, "Hide the sheet",
-                "Tap the eye to cover everything when someone leans over. Hold the screen for 3 seconds to bring it back.")
+                "Tap the eye to cover everything when someone leans over. Hold the screen until the ring fills to bring it back.")
             row("sidebar.left", Theme.accent, "Make the sheet bigger",
                 "Unfolded, tap the button in the top left corner to slide Notes, History and Tips away. Tap it again to bring them back.")
             row("paintpalette", Theme.accent, "Give a player a color",

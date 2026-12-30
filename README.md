@@ -32,7 +32,7 @@ what.
 - **Log a turn on the sheet:** tap the name of whoever is asking, then the three cards in
   the column of whoever showed one. Players in between get an X on all three.
 - **Hide the sheet:** the eye in the toolbar covers the sheet and notes at once. Hold
-  the cover for 3 seconds to bring them back.
+  the cover for a moment to bring them back.
 - **Bigger sheet:** unfolded, the button in the top left corner slides Notes, History
   and Tips away, and the sheet fills the screen.
 - **Player colors:** tap a player's name, then the small color wheel.
