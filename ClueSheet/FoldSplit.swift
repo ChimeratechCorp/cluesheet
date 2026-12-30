@@ -24,6 +24,7 @@ struct FoldSplit<Leading: View, Trailing: View>: View {
     var collapsedWidth: CGFloat?
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The most room the gap between the panes takes, even if the fold
     /// region reported is wider.
@@ -37,7 +38,10 @@ struct FoldSplit<Leading: View, Trailing: View>: View {
                     .frame(width: max(0, gap.minX))
                     // Off the screen, but still there, so it comes back as it was.
                     .offset(x: collapsedWidth == nil ? 0 : -gap.minX - proxy.safeAreaInsets.leading)
-                    .opacity(collapsedWidth == nil ? 1 : 0)
+                    // Gone before the trailing pane's text gets in its way.
+                    .animation(.easeOut(duration: collapsedWidth == nil ? 0.35 : 0.04)) {
+                        $0.opacity(collapsedWidth == nil ? 1 : 0)
+                    }
                     .disabled(collapsedWidth != nil)
                     .accessibilityHidden(collapsedWidth != nil)
                     .frame(width: collapsedWidth ?? max(0, gap.minX), alignment: .leading)
@@ -50,8 +54,31 @@ struct FoldSplit<Leading: View, Trailing: View>: View {
                 .frame(width: collapsedWidth == nil ? gap.width : 0)
                 trailing
                     .frame(width: max(0, proxy.size.width - (collapsedWidth ?? gap.maxX)))
+                    // Its new size all at once, then slid as one piece: names
+                    // and marks drift apart if each goes to its new place.
+                    .keyframeAnimator(initialValue: Slide(), trigger: collapsedWidth) { content, slide in
+                        // Faded as one picture, or rows scrolled up behind the
+                        // title show through what covers them.
+                        content.compositingGroup().opacity(slide.opacity).offset(x: slide.x)
+                    } keyframes: { _ in
+                        KeyframeTrack(\.opacity) {
+                            MoveKeyframe(0.45)
+                            LinearKeyframe(1, duration: 0.35, timingCurve: .easeOut)
+                        }
+                        KeyframeTrack(\.x) {
+                            MoveKeyframe(reduceMotion ? 0 : collapsedWidth == nil ? -60 : 60)
+                            LinearKeyframe(0, duration: 0.35, timingCurve: .easeOut)
+                        }
+                    }
+                    .transaction(value: collapsedWidth) { $0.animation = nil }
             }
         }
+    }
+
+    /// How far the trailing pane is from its place as it changes size.
+    private struct Slide {
+        var opacity = 1.0
+        var x: CGFloat = 0
     }
 
     /// Where the gap between the panes goes, across the view's width.

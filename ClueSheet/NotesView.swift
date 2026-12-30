@@ -86,19 +86,16 @@ struct SidePanel: View {
     }
 
     @Binding var tab: Tab
-    /// Slides it away.
-    let collapse: () -> Void
 
     var body: some View {
         VStack(spacing: 12) {
-            HStack(spacing: 4) {
-                PanelButton("Hide notes, history and tips", icon: "sidebar.left", action: collapse)
-                Picker("Show", selection: $tab) {
-                    ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
+            Picker("Show", selection: $tab) {
+                ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
-            .padding(.leading, PanelRail.inset)
+            .pickerStyle(.segmented)
+            .frame(height: 44)
+            // The button that slides the panel away goes here (see PanelRail).
+            .padding(.leading, PanelRail.width + 4)
             .padding(.trailing, SheetLayout.margin)
             Group {
                 switch tab {
@@ -117,22 +114,30 @@ struct SidePanel: View {
     }
 }
 
-/// What's left of the panel while it's away: the button that brings it back,
-/// in the same place, and one for each part of it.
+/// The button that slides the panel away and back, which never moves, and
+/// while the panel is away, one for each part of it.
 struct PanelRail: View {
     /// Clear of the screen's round corner.
     static let inset: CGFloat = 8
     static let top: CGFloat = 4
     static let width: CGFloat = 44 + inset
 
-    /// Opens the panel, at one of its parts if given.
-    let open: (SidePanel.Tab?) -> Void
+    let isOpen: Bool
+    let toggle: () -> Void
+    /// Opens the panel at one of its parts.
+    let open: (SidePanel.Tab) -> Void
 
     var body: some View {
         VStack(spacing: 4) {
-            PanelButton("Show notes, history and tips", icon: "sidebar.left") { open(nil) }
-            ForEach(SidePanel.Tab.allCases, id: \.self) { tab in
-                PanelButton(tab.rawValue, icon: tab.icon) { open(tab) }
+            PanelButton(isOpen ? "Hide notes, history and tips" : "Show notes, history and tips",
+                        icon: "sidebar.left", action: toggle)
+            if !isOpen {
+                ForEach(SidePanel.Tab.allCases, id: \.self) { tab in
+                    PanelButton(tab.rawValue, icon: tab.icon) { open(tab) }
+                }
+                // Only while the panel is out of the way.
+                .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.08)),
+                                        removal: .opacity.animation(.easeOut(duration: 0.08))))
             }
         }
         .padding(.leading, Self.inset)

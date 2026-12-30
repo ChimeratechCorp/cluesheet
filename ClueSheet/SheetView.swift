@@ -40,17 +40,14 @@ struct SheetView: View {
                 if wide {
                     let showsPanel = settings.showsPanel
                     FoldSplit(collapsedWidth: showsPanel ? nil : PanelRail.width) {
-                        SidePanel(tab: $panelTab) { showPanel(false) }
+                        SidePanel(tab: $panelTab)
                     } trailing: {
                         SheetGrid(game: game, sheet: sheet, isRoomy: !showsPanel, numbering: $numbering, draft: $store.draft)
                     }
                     .overlay(alignment: .topLeading) {
-                        if !showsPanel {
-                            PanelRail { tab in
-                                if let tab { panelTab = tab }
-                                showPanel(true)
-                            }
-                            .transition(.opacity)
+                        PanelRail(isOpen: showsPanel, toggle: { showPanel(!showsPanel) }) { tab in
+                            panelTab = tab
+                            showPanel(true)
                         }
                     }
                 } else {
@@ -205,7 +202,9 @@ enum SheetLayout {
         let count = CGFloat(max(owners, 1))
         if isRoomy {
             let names = min(240, max(min(widestNames, inner * 0.36), inner - count * 72))
-            return Metrics(nameColumn: names, square: max(smallestSquare, (inner - names) / count), nameSize: 20, scale: 1.2)
+            // Whole points, or the line beside a square can round away to nothing.
+            let square = max(smallestSquare, ((inner - names) / count).rounded(.down))
+            return Metrics(nameColumn: max(narrowestNames, inner - square * count), square: square, nameSize: 20, scale: roomyScale)
         }
         let names = min(widestNames, max(narrowestNames, inner - count * comfortableSquare))
         let square = min(largestSquare, max(smallestSquare, (inner - names) / count))
@@ -213,6 +212,38 @@ enum SheetLayout {
         let nameColumn = max(narrowestNames, inner - square * count)
         return Metrics(nameColumn: nameColumn, square: square, nameSize: nameColumn >= 150 ? 17 : 15)
     }
+
+    static let roomyScale: CGFloat = 1.2
+    /// Space above the first card, and after each one.
+    static let topPadding: CGFloat = 8
+    static let sectionGap: CGFloat = 16
+
+    /// How far to scroll at one scale to have the same row under the pinned
+    /// header as `offset` has at another. Headers and rows scale, gaps don't.
+    static func offset(_ offset: CGFloat, rows: [Int], from old: CGFloat, to new: CGFloat) -> CGFloat {
+        guard offset > 0 else { return offset }
+        // Just under the header, from the top of the first card.
+        var left = offset + headerHeight * old - topPadding
+        var result = topPadding - headerHeight * new
+        for count in rows {
+            let height = headerHeight + CGFloat(count) * rowHeight
+            result += min(left, height * old) / old * new
+            left -= height * old
+            guard left > 0 else { break }
+            result += min(left, sectionGap)
+            left -= sectionGap
+            guard left > 0 else { break }
+        }
+        return max(0, result + max(0, left))
+    }
+}
+
+/// Where the sheet is scrolled to. A class, so scrolling doesn't redraw it.
+private final class SheetPlace {
+    var offset: CGFloat = 0
+    /// Where it was before its size last changed, unless it's been scrolled
+    /// since. The smaller sheet may end before it gets to the same row.
+    var before: CGFloat?
 }
 
 /// The grid itself: a card per category, a row per card, a column per player.
@@ -230,6 +261,8 @@ struct SheetGrid: View {
     @State private var explaining: Card?
     /// The turn being logged on the sheet, if any.
     @Binding var draft: TurnDraft?
+    @State private var scroll = ScrollPosition()
+    @State private var place = SheetPlace()
 
     var body: some View {
         let pencilMarks = game.pencilMarks()
@@ -264,15 +297,23 @@ struct SheetGrid: View {
                                 row(card: card, pencilMarks: pencilMarks, metrics: metrics,
                                     isFirst: index == 0, isLast: index == cards.count - 1)
                             }
-                            Color.clear.frame(height: 16)
+                            Color.clear.frame(height: SheetLayout.sectionGap)
                         } header: {
                             header(category: category, metrics: metrics)
                         }
                     }
                 }
                 .padding(.horizontal, SheetLayout.margin)
-                .padding(.vertical, 8)
+                .padding(.vertical, SheetLayout.topPadding)
             }
+            .scrollPosition($scroll)
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
+                place.offset = offset
+            }
+            .onScrollPhaseChange { _, phase in
+                if phase != .idle { place.before = nil }
+            }
+            .onChange(of: isRoomy) { keepPlace() }
         }
         .cleanTop()
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -290,6 +331,16 @@ struct SheetGrid: View {
         } message: { card in
             Text(verdict(on: card))
         }
+    }
+
+    /// The same card stays at the top when the sheet changes size.
+    private func keepPlace() {
+        let rows = ClueEngine.Category.allCases.map { game.edition.cards(in: $0).count }
+        let old = isRoomy ? 1 : SheetLayout.roomyScale, new = isRoomy ? SheetLayout.roomyScale : 1
+        let from = place.offset
+        let target = place.before ?? SheetLayout.offset(from, rows: rows, from: old, to: new)
+        place.before = from
+        scroll.scrollTo(y: target)
     }
 
     private var isExplaining: Binding<Bool> {
@@ -743,6 +794,9 @@ struct SquareView: View {
                     .padding(.top, 3)
             }
         }
+        // In a very wide square, the numbers stay near the mark.
+        .frame(maxWidth: 96)
+        .frame(maxWidth: .infinity)
         .overlay(alignment: .leading) {
             Hairline(axis: .vertical)
         }
