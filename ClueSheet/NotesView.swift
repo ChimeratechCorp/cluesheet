@@ -9,6 +9,8 @@ struct NotesView: View {
     /// True when shown on the left half of a wide screen rather than as a pop-up.
     var embedded = false
 
+    @FocusState private var isTyping: Bool
+
     var body: some View {
         if embedded {
             editor
@@ -29,6 +31,17 @@ struct NotesView: View {
     private var editor: some View {
         @Bindable var store = store
         return TextEditor(text: $store.notes)
+            .focused($isTyping)
+            // Return starts a new line here, so hiding the keyboard needs
+            // its own button. Dragging down over the notes works too.
+            .scrollDismissesKeyboard(.interactively)
+            .scrollBounceBehavior(.always)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Hide Keyboard", systemImage: "keyboard.chevron.compact.down") { isTyping = false }
+                }
+            }
             .font(.body)
             .scrollContentBackground(.hidden)
             .padding(.horizontal, 12)
