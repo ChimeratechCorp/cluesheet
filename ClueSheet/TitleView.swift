@@ -63,10 +63,11 @@ struct TitleView: View {
         .background { NightBackdrop().ignoresSafeArea() }
         .containerBackground(Theme.night, for: .navigation)
         // Always night here, whatever the rest of the app is set to.
-        .toolbarColorScheme(.dark, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar, .bottomBar)
         .environment(\.colorScheme, .dark)
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
+            // Low by the thumb, like the sheet's own bar.
+            ToolbarItemGroup(placement: .bottomBar) {
                 Button("Help and tips", systemImage: "questionmark") { showingHelp = true }
                 Button("Settings", systemImage: "gearshape") { showingSettings = true }
             }

@@ -58,7 +58,7 @@ private struct CoveredWhenHidden: ViewModifier {
                     SheetCover { store.isHidden = false }
                 }
             }
-            .toolbarColorScheme(isHidden ? .dark : nil, for: .navigationBar)
+            .toolbarColorScheme(isHidden ? .dark : nil, for: .navigationBar, .bottomBar)
     }
 }
 
