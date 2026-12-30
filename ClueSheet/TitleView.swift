@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The title screen: the name, Continue, New Game, About, help, and a cog
 /// for settings.
-/// A giant fingerprint fills the dark behind them. Unfolded, nothing sits on
+/// A giant fingerprint fills the screen behind them. Unfolded, nothing sits on
 /// the fold: the name goes on one side and the buttons on the other.
 struct TitleView: View {
     let resume: () -> Void
@@ -10,7 +10,6 @@ struct TitleView: View {
 
     @Environment(GameStore.self) private var store
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.toolbarVerticalEdge) private var barEdge
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -61,17 +60,13 @@ struct TitleView: View {
                 }
             }
         }
-        .background { NightBackdrop().ignoresSafeArea() }
-        .containerBackground(Theme.night, for: .navigation)
-        // Always night here, whatever the rest of the app is set to.
-        // With nothing at its top the bar counts as hidden, and stays light.
+        .background { PrintBackdrop().ignoresSafeArea() }
+        .containerBackground(Theme.background, for: .navigation)
+        // With nothing at its top the bar would hide, and the name move up.
         .toolbarVisibility(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar, .bottomBar)
-        .environment(\.colorScheme, .dark)
         .toolbar {
-            // Low by the thumb, like the sheet's own bar. A bar across the
-            // bottom can't be kept dark, so there they go on top.
-            ToolbarItemGroup(placement: barEdge == nil ? .primaryAction : .bottomBar) {
+            // Low by the thumb, like the sheet's own bar.
+            ToolbarItemGroup(placement: .bottomBar) {
                 Button("Help and tips", systemImage: "questionmark") { showingHelp = true }
                 Button("Settings", systemImage: "gearshape") { showingSettings = true }
             }

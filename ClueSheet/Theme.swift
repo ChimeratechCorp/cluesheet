@@ -34,10 +34,10 @@ enum Theme {
     /// Behind the white of a swipe's Delete button, in both modes.
     static let deleteAction = dynamic(light: 0xA3262E, dark: 0xB3363E)
 
-    /// The title screen, dark whatever the rest of the app is set to, and
-    /// the ridges of the print on it.
+    /// The ridges of the print on the title screen.
+    static let ridge = dynamic(light: 0xDEDBD3, dark: 0x2B2D31)
+    /// Over a hidden sheet, dark whatever the rest of the app is set to.
     static let night = Color(rgb(0x08090A))
-    static let ridge = Color(rgb(0x2B2D31))
 
     /// Corner radius of the cards and wide buttons.
     static let cornerRadius: CGFloat = 14
@@ -174,7 +174,7 @@ struct NoirButtonStyle: ButtonStyle {
     }
 }
 
-/// The fingerprint from the app icon, drawn huge across the dark.
+/// The fingerprint from the app icon, drawn huge.
 struct FingerprintBackdrop: View {
     /// The middle of the print's arches, and how much larger than drawn.
     let center: CGPoint
@@ -213,14 +213,14 @@ struct FingerprintBackdrop: View {
                                style: StrokeStyle(lineWidth: 20, lineCap: .round, lineJoin: .round, dash: ridge.gaps))
             }
         }
-        .background(Theme.night)
+        .background(Theme.background)
         .accessibilityHidden(true)
     }
 }
 
-/// The print on the dark, running off the edges, whichever way the phone is
-/// held: behind the title screen, and over a hidden sheet.
-struct NightBackdrop: View {
+/// The print running off the edges, whichever way the phone is held: behind
+/// the title screen, and over a hidden sheet.
+struct PrintBackdrop: View {
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size

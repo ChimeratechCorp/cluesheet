@@ -21,7 +21,7 @@ private struct SheetCover: View {
     var body: some View {
         Button(action: show) {
             ZStack {
-                NightBackdrop()
+                PrintBackdrop()
                 VStack(spacing: 4) {
                     Text("Sheet hidden").font(Theme.heading(.title2))
                     Text("Tap anywhere to show it")
