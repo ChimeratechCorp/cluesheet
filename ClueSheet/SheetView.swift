@@ -204,7 +204,7 @@ enum SheetLayout {
         let inner = max(0, width - 2 * margin)
         let count = CGFloat(max(owners, 1))
         if isRoomy {
-            let names = min(240, max(widestNames, inner * 0.28))
+            let names = min(240, max(min(widestNames, inner * 0.36), inner - count * 72))
             return Metrics(nameColumn: names, square: max(smallestSquare, (inner - names) / count), nameSize: 20, scale: 1.2)
         }
         let names = min(widestNames, max(narrowestNames, inner - count * comfortableSquare))
@@ -232,9 +232,9 @@ struct SheetGrid: View {
     @Binding var draft: TurnDraft?
 
     var body: some View {
+        let pencilMarks = game.pencilMarks()
         GeometryReader { proxy in
             let metrics = SheetLayout.metrics(width: proxy.size.width, owners: game.columns.count, isRoomy: isRoomy)
-            let pencilMarks = game.pencilMarks()
             ScrollView {
                 LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
                     if let problem = sheet.contradiction {

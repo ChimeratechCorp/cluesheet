@@ -22,7 +22,9 @@ private struct SheetCover: View {
 
     /// Seconds.
     private static let hold = 3.0
-    @State private var isHolding = false
+    @State private var pressedAt: Date?
+    private var isHolding: Bool { pressedAt != nil }
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
@@ -43,7 +45,8 @@ private struct SheetCover: View {
         }
         .contentShape(Rectangle())
         // Room for a finger to drift a little.
-        .onLongPressGesture(minimumDuration: Self.hold, maximumDistance: 40, perform: show) { isHolding = $0 }
+        .onLongPressGesture(minimumDuration: Self.hold, maximumDistance: 40, perform: show) { pressedAt = $0 ? .now : nil }
+        .onChange(of: scenePhase) { pressedAt = nil }
         .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .ignore)
@@ -59,14 +62,17 @@ private struct SheetCover: View {
     private var ring: some View {
         ZStack {
             Circle().stroke(Theme.separator, lineWidth: 5)
-            Circle()
-                .trim(from: 0, to: isHolding ? 1 : 0)
-                .stroke(Theme.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(isHolding ? .linear(duration: Self.hold) : .easeOut(duration: 0.25), value: isHolding)
-                // A round end would show as a dot before it starts.
-                .opacity(isHolding ? 1 : 0)
-                .animation(isHolding ? nil : .easeOut(duration: 0.25), value: isHolding)
+            // By the clock, so it keeps pace with the hold even right after
+            // a tap: an animation would still be finishing the last one.
+            TimelineView(.animation(paused: !isHolding)) { context in
+                let filled = pressedAt.map { min(1, max(0, context.date.timeIntervalSince($0) / Self.hold)) } ?? 0
+                Circle()
+                    .trim(from: 0, to: filled)
+                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    // A round end would show as a dot before it starts.
+                    .opacity(filled > 0 ? 1 : 0)
+            }
             Image(systemName: "eye")
                 .font(.system(size: 26, weight: .medium))
                 .foregroundStyle(isHolding ? Theme.accent : Theme.secondaryText)

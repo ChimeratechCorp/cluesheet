@@ -32,7 +32,7 @@ final class AppSettings {
     /// Whether Notes, History and Tips sit beside the sheet on the unfolded
     /// screen. Without them the sheet has the whole width.
     var showsPanel: Bool { didSet { save(showsPanel, "showsPanel") } }
-    /// The colors picked for players, by seat (see PlayerColor.swift).
+    /// The colors picked for players, by name (see PlayerColor.swift).
     var playerColors: [String: String] { didSet { save(playerColors, "playerColors") } }
     var haptics: Bool { didSet { save(haptics, "haptics") } }
     var appearance: Appearance {

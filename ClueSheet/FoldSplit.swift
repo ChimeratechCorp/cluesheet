@@ -38,7 +38,7 @@ struct FoldSplit<Leading: View, Trailing: View>: View {
                     // Off the screen, but still there, so it comes back as it was.
                     .offset(x: collapsedWidth == nil ? 0 : -gap.minX - proxy.safeAreaInsets.leading)
                     .opacity(collapsedWidth == nil ? 1 : 0)
-                    .allowsHitTesting(collapsedWidth == nil)
+                    .disabled(collapsedWidth != nil)
                     .accessibilityHidden(collapsedWidth != nil)
                     .frame(width: collapsedWidth ?? max(0, gap.minX), alignment: .leading)
                 ZStack {

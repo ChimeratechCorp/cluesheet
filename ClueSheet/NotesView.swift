@@ -145,12 +145,14 @@ private struct PanelButton: View {
     }
 
     var body: some View {
-        Button(title, systemImage: icon, action: action)
-            .labelStyle(.iconOnly)
-            .font(.system(size: 19, weight: .medium))
-            .foregroundStyle(Theme.secondaryText)
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
-            .buttonStyle(.plain)
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(Theme.secondaryText)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 }

@@ -1,8 +1,10 @@
 import ClueEngine
+import Foundation
 import SwiftUI
 
 /// A color for one player's name and small numbers. All dark enough to read
-/// on a light sheet, light enough on a dark one, and in step with the brass.
+/// on a light sheet and light enough on a dark one. Neighbors differ in
+/// lightness too, for anyone who can't tell the hues apart.
 enum PlayerColor: String, CaseIterable {
     case brass, pink, red, slate, green, teal, blue, purple
 
@@ -12,12 +14,12 @@ enum PlayerColor: String, CaseIterable {
         switch self {
         case .brass: Theme.accent
         case .pink: Theme.dynamic(light: 0xA3336F, dark: 0xEE94C2)
-        case .red: Theme.dynamic(light: 0xA83240, dark: 0xF09090)
-        case .slate: Theme.dynamic(light: 0x56606B, dark: 0xA9B4C0)
+        case .red: Theme.dynamic(light: 0x7A1F1F, dark: 0xE5685C)
+        case .slate: Theme.dynamic(light: 0x6B747D, dark: 0x8E98A4)
         case .green: Theme.dynamic(light: 0x2C6B45, dark: 0x7CC79A)
-        case .teal: Theme.dynamic(light: 0x0F676C, dark: 0x6CC5C9)
-        case .blue: Theme.dynamic(light: 0x2A5CA8, dark: 0x86B2F2)
-        case .purple: Theme.dynamic(light: 0x6B47A8, dark: 0xBBA0F0)
+        case .teal: Theme.dynamic(light: 0x1B7F86, dark: 0x5FD6DC)
+        case .blue: Theme.dynamic(light: 0x2F66C4, dark: 0x7FB0F7)
+        case .purple: Theme.dynamic(light: 0x5A2A94, dark: 0xA684EE)
         }
     }
 }
@@ -26,18 +28,22 @@ extension AppSettings {
     /// Nil until one is picked, and for cards put aside.
     func color(of player: Int, in game: Game) -> PlayerColor? {
         guard player != game.pile else { return nil }
-        return playerColors[seat(of: player, in: game)].flatMap(PlayerColor.init)
+        return playerColors[key(for: player, in: game)].flatMap(PlayerColor.init)
     }
 
     func setColor(_ color: PlayerColor, of player: Int, in game: Game) {
-        playerColors[seat(of: player, in: game)] = color == .brass ? nil : color.rawValue
+        playerColors[key(for: player, in: game)] = color.rawValue
     }
 
-    /// Counted around the table from you, so the same people keep their
-    /// colors in the next game.
-    private func seat(of player: Int, in game: Game) -> String {
-        let count = game.players.count
-        return String((player - game.me + count) % count)
+    /// You, or a name, so people keep their colors in the next game wherever
+    /// they sit. The number tells two with the same name apart.
+    private func key(for player: Int, in game: Game) -> String {
+        guard player != game.me else { return "me" }
+        func name(_ i: Int) -> String {
+            game.players[i].name.trimmingCharacters(in: .whitespaces).lowercased()
+        }
+        let earlier = (0..<player).filter { $0 != game.me && name($0) == name(player) }.count
+        return "\(name(player))#\(earlier)"
     }
 }
 
