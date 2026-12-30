@@ -92,12 +92,14 @@ final class GameStore {
     private var past: [Game] = []
     var canUndo: Bool { draft != nil || !past.isEmpty }
 
-    /// Drops the turn being logged, if there is one, before touching anything
-    /// already saved.
+    /// The Undo button: drops the turn being logged, if there is one, before
+    /// touching anything already saved.
     func undo() {
-        if draft != nil {
-            draft = nil
-        } else if let last = past.popLast() { game = last }
+        if draft != nil { draft = nil } else { undoLastEntry() }
+    }
+
+    func undoLastEntry() {
+        if let last = past.popLast() { game = last }
     }
 
     /// Every entry goes through here.

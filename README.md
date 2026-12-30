@@ -55,7 +55,7 @@ what.
 - **iPhone Duo (foldable):** unfolded, the screen splits in two: notes on the left, the
   clue sheet on the right. Opened wide, the split sits on the fold. A switch at
   the top of the left half flips it to the history or tips. Folded, the sheet has the whole
-  screen, and notes, history and tips are in the ⋯ menu.
+  screen, notes and history are in the bar, and tips are in the ⋯ menu.
 - The game and notes are saved automatically, so closing the app doesn't lose them.
 
 ### How it deduces
