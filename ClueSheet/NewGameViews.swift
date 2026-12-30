@@ -13,31 +13,55 @@ struct VersionsView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    @State private var typed = ""
+
     var body: some View {
+        let found = Edition.search(typed, in: all)
         Group {
             if sizeClass == .regular {
-                let half = (all.count + 1) / 2
+                let half = (found.count + 1) / 2
                 FoldSplit(showsDivider: false) {
-                    list(Array(all.prefix(half)))
+                    list(Array(found.prefix(half)), saysNoneFound: found.isEmpty)
                 } trailing: {
-                    list(Array(all.dropFirst(half)), endsWithCustom: true)
+                    list(Array(found.dropFirst(half)), endsWithCustom: true)
                 }
             } else {
-                list(all, endsWithCustom: true)
+                list(found, saysNoneFound: found.isEmpty, endsWithCustom: true)
             }
         }
         .background(Theme.background.ignoresSafeArea())
         .noirTitle("Choose a Version")
+        .searchable(text: $typed, prompt: "Name or card")
+        .searchToolbarBehavior(.minimize)
+        .autocorrectionDisabled()
+        .toolbar {
+            // A magnifying glass, low by the thumb, that opens the field.
+            DefaultToolbarItem(kind: .search, placement: .bottomBar)
+        }
     }
 
     /// Your own first: they're the ones you play.
     private var all: [Edition] { custom.all + Edition.all }
 
-    private func list(_ editions: [Edition], endsWithCustom: Bool = false) -> some View {
+    private func list(_ found: [EditionMatch], saysNoneFound: Bool = false, endsWithCustom: Bool = false) -> some View {
         ScrollView {
-            VStack(spacing: 12) {
-                ForEach(editions) { edition in
-                    Button { choose(edition) } label: { row(edition) }
+            // Lazy, so a long list stays quick.
+            LazyVStack(spacing: 12) {
+                if saysNoneFound {
+                    VStack(spacing: 4) {
+                        Text("No versions found").font(Theme.heading(.headline)).foregroundStyle(Theme.primaryText)
+                        Text("Check the spelling, or type the cards in yourself with Custom Game.")
+                            .font(Theme.text(.subheadline))
+                            .foregroundStyle(Theme.secondaryText)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 24)
+                    .accessibilityElement(children: .combine)
+                }
+                ForEach(found) { match in
+                    let edition = match.edition
+                    Button { choose(edition) } label: { row(match) }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(edition.name == selected.name ? .isSelected : [])
                         .overlay(alignment: .trailing) {
@@ -55,6 +79,7 @@ struct VersionsView: View {
             .padding(.vertical, 8)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.immediately)
         .cleanTop()
     }
 
@@ -69,8 +94,11 @@ struct VersionsView: View {
             .padding(.trailing, 6)
     }
 
-    private func row(_ edition: Edition) -> some View {
-        row(icon: Theme.icon(for: edition), title: edition.name, detail: edition.summary,
+    private func row(_ match: EditionMatch) -> some View {
+        let edition = match.edition
+        return row(icon: Theme.icon(for: edition), title: edition.name,
+            // Found by a card: say which, so it's clear why it's here.
+            detail: match.card.map { "Includes \($0)" } ?? edition.summary,
             showsChevron: !custom.all.contains(edition))
     }
 
