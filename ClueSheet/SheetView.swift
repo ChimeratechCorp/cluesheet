@@ -72,6 +72,10 @@ struct SheetView: View {
                     // The same button brings the sheet back.
                     HideButton()
                 }
+                // The bar runs out of room when the folded phone is on its
+                // side, and drops items from the bottom up. Undo goes into
+                // the ⋯ menu instead of these.
+                .visibilityPriority(.high)
                 ToolbarSpacer(.flexible, placement: .bottomBar)
                 ToolbarItem(placement: .bottomBar) {
                     Button("Log turn", systemImage: "plus") { showingSuggestion = true }
@@ -81,6 +85,7 @@ struct SheetView: View {
                         .tint(Theme.deepAccent)
                         .disabled(isHidden)
                 }
+                .visibilityPriority(.high)
                 // The system's own overflow menu, as Apple asks for on the
                 // Duo, rather than an ellipsis menu of our own.
                 ToolbarOverflowMenu {

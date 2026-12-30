@@ -183,14 +183,26 @@ struct PopUp<Content: View>: View {
         NavigationStack {
             content
                 .coveredWhenHidden(canHide)
-                .toolbar {
-                    if canHide {
-                        ToolbarItem(placement: .primaryAction) { HideButton() }
-                    }
-                }
+                .modifier(HideInBar(isOn: canHide))
         }
             .font(Theme.text(.body))
             .presentationBackground(Theme.background)
+    }
+}
+
+/// The eye on a pop-up: low in the bar on the right edge, by the thumb, or on
+/// top where the bar runs across.
+private struct HideInBar: ViewModifier {
+    let isOn: Bool
+    @Environment(\.toolbarVerticalEdge) private var barEdge
+
+    func body(content: Content) -> some View {
+        content.toolbar {
+            if isOn {
+                ToolbarItem(placement: barEdge == nil ? .primaryAction : .bottomBar) { HideButton() }
+                    .visibilityPriority(.high)
+            }
+        }
     }
 }
 
