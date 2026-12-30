@@ -34,7 +34,8 @@ private struct WidePopUp<PopUp: View>: ViewModifier {
             }
             .onChange(of: isPresented, initial: true) { _, isPresented in
                 if isPresented {
-                    cover(true)
+                    // Back up, if it was still on its way out.
+                    if isCovered { withAnimation(motion) { isUp = true } } else { cover(true) }
                 } else if isCovered {
                     withAnimation(motion) { isUp = false } completion: {
                         if !self.isPresented { cover(false) }
@@ -60,6 +61,7 @@ private struct WideCard<Content: View>: View {
 
     /// How far a finger has pulled it down by its title.
     @State private var pulled: CGFloat = 0
+    @GestureState private var isPulling = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -90,6 +92,10 @@ private struct WideCard<Content: View>: View {
         }
         .ignoresSafeArea(.keyboard)
         .accessibilityAction(.escape, close)
+        // Also when something interrupts the pull.
+        .onChange(of: isPulling) {
+            if !isPulling { withAnimation(.smooth(duration: 0.3)) { pulled = 0 } }
+        }
     }
 
     private var isWide: Bool { sizeClass == .regular }
@@ -121,13 +127,10 @@ private struct WideCard<Content: View>: View {
     /// Pulling the title down closes it, like the system's.
     private var pull: some Gesture {
         DragGesture(coordinateSpace: .global)
+            .updating($isPulling) { _, isPulling, _ in isPulling = true }
             .onChanged { pulled = max(0, $0.translation.height) }
             .onEnded { drag in
-                if drag.predictedEndTranslation.height > 200 {
-                    close()
-                } else {
-                    withAnimation(.smooth(duration: 0.3)) { pulled = 0 }
-                }
+                if drag.predictedEndTranslation.height > 200 { close() }
             }
     }
 
