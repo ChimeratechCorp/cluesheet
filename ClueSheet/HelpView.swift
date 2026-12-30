@@ -100,9 +100,9 @@ struct HelpView: View {
     private var basics: some View {
         Section("Fill it in") {
             row("plus", Theme.accent, "Log each turn",
-                "Tap +, pick the three cards and who showed one. The rest is worked out for you.")
+                "Tap +, then pick who asked, the three cards and who showed one. The rest is worked out for you.")
             row("hand.tap.fill", Theme.accent, "Or log it on the sheet",
-                "Tap the name of whoever is asking. Then tap the three cards in the column of whoever showed one. Everyone in between gets X's.")
+                "Tap the name of whoever is asking. Then tap the three cards in the column of whoever showed one. Everyone in between gets X's. If nobody showed one, use + instead.")
             row("square.grid.3x3.fill", Theme.accent, "Tap any square",
                 "Say they have the card or don't, or write a small number. Tap it again to change it, or to see why it's marked.")
             row("scribble", Theme.primaryText, "Tap a card name",
@@ -118,7 +118,9 @@ struct HelpView: View {
             row("number", Theme.accent, "Small numbers",
                 "Each player's column has its own count: 1 for the first card they showed, 2 for the second. The card is one of the squares with that number.")
             row("circle", Theme.accent, "Circled and crossed out names",
-                "A circled name must be the answer. A crossed out one can't be.")
+                "When the Helper circles a name, it's the answer. When it crosses one out, it can't be. Tap the name to see why.")
+            row("person.fill", Theme.accent, "The count under a player",
+                "2/3 means you know two of their three cards.")
         }
     }
 
@@ -127,13 +129,15 @@ struct HelpView: View {
     private var extras: some View {
         Section("Handy during a game") {
             row("note.text", Theme.accent, "Notes",
-                "A blank page for hunches. Unfolded, it sits beside the sheet.")
+                "A blank page for hunches. Unfolded, Notes, History and Tips all sit beside the sheet.")
             row("lightbulb.fill", Theme.likely, "Tips",
-                "What to ask next in this game, and why.")
+                "What to ask next, and why. When the phone is folded, it's in the ⋯ menu. It needs the Helper on.")
             row("clock", Theme.accent, "History",
-                "Every turn you logged. Swipe one to delete a mistake.")
+                "Everything you've entered, newest first. Swipe left on a mistake to delete it.")
             row("arrow.uturn.backward", Theme.accent, "Undo",
                 "The curved arrow takes back your last entry.")
+            row("xmark.seal.fill", Theme.accent, "Someone guessed wrong?",
+                "Tap +, then Wrong accusation. It helps narrow down the answer.")
             row("eye.slash", Theme.accent, "Hide the sheet",
                 "Tap the eye to cover everything when someone leans over. Tap anywhere to bring it back.")
             row("wand.and.stars", Theme.accent, "The Helper",
@@ -148,15 +152,15 @@ struct HelpView: View {
             row("ear.fill", Theme.accent, "Write down every turn",
                 "Log other players' turns too. Who showed a card, and who couldn't, solves more squares than your own turns do.")
             row("hand.raised.fill", Theme.accent, "Watch who passes",
-                "A player who can't show a card has none of the three. That's three X's, as useful as seeing a card.")
+                "A player who can't show a card has none of the three. That's three X's at once.")
             row("number", Theme.accent, "Chase the small numbers",
                 "One of the squares with the same number in a player's column is a card they showed. Rule out the others and you have it.")
             row("rectangle.on.rectangle", Theme.accent, "Remember what you've shown",
-                "When you show a card, jot down which one and who saw it. If they ask again, show them the same one.")
+                "When you show a card, write in Notes which one and who saw it. If they ask about it again, show them the same one.")
             row("note.text", Theme.accent, "Keep hunches in Notes",
                 "A player who keeps naming a card is either hunting for it or holding it. Write it down, and keep the sheet for what you know.")
             row("checkmark.circle", Theme.accent, "Fix slips right away",
-                "If something doesn't add up, look through History first. One wrong entry can throw off other squares.")
+                "If the sheet warns that something doesn't add up, undo your last entry or delete the wrong one in History. One slip can throw off other squares.")
         }
     }
 
@@ -165,11 +169,11 @@ struct HelpView: View {
     private var playing: some View {
         Section("Ask better questions") {
             row("scope", Theme.accent, "Test one card at a time",
-                "Name two cards you hold and one you don't. If someone shows a card, it has to be the one you're testing.")
+                "Name two cards you hold and one you don't. Either someone has to show you that one, or nobody can and it's almost surely the answer.")
             row("arrow.trianglehead.clockwise", Theme.accent, "Think about seat order",
                 "The next player answers first. To hear from someone further around, name cards the players before them don't have.")
             row("sparkle.magnifyingglass", Theme.accent, "When nobody shows a card",
-                "Any of the three that you don't hold is in the envelope, unless your version sets leftover cards aside.")
+                "On your own turn, any of the three you don't hold is the answer. On someone else's turn, they might hold it themselves. If your version sets cards aside, it could be there too.")
             row("theatermasks.fill", Theme.accent, "Bluff with your own cards",
                 "Name a card you hold now and then. Others may think it's in the envelope and waste turns on it.")
         }
