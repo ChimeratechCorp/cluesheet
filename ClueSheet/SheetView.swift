@@ -214,7 +214,7 @@ struct SheetGrid: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Label("Something doesn't add up: \(problem) Only your own entries are marked until it's fixed. Undo the last one, or delete the wrong one in the history.",
                                   systemImage: "exclamationmark.triangle.fill")
-                            if store.canUndo {
+                            if store.canUndoLastEntry {
                                 Button("Undo Last Entry") { store.undoLastEntry() }
                                     .font(Theme.text(.subheadline, .semibold))
                                     .buttonStyle(.plain)

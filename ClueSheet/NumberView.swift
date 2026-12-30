@@ -80,7 +80,7 @@ struct NumberView: View {
                     store.write(number: number, player: player, cards: cards)
                     dismiss()
                 }
-                .disabled(cards.isEmpty)
+                .disabled(cards.isEmpty || store.isHidden)
             }
         }
     }

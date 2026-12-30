@@ -74,7 +74,7 @@ struct SuggestionView: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 ConfirmButton("Save") { save() }
-                    .disabled(!canSave)
+                    .disabled(!canSave || store.isHidden)
             }
         }
         .onChange(of: suggester) { shower = -1 }

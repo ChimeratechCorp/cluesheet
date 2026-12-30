@@ -25,8 +25,10 @@ final class GameStore {
     private(set) var coveredNumbers: [CellKey: [UUID: Cover]] = [:]
 
     /// Covered up, so nobody at the table can peek. It stays that way through
-    /// folding, turning, and a trip to the title screen.
-    var isHidden = false
+    /// folding, turning, a trip to the title screen, and the app closing.
+    var isHidden = UserDefaults.standard.bool(forKey: "sheetIsHidden") {
+        didSet { UserDefaults.standard.set(isHidden, forKey: "sheetIsHidden") }
+    }
 
     /// Free-form notes for this game. Kept apart from `game` so typing
     /// doesn't re-run the solver on every keystroke.
@@ -90,7 +92,8 @@ final class GameStore {
 
     /// The game before each change, newest last, so a slip can be undone.
     private var past: [Game] = []
-    var canUndo: Bool { draft != nil || !past.isEmpty }
+    var canUndo: Bool { draft != nil || canUndoLastEntry }
+    var canUndoLastEntry: Bool { !past.isEmpty }
 
     /// The Undo button: drops the turn being logged, if there is one, before
     /// touching anything already saved.
