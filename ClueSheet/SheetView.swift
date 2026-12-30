@@ -359,9 +359,10 @@ struct SheetGrid: View {
                 }
                     .frame(width: metrics.square, height: metrics.headerHeight)
                     // The color in full along the top: a yellow or white name
-                    // has to be darker than that to read.
+                    // has to be darker than that to read. The highlight of whoever
+                    // is asking already has it, and would touch the bar.
                     .overlay(alignment: .top) {
-                        if let color = settings.color(of: i, in: game) {
+                        if draft?.asker != i, let color = settings.color(of: i, in: game) {
                             Capsule()
                                 .fill(color.fill)
                                 .strokeBorder(Theme.tertiaryText, lineWidth: color == .white ? 0.5 : 0)

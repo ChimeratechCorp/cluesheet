@@ -23,7 +23,7 @@ enum PlayerColor: String, CaseIterable {
         case .scarlet: Color(Theme.rgb(0xD92B2B))
         case .mustard: Color(Theme.rgb(0xF2C200))
         case .white: .white
-        case .green: Color(Theme.rgb(0x1B8F43))
+        case .green: Color(Theme.rgb(0x188340))
         case .peacock: Color(Theme.rgb(0x1F6FE0))
         case .plum: Color(Theme.rgb(0x8A33C4))
         }
@@ -37,7 +37,8 @@ enum PlayerColor: String, CaseIterable {
         switch self {
         case .scarlet: Theme.dynamic(light: 0xC62828, dark: 0xFF6B60)
         case .mustard: Theme.dynamic(light: 0x966F00, dark: 0xF5CB2E)
-        case .white: Theme.dynamic(light: 0x6E757D, dark: 0xFFFFFF)
+        // Gray would look turned off, like the numbers beside a check.
+        case .white: Theme.dynamic(light: 0x0E0F10, dark: 0xFFFFFF)
         case .green: Theme.dynamic(light: 0x1B7F3B, dark: 0x4CD07D)
         case .peacock: Theme.dynamic(light: 0x1B62CC, dark: 0x5FA5FF)
         case .plum: Theme.dynamic(light: 0x7B2BB0, dark: 0xC285FF)
@@ -129,10 +130,13 @@ private struct ColorRing: View {
                         Text("Clear")
                             .font(Theme.fixed(13, .medium))
                             .foregroundStyle(Theme.secondaryText)
-                            .frame(width: 74, height: 32)
+                            .frame(width: 56, height: 32)
+                            // Easier to hit, without reaching the dots.
+                            .padding(.bottom, 12)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .padding(.bottom, -12)
                     .accessibilityLabel("Clear the color")
                 }
             }
