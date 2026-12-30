@@ -61,6 +61,10 @@ private struct ExamplePicture: View {
 
     @State private var clip = Clip()
     @State private var isVisible = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    /// The most it's enlarged. Past that, it gets wider columns instead.
+    private static let largest: CGFloat = 1.15
 
     private struct Phase: Equatable {
         let isLooping: Bool, isVisible: Bool
@@ -71,20 +75,29 @@ private struct ExamplePicture: View {
         VStack(spacing: 10) {
             // Sized by the layout itself, so it's right from the first frame
             // and while the phone folds.
-            Color.clear
-                .aspectRatio(size.width / size.height, contentMode: .fit)
-                .frame(maxWidth: size.width * 1.15)
-                .overlay(alignment: .topLeading) {
-                    GeometryReader { proxy in
-                        if let picture = isLooping ? clip.picture : clip.frames.last?.picture {
-                            TechniqueFigure(technique: technique, picture: picture)
-                                .scaled(from: size, by: proxy.size.width / size.width)
-                                .transition(.opacity)
-                        }
+            Group {
+                if sizeClass == .regular {
+                    // Unfolded, it's as wide as the words above it.
+                    Color.clear.frame(height: size.height * Self.largest)
+                } else {
+                    Color.clear
+                        .aspectRatio(size.width / size.height, contentMode: .fit)
+                        .frame(maxWidth: size.width * Self.largest)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                GeometryReader { proxy in
+                    if let picture = isLooping ? clip.picture : clip.frames.last?.picture {
+                        let scale = min(Self.largest, proxy.size.width / size.width)
+                        let width = proxy.size.width / scale
+                        TechniqueFigure(technique: technique, picture: picture, width: width)
+                            .scaled(from: CGSize(width: width, height: size.height), by: scale)
+                            .transition(.opacity)
                     }
                 }
-                .animation(.easeOut(duration: 0.25), value: clip.frames.isEmpty)
-                .onScrollVisibilityChange(threshold: 0.4) { isVisible = $0 }
+            }
+            .animation(.easeOut(duration: 0.25), value: clip.frames.isEmpty)
+            .onScrollVisibilityChange(threshold: 0.4) { isVisible = $0 }
             Group {
                 if isLooping {
                     StepCaption(technique: technique, index: clip.index)
@@ -157,6 +170,8 @@ private extension View {
 struct TechniqueFigure: View {
     let technique: Technique
     let picture: Technique.Picture
+    /// How wide to draw it, before scaling: at least as wide as `size(of:)`.
+    let width: CGFloat
 
     private static let nameWidth: CGFloat = 132
     private static let square: CGFloat = 44
@@ -164,7 +179,12 @@ struct TechniqueFigure: View {
     /// Between suspects, weapons and rooms.
     private static let gap: CGFloat = 6
 
-    /// Its size before scaling. Every part has a fixed size.
+    /// Room to spare goes mostly to the players' columns.
+    private var spare: CGFloat { max(0, width - Self.size(of: technique).width) }
+    private var nameWidth: CGFloat { Self.nameWidth + spare * 0.2 }
+    private var square: CGFloat { Self.square + spare * 0.8 / CGFloat(technique.owners.count) }
+
+    /// Its smallest size before scaling.
     static func size(of technique: Technique) -> CGSize {
         let kinds = Set(technique.game.edition.cards.filter { technique.cards.contains($0.name) }.map(\.category))
         return CGSize(width: nameWidth + square * CGFloat(technique.owners.count),
@@ -188,7 +208,7 @@ struct TechniqueFigure: View {
 
     private var header: some View {
         HStack(spacing: 0) {
-            Color.clear.frame(width: Self.nameWidth)
+            Color.clear.frame(width: nameWidth)
             ForEach(Array(technique.owners.enumerated()), id: \.element) { index, owner in
                 let isMe = owner == technique.game.me
                 let known = picture.known[index], hand = technique.game.handSize(owner)
@@ -199,7 +219,7 @@ struct TechniqueFigure: View {
                         .foregroundStyle(known == hand ? Theme.primaryText : Theme.secondaryText)
                         .contentTransition(.numericText(value: Double(known)))
                 }
-                .frame(width: Self.square)
+                .frame(width: square)
             }
         }
         .frame(height: Self.headerHeight)
@@ -222,13 +242,13 @@ struct TechniqueFigure: View {
                 }
                 .padding(.leading, 14)
                 .padding(.trailing, 12)
-                .frame(width: Self.nameWidth, height: SheetLayout.rowHeight, alignment: .leading)
+                .frame(width: nameWidth, height: SheetLayout.rowHeight, alignment: .leading)
                 .overlay { if row.isNameFound { outline } }
             ForEach(row.squares, id: \.owner) { square in
                 SquareView(mark: square.mark,
                            turns: square.turns.map { TurnNumber(number: $0.number, isFaded: $0.isFaded) },
                            isLikely: square.isLikely)
-                    .frame(width: Self.square, height: SheetLayout.rowHeight)
+                    .frame(width: self.square, height: SheetLayout.rowHeight)
                     .overlay { if square.isFound { outline } }
             }
         }
