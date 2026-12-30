@@ -61,7 +61,6 @@ private struct ExamplePicture: View {
 
     @State private var clip = Clip()
     @State private var isVisible = false
-    @Environment(\.horizontalSizeClass) private var sizeClass
 
     /// The most it's enlarged. Past that, it gets wider columns instead.
     private static let largest: CGFloat = 1.15
@@ -75,15 +74,13 @@ private struct ExamplePicture: View {
         VStack(spacing: 10) {
             // Sized by the layout itself, so it's right from the first frame
             // and while the phone folds.
-            Group {
-                if sizeClass == .regular {
-                    // Unfolded, it's as wide as the words above it.
-                    Color.clear.frame(height: size.height * Self.largest)
-                } else {
-                    Color.clear
-                        .aspectRatio(size.width / size.height, contentMode: .fit)
-                        .frame(maxWidth: size.width * Self.largest)
-                }
+            ViewThatFits(in: .horizontal) {
+                // As wide as the words above it.
+                Color.clear
+                    .frame(minWidth: size.width * Self.largest, idealWidth: size.width * Self.largest, maxWidth: .infinity)
+                    .frame(height: size.height * Self.largest)
+                // Short of room, it's smaller.
+                Color.clear.aspectRatio(size.width / size.height, contentMode: .fit)
             }
             .overlay(alignment: .topLeading) {
                 GeometryReader { proxy in
