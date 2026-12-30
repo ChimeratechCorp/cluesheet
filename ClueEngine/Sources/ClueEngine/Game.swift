@@ -206,10 +206,17 @@ extension Game {
 
     /// The number to offer when writing one next to a card. Right after a
     /// number for the same player, on other kinds of card, it's that number
-    /// again: people fill in a turn one square at a time.
+    /// again: people fill in a turn one square at a time, and may mark an X
+    /// or a check in between.
     public func numberToOffer(player: Int, card: String) -> Int {
         func category(_ name: String) -> Category? { edition.cards.first { $0.name == name }?.category }
-        if case .numbered(_, let number, player, let cards) = events.last, cards.count < Category.allCases.count,
+        let lastTurn = events.last {
+            switch $0 {
+            case .suggestion, .numbered: return true
+            default: return false
+            }
+        }
+        if case .numbered(_, let number, player, let cards) = lastTurn, cards.count < Category.allCases.count,
            !cards.contains(where: { category($0) == category(card) }) { return number }
         return nextNumber
     }

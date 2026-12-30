@@ -330,7 +330,9 @@ final class SolverTests: XCTestCase {
         XCTAssertEqual(game.numberToOffer(player: 2, card: "Wrench"), 3, "a turn names one weapon")
         XCTAssertEqual(game.numberToOffer(player: 3, card: "Hall"), 3, "someone else's turn")
         game.events.append(.lacksCard(player: 4, card: "Hall"))
-        XCTAssertEqual(game.numberToOffer(player: 2, card: "Hall"), 3, "something else came between")
+        XCTAssertEqual(game.numberToOffer(player: 2, card: "Hall"), 2, "an X in between isn't a new turn")
+        game.events.append(turn(0, "Prof. Plum", "Rope", "Hall", by: 1))
+        XCTAssertEqual(game.numberToOffer(player: 2, card: "Hall"), 4, "a logged turn is")
     }
 
     /// A "?" from other turns doesn't bring a faded number back.

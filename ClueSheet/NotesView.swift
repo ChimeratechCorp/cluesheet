@@ -19,6 +19,8 @@ struct NotesView: View {
                 .padding(16)
                 .background(Theme.background.ignoresSafeArea())
                 .noirTitle("Notes")
+                // Dragging down puts the keyboard away first, not the notes.
+                .interactiveDismissDisabled(isTyping)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         ConfirmButton("Done") { dismiss() }
