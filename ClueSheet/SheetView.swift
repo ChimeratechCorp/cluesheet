@@ -18,6 +18,8 @@ struct SheetView: View {
     @State private var showingSettings = false
     @State private var showingHelp = false
     @State private var numbering: Cell?
+    @State private var panelTab = DemoGame.has(DemoGame.tipsArgument) ? SidePanel.Tab.tips : .notes
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     struct Cell: Identifiable {
         let card: String
@@ -36,10 +38,20 @@ struct SheetView: View {
             let wide = sizeClass == .regular
             Group {
                 if wide {
-                    FoldSplit {
-                        SidePanel()
+                    let showsPanel = settings.showsPanel
+                    FoldSplit(collapsedWidth: showsPanel ? nil : PanelRail.width) {
+                        SidePanel(tab: $panelTab) { showPanel(false) }
                     } trailing: {
-                        SheetGrid(game: game, sheet: sheet, numbering: $numbering, draft: $store.draft)
+                        SheetGrid(game: game, sheet: sheet, isRoomy: !showsPanel, numbering: $numbering, draft: $store.draft)
+                    }
+                    .overlay(alignment: .topLeading) {
+                        if !showsPanel {
+                            PanelRail { tab in
+                                if let tab { panelTab = tab }
+                                showPanel(true)
+                            }
+                            .transition(.opacity)
+                        }
                     }
                 } else {
                     SheetGrid(game: game, sheet: sheet, numbering: $numbering, draft: $store.draft)
@@ -69,7 +81,6 @@ struct SheetView: View {
                         Button("History", systemImage: "clock.arrow.circlepath") { showingHistory = true }
                             .disabled(isHidden)
                     }
-                    // The same button brings the sheet back.
                     HideButton()
                 }
                 // The bar runs out of room when the folded phone is on its
@@ -91,7 +102,8 @@ struct SheetView: View {
                 ToolbarOverflowMenu {
                     // Nothing in here may show the game while it's hidden.
                     if isHidden {
-                        Button("Show Sheet", systemImage: "eye") { store.isHidden = false }
+                        Button("Hold the screen to show the sheet") {}
+                            .disabled(true)
                     } else {
                         Toggle(isOn: helperOn) {
                             Label("Helper", systemImage: "wand.and.stars")
@@ -136,6 +148,12 @@ struct SheetView: View {
 
     private var isHidden: Bool { store.isHidden }
 
+    private func showPanel(_ shows: Bool) {
+        // The keyboard would stay up for notes that are gone.
+        if !shows { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { settings.showsPanel = shows }
+    }
+
     private var helperOn: Binding<Bool> {
         Binding(get: { store.helperOn }, set: { store.helperOn = $0 })
     }
@@ -173,11 +191,22 @@ enum SheetLayout {
         let square: CGFloat
         /// One size for every name, so the column reads evenly.
         let nameSize: CGFloat
+        /// How much larger rows, marks and numbers are than usual.
+        var scale: CGFloat = 1
+
+        var rowHeight: CGFloat { SheetLayout.rowHeight * scale }
+        var headerHeight: CGFloat { SheetLayout.headerHeight * scale }
     }
 
-    static func metrics(width: CGFloat, owners: Int) -> Metrics {
+    /// `isRoomy` is for the sheet alone on the unfolded screen: everything on
+    /// it is larger, and the squares share all the width there is.
+    static func metrics(width: CGFloat, owners: Int, isRoomy: Bool = false) -> Metrics {
         let inner = max(0, width - 2 * margin)
         let count = CGFloat(max(owners, 1))
+        if isRoomy {
+            let names = min(240, max(widestNames, inner * 0.28))
+            return Metrics(nameColumn: names, square: max(smallestSquare, (inner - names) / count), nameSize: 20, scale: 1.2)
+        }
         let names = min(widestNames, max(narrowestNames, inner - count * comfortableSquare))
         let square = min(largestSquare, max(smallestSquare, (inner - names) / count))
         // Whatever the squares don't use goes to the names.
@@ -190,6 +219,8 @@ enum SheetLayout {
 struct SheetGrid: View {
     let game: Game
     let sheet: Sheet
+    /// It has the unfolded screen to itself.
+    var isRoomy = false
     /// Opens the form for writing a number.
     @Binding var numbering: SheetView.Cell?
 
@@ -202,7 +233,7 @@ struct SheetGrid: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let metrics = SheetLayout.metrics(width: proxy.size.width, owners: game.columns.count)
+            let metrics = SheetLayout.metrics(width: proxy.size.width, owners: game.columns.count, isRoomy: isRoomy)
             let pencilMarks = game.pencilMarks()
             ScrollView {
                 LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
@@ -303,7 +334,7 @@ struct SheetGrid: View {
     private func header(category: ClueEngine.Category, metrics: SheetLayout.Metrics) -> some View {
         HStack(spacing: 0) {
             Text(game.edition.word(for: category).many)
-                .font(Theme.heading(.headline))
+                .font(Theme.heading(isRoomy ? .title3 : .headline))
                 // The column's width is fixed, so past this it's cut off.
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .foregroundStyle(Theme.primaryText)
@@ -317,15 +348,16 @@ struct SheetGrid: View {
                 let known = sheet.knownCount(owner: i)
                 VStack(spacing: 2) {
                     PlayerHeading(name: i == game.pile ? nil : initials(game.ownerName(i)), isMe: isMe,
-                                  isAsking: draft?.asker == i)
+                                  isAsking: draft?.asker == i, color: settings.color(of: i, in: game)?.color,
+                                  scale: metrics.scale)
                     // Cards known out of cards held. When they match, the
                     // rest of the column is X'd.
                     Text("\(known)/\(game.handSize(i))")
-                        .font(Theme.fixed(11, .medium).monospacedDigit())
+                        .font(Theme.fixed(11 * metrics.scale, .medium).monospacedDigit())
                         .foregroundStyle(known == game.handSize(i) ? Theme.primaryText : Theme.secondaryText)
                         .lineLimit(1)
                 }
-                    .frame(width: metrics.square, height: SheetLayout.headerHeight)
+                    .frame(width: metrics.square, height: metrics.headerHeight)
                     .contentShape(Rectangle())
                     .onTapGesture { ask(i) }
                     .accessibilityElement(children: .ignore)
@@ -335,7 +367,7 @@ struct SheetGrid: View {
                     .accessibilityAction { ask(i) }
             }
         }
-        .frame(height: SheetLayout.headerHeight)
+        .frame(height: metrics.headerHeight)
         .background(Theme.card)
         .overlay(alignment: .bottom) {
             Hairline(color: Theme.accent)
@@ -376,7 +408,7 @@ struct SheetGrid: View {
                 }
                 .padding(.leading, SheetLayout.nameLeading)
                 .padding(.trailing, SheetLayout.nameTrailing)
-                .frame(width: metrics.nameColumn, height: SheetLayout.rowHeight, alignment: .leading)
+                .frame(width: metrics.nameColumn, height: metrics.rowHeight, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture {
                     // While a turn is being logged, taps are for squares.
@@ -391,21 +423,23 @@ struct SheetGrid: View {
                 let turns = marks.filter { !$0.isCrossedOut }
                     .map { TurnNumber(number: $0.number, isFaded: covered[$0.suggestion] != nil) }
                 let isShown = isPicked && draft?.shower == owner
+                let color = settings.color(of: owner, in: game)?.color ?? Theme.accent
                 let known = sheet.mark(card: card.name, owner: owner)
                 SquareView(mark: known == .unknown && passers.contains(owner) ? .lacks : known,
                            turns: (settings.showsNumbers ? turns : [])
                                + (isShown ? [TurnNumber(number: game.nextNumber(for: owner), isFaded: false)] : []),
-                           isLikely: isLikely(card, owner))
+                           isLikely: isLikely(card, owner),
+                           color: color, scale: metrics.scale)
                     .overlay {
                         if isShown {
                             RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(Theme.accent.opacity(0.14))
-                                .strokeBorder(Theme.accent, lineWidth: 2)
+                                .fill(color.opacity(0.14))
+                                .strokeBorder(color, lineWidth: 2)
                                 .padding(0.5)
                                 .allowsHitTesting(false)
                         }
                     }
-                    .frame(width: metrics.square, height: SheetLayout.rowHeight)
+                    .frame(width: metrics.square, height: metrics.rowHeight)
                     .contentShape(Rectangle())
                     .modifier(SquareMenu(game: game, sheet: sheet,
                                          cell: SheetView.Cell(card: card.name, owner: owner),
@@ -419,7 +453,7 @@ struct SheetGrid: View {
                     .accessibilityAddTraits(isShown ? [.isButton, .isSelected] : .isButton)
             }
         }
-        .frame(height: SheetLayout.rowHeight)
+        .frame(height: metrics.rowHeight)
         .background(Theme.card)
         .overlay(alignment: .top) {
             if !isFirst {
@@ -480,6 +514,8 @@ private struct TurnBar: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .combine)
                 Spacer(minLength: 0)
+                ColorWheelButton(game: game, player: draft.asker)
+                    .padding(.trailing, -12)
                 Button("Cancel", systemImage: "xmark", action: cancel)
                     .labelStyle(.iconOnly)
                     .font(.system(size: 15, weight: .semibold))
@@ -646,13 +682,17 @@ struct SquareView: View {
     let turns: [TurnNumber]
     /// The player probably has it, though it isn't proved: a "?".
     var isLikely = false
+    /// Of the numbers.
+    var color = Theme.accent
+    /// Larger where there's room.
+    var scale: CGFloat = 1
 
     @Environment(\.colorScheme) private var colorScheme
 
     private var showsTurns: Bool { !turns.isEmpty && mark != .lacks }
 
     private var numbers: AttributedString {
-        let color = mark == .has ? Theme.secondaryText : Theme.accent
+        let color = mark == .has ? Theme.secondaryText : self.color
         var text = AttributedString()
         for turn in turns {
             var number = AttributedString(text.characters.isEmpty ? "\(turn.number)" : " \(turn.number)")
@@ -667,23 +707,23 @@ struct SquareView: View {
             // Keeps the square its full size while the mark comes and goes.
             Color.clear
             if mark != .unknown {
-                MarkView(mark: mark, size: showsTurns ? 24 : 28)
+                MarkView(mark: mark, size: (showsTurns ? 24 : 28) * scale)
                     .padding(.horizontal, 3)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.top, showsTurns ? 14 : 0)
+                    .padding(.top, showsTurns ? 14 * scale : 0)
                     .transition(.scale(scale: 0.8).combined(with: .opacity))
             }
             if mark == .unknown && isLikely {
                 Text("?")
-                    .font(Theme.fixed(18, .semibold))
+                    .font(Theme.fixed(18 * scale, .semibold))
                     .foregroundStyle(Theme.likely)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.top, showsTurns ? 12 : 0)
+                    .padding(.top, showsTurns ? 12 * scale : 0)
             }
             if showsTurns {
                 // The numbers, small, like pencil marks in the corner.
                 Text(numbers)
-                    .font(Theme.fixed(11.5, .semibold).monospacedDigit())
+                    .font(Theme.fixed(11.5 * scale, .semibold).monospacedDigit())
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                     .contentTransition(.interpolate)
@@ -697,13 +737,16 @@ struct SquareView: View {
     }
 }
 
-/// A player's name over their column: brass for yours. Without a name, it's
+/// A player's name over their column: brass for yours, or the color picked. Without a name, it's
 /// the cards put aside.
 struct PlayerHeading: View {
     let name: String?
     let isMe: Bool
     /// Their turn is being logged.
     var isAsking = false
+    /// The one picked for them, if any.
+    var color: Color?
+    var scale: CGFloat = 1
 
     var body: some View {
         Group {
@@ -713,15 +756,15 @@ struct PlayerHeading: View {
                 Image(systemName: "rectangle.portrait.on.rectangle.portrait.fill")
             }
         }
-        .font(Theme.fixed(15, .semibold))
-        .foregroundStyle(isAsking ? Theme.onAccent : isMe ? Theme.accent : Theme.primaryText)
+        .font(Theme.fixed(15 * scale, .semibold))
+        .foregroundStyle(isAsking ? Theme.onAccent : color ?? (isMe ? Theme.accent : Theme.primaryText))
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-        .frame(height: 20)
+        .frame(height: 20 * scale)
         .background {
             if isAsking {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(Theme.accent)
+                    .fill(color ?? Theme.accent)
                     .padding(.horizontal, -5)
             }
         }
@@ -748,7 +791,7 @@ struct MarkView: View {
                 }
         case .lacks:
             Image(systemName: "xmark")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: min(18, size / 2), weight: .semibold))
                 .foregroundStyle(Theme.secondaryText)
         case .unknown:
             Color.clear

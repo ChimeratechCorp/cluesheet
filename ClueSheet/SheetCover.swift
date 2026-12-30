@@ -1,46 +1,77 @@
 import SwiftUI
 import UIKit
 
-/// Covers the game at once, and brings it back. The keyboard goes too, or the
-/// word being typed would still show.
+/// Covers the game at once. The keyboard goes too, or the word being typed
+/// would still show. Only holding the cover brings the game back.
 struct HideButton: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        Button(store.isHidden ? "Show sheet" : "Hide sheet", systemImage: store.isHidden ? "eye" : "eye.slash") {
+        Button("Hide sheet", systemImage: "eye.slash") {
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-            store.isHidden.toggle()
+            store.isHidden = true
         }
+        .disabled(store.isHidden)
     }
 }
 
-/// Over the sheet, the notes and their pop-ups while they're hidden. Tap anywhere to go back.
+/// Over the sheet, the notes and their pop-ups while they're hidden. Hold it anywhere to go
+/// back: a tap is too easy to do by accident.
 private struct SheetCover: View {
     let show: () -> Void
 
+    /// Seconds.
+    private static let hold = 3.0
+    @State private var isHolding = false
+
     var body: some View {
-        Button(action: show) {
-            ZStack {
-                PrintBackdrop()
+        ZStack {
+            PrintBackdrop()
+            VStack(spacing: 14) {
+                ring
                 VStack(spacing: 4) {
                     Text("Sheet hidden").font(Theme.heading(.title2))
-                    Text("Tap anywhere to show it")
+                    Text("Hold for 3 seconds to show it")
                         .font(Theme.text(.subheadline))
                         .foregroundStyle(Theme.secondaryText)
                 }
-                .foregroundStyle(Theme.primaryText)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 16)
-                .background(Theme.night, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
             }
-            .contentShape(Rectangle())
+            .foregroundStyle(Theme.primaryText)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 20)
+            .background(Theme.night, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .contentShape(Rectangle())
+        // Room for a finger to drift a little.
+        .onLongPressGesture(minimumDuration: Self.hold, maximumDistance: 40, perform: show) { isHolding = $0 }
         .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
-        .accessibilityLabel("Sheet hidden. Show it")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Sheet hidden")
+        // VoiceOver's double tap isn't an accident, so there's no wait.
+        .accessibilityHint("Shows the sheet")
+        .accessibilityAction(.default, show)
         // VoiceOver stays out of what's underneath too.
-        .accessibilityAddTraits(.isModal)
+        .accessibilityAddTraits([.isButton, .isModal])
+    }
+
+    /// Fills while the finger is down, and empties when it lets go early.
+    private var ring: some View {
+        ZStack {
+            Circle().stroke(Theme.separator, lineWidth: 5)
+            Circle()
+                .trim(from: 0, to: isHolding ? 1 : 0)
+                .stroke(Theme.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(isHolding ? .linear(duration: Self.hold) : .easeOut(duration: 0.25), value: isHolding)
+                // A round end would show as a dot before it starts.
+                .opacity(isHolding ? 1 : 0)
+                .animation(isHolding ? nil : .easeOut(duration: 0.25), value: isHolding)
+            Image(systemName: "eye")
+                .font(.system(size: 26, weight: .medium))
+                .foregroundStyle(isHolding ? Theme.accent : Theme.secondaryText)
+        }
+        .frame(width: 76, height: 76)
     }
 }
 

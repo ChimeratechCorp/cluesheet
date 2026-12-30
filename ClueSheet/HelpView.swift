@@ -90,7 +90,11 @@ struct HelpView: View {
             row("xmark.seal.fill", Theme.accent, "Someone guessed wrong?",
                 "Tap +, then Wrong accusation. It helps narrow down the answer.")
             row("eye.slash", Theme.accent, "Hide the sheet",
-                "Tap the eye to cover everything when someone leans over. Tap anywhere to bring it back.")
+                "Tap the eye to cover everything when someone leans over. Hold the screen for 3 seconds to bring it back.")
+            row("sidebar.left", Theme.accent, "Make the sheet bigger",
+                "Unfolded, tap the button in the top left corner to slide Notes, History and Tips away. Tap it again to bring them back.")
+            row("paintpalette", Theme.accent, "Give a player a color",
+                "Tap their name, then the small color wheel. It colors their name and their small numbers, and stays for your next game.")
             row("plus.square.on.square", Theme.accent, "New Game",
                 "In the ⋯ menu. Pick a version, search by name or card, or type in your own with Custom Game.")
             row("wand.and.stars", Theme.accent, "The Helper",

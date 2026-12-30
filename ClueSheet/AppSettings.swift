@@ -29,6 +29,11 @@ final class AppSettings {
     var showsNumbers: Bool { didSet { save(showsNumbers, "showsNumbers") } }
     /// Whether the phone stays lit while the sheet is open.
     var keepsAwake: Bool { didSet { save(keepsAwake, "keepsAwake") } }
+    /// Whether Notes, History and Tips sit beside the sheet on the unfolded
+    /// screen. Without them the sheet has the whole width.
+    var showsPanel: Bool { didSet { save(showsPanel, "showsPanel") } }
+    /// The colors picked for players, by seat (see PlayerColor.swift).
+    var playerColors: [String: String] { didSet { save(playerColors, "playerColors") } }
     var haptics: Bool { didSet { save(haptics, "haptics") } }
     var appearance: Appearance {
         didSet {
@@ -43,6 +48,8 @@ final class AppSettings {
         showsLikely = saved.object(forKey: "showsLikely") as? Bool ?? true
         showsNumbers = saved.object(forKey: "showsNumbers") as? Bool ?? true
         keepsAwake = saved.bool(forKey: "keepsAwake")
+        showsPanel = saved.object(forKey: "showsPanel") as? Bool ?? true
+        playerColors = saved.dictionary(forKey: "playerColors") as? [String: String] ?? [:]
         haptics = saved.object(forKey: "haptics") as? Bool ?? true
         appearance = Appearance(rawValue: saved.string(forKey: "appearance") ?? "") ?? .system
     }

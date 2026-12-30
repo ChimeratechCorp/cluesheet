@@ -4,7 +4,7 @@ import UIKit
 
 /// The look of the app: evidence under a lamp. Black, bone and brass, tall
 /// condensed headings, and a giant fingerprint on the title screen. Brass is
-/// the only color on the sheet.
+/// the only color, unless the player gives someone another (PlayerColor.swift).
 enum Theme {
     /// Behind everything.
     static let background = dynamic(light: 0xF1F0ED, dark: 0x08090A)
@@ -119,7 +119,7 @@ enum Theme {
         }
     }
 
-    private static func dynamic(light: UInt32, dark: UInt32) -> Color {
+    static func dynamic(light: UInt32, dark: UInt32) -> Color {
         Color(UIColor { traits in
             rgb(traits.userInterfaceStyle == .dark ? dark : light)
         })

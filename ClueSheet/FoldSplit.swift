@@ -19,6 +19,9 @@ import SwiftUI
 struct FoldSplit<Leading: View, Trailing: View>: View {
     /// A hairline along the fold.
     var showsDivider = true
+    /// Slides the leading pane off the left edge and gives its room to the
+    /// other one, except this much. Nil keeps both panes.
+    var collapsedWidth: CGFloat?
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
 
@@ -32,15 +35,21 @@ struct FoldSplit<Leading: View, Trailing: View>: View {
             HStack(spacing: 0) {
                 leading
                     .frame(width: max(0, gap.minX))
+                    // Off the screen, but still there, so it comes back as it was.
+                    .offset(x: collapsedWidth == nil ? 0 : -gap.minX - proxy.safeAreaInsets.leading)
+                    .opacity(collapsedWidth == nil ? 1 : 0)
+                    .allowsHitTesting(collapsedWidth == nil)
+                    .accessibilityHidden(collapsedWidth != nil)
+                    .frame(width: collapsedWidth ?? max(0, gap.minX), alignment: .leading)
                 ZStack {
                     Hairline(axis: .vertical)
-                        .opacity(showsDivider ? 1 : 0)
+                        .opacity(showsDivider && collapsedWidth == nil ? 1 : 0)
                         // Down to the bottom edge, but not up through the title.
                         .ignoresSafeArea(edges: .bottom)
                 }
-                .frame(width: gap.width)
+                .frame(width: collapsedWidth == nil ? gap.width : 0)
                 trailing
-                    .frame(width: max(0, proxy.size.width - gap.maxX))
+                    .frame(width: max(0, proxy.size.width - (collapsedWidth ?? gap.maxX)))
             }
         }
     }

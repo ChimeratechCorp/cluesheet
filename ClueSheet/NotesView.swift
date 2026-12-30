@@ -67,17 +67,31 @@ struct SidePanel: View {
         case notes = "Notes"
         case history = "History"
         case tips = "Tips"
+
+        var icon: String {
+            switch self {
+            case .notes: "note.text"
+            case .history: "clock.arrow.circlepath"
+            case .tips: "lightbulb"
+            }
+        }
     }
 
-    @State private var tab = DemoGame.has(DemoGame.tipsArgument) ? Tab.tips : Tab.notes
+    @Binding var tab: Tab
+    /// Slides it away.
+    let collapse: () -> Void
 
     var body: some View {
         VStack(spacing: 12) {
-            Picker("Show", selection: $tab) {
-                ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            HStack(spacing: 4) {
+                PanelButton("Hide notes, history and tips", icon: "sidebar.left", action: collapse)
+                Picker("Show", selection: $tab) {
+                    ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
             }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, SheetLayout.margin)
+            .padding(.leading, PanelRail.inset)
+            .padding(.trailing, SheetLayout.margin)
             Group {
                 switch tab {
                 case .notes:
@@ -91,6 +105,52 @@ struct SidePanel: View {
             }
             .frame(maxHeight: .infinity)
         }
-        .padding(.top, 8)
+        .padding(.top, PanelRail.top)
+    }
+}
+
+/// What's left of the panel while it's away: the button that brings it back,
+/// in the same place, and one for each part of it.
+struct PanelRail: View {
+    /// Clear of the screen's round corner.
+    static let inset: CGFloat = 8
+    static let top: CGFloat = 4
+    static let width: CGFloat = 44 + inset
+
+    /// Opens the panel, at one of its parts if given.
+    let open: (SidePanel.Tab?) -> Void
+
+    var body: some View {
+        VStack(spacing: 4) {
+            PanelButton("Show notes, history and tips", icon: "sidebar.left") { open(nil) }
+            ForEach(SidePanel.Tab.allCases, id: \.self) { tab in
+                PanelButton(tab.rawValue, icon: tab.icon) { open(tab) }
+            }
+        }
+        .padding(.leading, Self.inset)
+        .padding(.top, Self.top)
+    }
+}
+
+/// A quiet symbol with room for a finger.
+private struct PanelButton: View {
+    let title: String
+    let icon: String
+    let action: () -> Void
+
+    init(_ title: String, icon: String, action: @escaping () -> Void) {
+        self.title = title
+        self.icon = icon
+        self.action = action
+    }
+
+    var body: some View {
+        Button(title, systemImage: icon, action: action)
+            .labelStyle(.iconOnly)
+            .font(.system(size: 19, weight: .medium))
+            .foregroundStyle(Theme.secondaryText)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+            .buttonStyle(.plain)
     }
 }
