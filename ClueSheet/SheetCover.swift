@@ -22,6 +22,8 @@ private struct SheetCover: View {
 
     /// Seconds.
     private static let hold = 3.0
+    /// Points a finger may drift.
+    private static let drift = 40.0
     @State private var pressedAt: Date?
     private var isHolding: Bool { pressedAt != nil }
     @Environment(\.scenePhase) private var scenePhase
@@ -42,10 +44,14 @@ private struct SheetCover: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 20)
             .background(Theme.night, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous).strokeBorder(Theme.separator, lineWidth: 1)
+            }
         }
         .contentShape(Rectangle())
-        // Room for a finger to drift a little.
-        .onLongPressGesture(minimumDuration: Self.hold, maximumDistance: 40, perform: show) { pressedAt = $0 ? .now : nil }
+        .onLongPressGesture(minimumDuration: Self.hold, maximumDistance: Self.drift, perform: show) { pressedAt = $0 ? .now : nil }
+        // Too far ends the hold, but it only says so once the finger lifts.
+        .simultaneousGesture(DragGesture(minimumDistance: Self.drift).onChanged { _ in pressedAt = nil })
         .onChange(of: scenePhase) { pressedAt = nil }
         .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
@@ -64,20 +70,28 @@ private struct SheetCover: View {
             Circle().stroke(Theme.separator, lineWidth: 5)
             // By the clock, so it keeps pace with the hold even right after
             // a tap: an animation would still be finishing the last one.
-            TimelineView(.animation(paused: !isHolding)) { context in
-                let filled = pressedAt.map { min(1, max(0, context.date.timeIntervalSince($0) / Self.hold)) } ?? 0
-                Circle()
-                    .trim(from: 0, to: filled)
-                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    // A round end would show as a dot before it starts.
-                    .opacity(filled > 0 ? 1 : 0)
+            if let pressedAt {
+                TimelineView(.animation) { context in
+                    let filled = min(1, max(0, context.date.timeIntervalSince(pressedAt) / Self.hold))
+                    Circle()
+                        .trim(from: 0, to: filled)
+                        .stroke(Theme.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        // A round end would show as a dot before it starts.
+                        .opacity(filled > 0 ? 1 : 0)
+                }
+                // A new ring for every press, while the last one fades. In
+                // front, or it would fade behind the gray one.
+                .id(pressedAt)
+                .transition(.asymmetric(insertion: .identity, removal: .opacity))
+                .zIndex(1)
             }
             Image(systemName: "eye")
                 .font(.system(size: 26, weight: .medium))
                 .foregroundStyle(isHolding ? Theme.accent : Theme.secondaryText)
         }
         .frame(width: 76, height: 76)
+        .animation(.easeOut(duration: 0.25), value: isHolding)
     }
 }
 

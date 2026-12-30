@@ -38,12 +38,8 @@ struct NotesView: View {
             // its own button. Dragging down over the notes works too.
             .scrollDismissesKeyboard(.interactively)
             .scrollBounceBehavior(.always)
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Hide Keyboard", systemImage: "keyboard.chevron.compact.down") { isTyping = false }
-                }
-            }
+            // The last line scrolls clear of that button.
+            .contentMargins(.bottom, isTyping ? 56 : 0, for: .scrollContent)
             .font(Theme.text(.body))
             .scrollContentBackground(.hidden)
             .padding(.horizontal, 12)
@@ -58,6 +54,18 @@ struct NotesView: View {
                 }
             }
             .cardBackground()
+            // On the card, because the keyboard's own bar is as wide as the
+            // screen and would lie over the eye that hides the sheet.
+            .overlay(alignment: .bottomTrailing) {
+                if isTyping {
+                    Button("Hide Keyboard", systemImage: "keyboard.chevron.compact.down") { isTyping = false }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
+                        .controlSize(.large)
+                        .padding(8)
+                }
+            }
     }
 }
 
