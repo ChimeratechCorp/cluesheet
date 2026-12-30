@@ -25,9 +25,11 @@ final class EditionSearchTests: XCTestCase {
                 XCTAssertEqual(match.count, 1, "\(edition.name): \(card.name)")
             }
         }
-        let vader = Edition.search("vader", in: Edition.all)
-        XCTAssertEqual(vader.map(\.edition.name), [Edition.starWars.name])
-        XCTAssertEqual(vader.first?.card?.contains("Vader"), true)
+        let falcon = Edition.search("falcon", in: Edition.all)
+        XCTAssertEqual(falcon.map(\.edition.name), [Edition.starWars.name])
+        XCTAssertEqual(falcon.first?.card, "Millennium Falcon")
+        XCTAssertEqual(names("x-wing"), [Edition.starWars.name])
+        XCTAssertEqual(names("xwing"), [Edition.starWars.name])
     }
 
     func testPunctuationAndAccentsDontMatter() {

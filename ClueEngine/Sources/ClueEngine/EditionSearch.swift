@@ -19,21 +19,25 @@ extension Edition {
         let words = Self.words(in: typed)
         guard !words.isEmpty else { return editions.map { EditionMatch(edition: $0, card: nil) } }
 
-        var starts: [EditionMatch] = [], names: [EditionMatch] = [], cards: [EditionMatch] = []
+        var first: [EditionMatch] = [], names: [EditionMatch] = [], cards: [EditionMatch] = []
         for edition in editions {
             let name = Self.words(in: edition.name)
-            let left = words.filter { word in !name.contains { $0.hasPrefix(word) } }
+            let left = words.filter { !starts($0, aWordIn: edition.name) }
             if left.isEmpty {
                 let match = EditionMatch(edition: edition, card: nil)
-                if name.joined(separator: " ").hasPrefix(words.joined(separator: " ")) { starts.append(match) } else { names.append(match) }
+                if name.joined(separator: " ").hasPrefix(words.joined(separator: " ")) { first.append(match) } else { names.append(match) }
             } else if left.contains(where: { $0.count > 1 }), let card = edition.cards.map(\.name).first(where: { card in
-                let card = Self.words(in: card)
-                return left.allSatisfy { word in card.contains { $0.hasPrefix(word) } }
+                left.allSatisfy { starts($0, aWordIn: card) }
             }) {
                 cards.append(EditionMatch(edition: edition, card: card))
             }
         }
-        return starts + names + cards
+        return first + names + cards
+    }
+
+    /// "x-wing" is two words, but "xwing" finds it too.
+    private static func starts(_ typed: String, aWordIn text: String) -> Bool {
+        (words(in: text) + words(in: text.filter { $0 != "-" })).contains { $0.hasPrefix(typed) }
     }
 
     /// Lower case, without accents or punctuation.
