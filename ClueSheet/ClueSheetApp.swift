@@ -6,6 +6,7 @@ struct ClueSheetApp: App {
     @State private var store = GameStore()
     @State private var settings = AppSettings.shared
     @State private var versions = CustomVersions()
+    @State private var shop = Shop()
 
     init() { Theme.styleControls() }
 
@@ -15,6 +16,7 @@ struct ClueSheetApp: App {
                 .environment(store)
                 .environment(settings)
                 .environment(versions)
+                .environment(shop)
                 .font(Theme.text(.body))
                 .onAppear { settings.applyAppearance() }
                 .task(priority: .utility) { await TechniqueCache.shared.warmUp() }

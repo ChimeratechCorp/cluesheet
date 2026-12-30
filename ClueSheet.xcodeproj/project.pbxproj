@@ -12,6 +12,7 @@
 
 /* Begin PBXFileReference section */
 		C10000000000000000000003 /* ClueSheet.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClueSheet.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C10000000000000000000020 /* Products.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Products.storekit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -38,6 +39,7 @@
 			isa = PBXGroup;
 			children = (
 				C10000000000000000000004 /* ClueSheet */,
+				C10000000000000000000020 /* Products.storekit */,
 				C10000000000000000000002 /* Products */,
 			);
 			sourceTree = "<group>";

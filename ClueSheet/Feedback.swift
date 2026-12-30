@@ -10,6 +10,14 @@ enum Feedback: CaseIterable, Identifiable {
     /// Where they go. The only place to change it.
     static let address = "robertclaycruz@icloud.com"
 
+    /// The number in the app's App Store link. Nil until it's in the store;
+    /// then Rate Clue Sheet opens its page, ready to write a review.
+    static let appStoreID: String? = nil
+
+    static var ratingPage: URL? {
+        appStoreID.flatMap { URL(string: "https://apps.apple.com/app/id\($0)?action=write-review") }
+    }
+
     var id: Self { self }
 
     var title: String {
@@ -88,22 +96,23 @@ struct FeedbackSection: View {
     @Environment(GameStore.self) private var store
     @Environment(\.openURL) private var openURL
     @State private var showingAddress = false
+    @State private var showingNotInStore = false
 
     var body: some View {
         Section {
             ForEach(Feedback.allCases) { kind in
-                Button { write(kind) } label: {
-                    Label(kind.title, systemImage: kind.icon)
-                        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Theme.accent)
+                row(kind.title, icon: kind.icon) { write(kind) }
             }
+            row("Rate Clue Sheet", icon: "star", action: rate)
+                .alert("Not in the App Store yet", isPresented: $showingNotInStore) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text("Once Clue Sheet is there, this opens its page so you can rate it.")
+                }
         } header: {
             Text("Feedback")
         } footer: {
-            Text("Opens an email for you to finish and send. It includes your app, iOS and iPhone versions. A bug report adds the Clue version and number of players.")
+            Text("Feedback and bug reports open an email for you to finish and send. It includes your app, iOS and iPhone versions. A bug report adds the Clue version and number of players.")
                 .alert("No mail app is set up", isPresented: $showingAddress) {
                     Button("Copy Address") { UIPasteboard.general.string = Feedback.address }
                     Button("Cancel", role: .cancel) {}
@@ -111,6 +120,20 @@ struct FeedbackSection: View {
                     Text("You can write to \(Feedback.address) from any email account.")
                 }
         }
+    }
+
+    private func row(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Theme.accent)
+    }
+
+    private func rate() {
+        if let page = Feedback.ratingPage { openURL(page) } else { showingNotInStore = true }
     }
 
     private func write(_ kind: Feedback) {

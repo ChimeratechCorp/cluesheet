@@ -9,11 +9,13 @@ struct VersionsView: View {
     let customize: (Edition?) -> Void
 
     @Environment(CustomVersions.self) private var custom
+    @Environment(Shop.self) private var shop
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var typed = ""
+    @State private var showingPurchase = false
 
     var body: some View {
         let found = Edition.search(typed, in: all)
@@ -37,6 +39,12 @@ struct VersionsView: View {
         .toolbar {
             // A magnifying glass, low by the thumb, that opens the field.
             DefaultToolbarItem(kind: .search, placement: .bottomBar)
+        }
+        .sheet(isPresented: $showingPurchase) {
+            // Bought, so on to what they tapped.
+            if shop.hasCustomGame { customize(nil) }
+        } content: {
+            PurchaseView()
         }
     }
 
@@ -69,8 +77,12 @@ struct VersionsView: View {
                         }
                 }
                 if endsWithCustom {
-                    Button { customize(nil) } label: {
-                        row(icon: "plus", title: "Custom Game", detail: "Type in the cards from any version")
+                    // Versions already typed in stay free to play and change.
+                    Button {
+                        if shop.hasCustomGame { customize(nil) } else { showingPurchase = true }
+                    } label: {
+                        row(icon: "plus", title: "Custom Game", detail: "Type in the cards from any version",
+                            isLocked: !shop.hasCustomGame)
                     }
                     .buttonStyle(.plain)
                 }
@@ -102,7 +114,7 @@ struct VersionsView: View {
             showsChevron: !custom.all.contains(edition))
     }
 
-    private func row(icon: String, title: String, detail: String, showsChevron: Bool = true) -> some View {
+    private func row(icon: String, title: String, detail: String, showsChevron: Bool = true, isLocked: Bool = false) -> some View {
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 19, weight: .medium))
@@ -120,7 +132,11 @@ struct VersionsView: View {
             }
             // Room for the pencil, where there is one.
             Spacer(minLength: showsChevron ? 0 : 44)
-            if showsChevron {
+            if isLocked {
+                Image(systemName: "lock.fill")
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityLabel("Locked")
+            } else if showsChevron {
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.tertiaryText)
