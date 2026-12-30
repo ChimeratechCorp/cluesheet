@@ -288,6 +288,37 @@ final class SolverTests: XCTestCase {
         XCTAssertEqual(game.shownNumbers()[other.id], 1)
     }
 
+    /// Tap who's asking, then the cards in the column of whoever showed one.
+    func testATurnLoggedOnTheSheet() {
+        var game = makeGame(handSizes: [3, 3, 3, 3, 3, 3], myCards: ["Miss Scarlet", "Knife", "Kitchen"])
+        var draft = TurnDraft(asker: 4)
+        draft.tap(card: "Rope", owner: 4, in: game)
+        XCTAssertNil(draft.shower, "nobody shows a card to themselves")
+        draft.tap(card: "Rope", owner: 2, in: game)
+        draft.tap(card: "Rope", owner: 2, in: game)
+        XCTAssertEqual(draft, TurnDraft(asker: 4), "a second tap takes it back")
+        draft.tap(card: "Hall", owner: 2, in: game)
+        draft.tap(card: "Wrench", owner: 2, in: game)
+        draft.tap(card: "Rope", owner: 2, in: game)
+        XCTAssertEqual(draft.cards, ["Rope", "Hall"], "one of each kind, in order")
+        XCTAssertEqual(draft.missing(in: game), [.suspect])
+        XCTAssertEqual(draft.passers(in: game), [5, 0, 1], "round the table from the one asking")
+        XCTAssertNil(draft.suggestion())
+        draft.tap(card: "Prof. Plum", owner: 3, in: game)
+        XCTAssertEqual(draft.cards, ["Prof. Plum"], "another column starts over")
+        draft.tap(card: "Prof. Plum", owner: 2, in: game)
+        draft.tap(card: "Rope", owner: 2, in: game)
+        draft.tap(card: "Hall", owner: 2, in: game)
+        guard let turn = draft.suggestion() else { return XCTFail("all three are picked") }
+        game.events.append(.suggestion(turn))
+        let sheet = Solver.solve(game, deduce: false)
+        for card in ["Prof. Plum", "Rope", "Hall"] {
+            XCTAssertEqual([5, 0, 1].map { sheet.mark(card: card, owner: $0) }, [.lacks, .lacks, .lacks], card)
+            XCTAssertEqual([2, 3, 4].map { sheet.mark(card: card, owner: $0) }, [.unknown, .unknown, .unknown], card)
+            XCTAssertEqual(game.pencilMarks()[CellKey(card: card, owner: 2)]?.map(\.number), [1], card)
+        }
+    }
+
     func testCrossingOutTwoNumbersChecksTheThird() {
         var game = makeGame(myCards: myHand)
         let turn = Suggestion(suggester: 1, cards: ["Prof. Plum", "Wrench", "Study"], shower: 2)

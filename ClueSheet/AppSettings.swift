@@ -25,7 +25,7 @@ final class AppSettings {
     var name: String { didSet { save(name, "yourName") } }
     /// Whether squares show a "?" for a card a player probably has.
     var showsLikely: Bool { didSet { save(showsLikely, "showsLikely") } }
-    /// Whether squares show the small turn numbers.
+    /// Whether squares show the small numbers.
     var showsNumbers: Bool { didSet { save(showsNumbers, "showsNumbers") } }
     /// Whether the phone stays lit while the sheet is open.
     var keepsAwake: Bool { didSet { save(keepsAwake, "keepsAwake") } }

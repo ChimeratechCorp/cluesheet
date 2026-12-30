@@ -101,6 +101,8 @@ struct HelpView: View {
         }
         Section("During the game") {
             row("plus", Theme.accent, "Log each turn", "Pick the three cards and who showed one. The rest is worked out for you.")
+            row("hand.tap.fill", Theme.accent, "Or log it on the sheet",
+                "Tap the name of whoever is asking. Then tap the three cards in the column of whoever showed one. Everyone in between gets X's.")
             row("lightbulb.fill", Theme.likely, "Tips", "What to ask next in this game, and why.")
             row("clock", Theme.accent, "History", "Swipe an entry to delete a mistake.")
             row("arrow.uturn.backward", Theme.accent, "Undo", "Take back your last entry from the ⋯ menu.")

@@ -29,6 +29,8 @@ what.
   a card (or nobody). If you made the suggestion, also pick the card you were shown.
   Players asked before the one who showed are recorded as having none of the three.
   Wrong accusations can be logged too.
+- **Log a turn on the sheet:** tap the name of whoever is asking, then the three cards in
+  the column of whoever showed one. Players in between get an X on all three.
 - **Name marks:** tap a card name to cross it out, again to circle it, again to clear it.
 - **History:** every entry, newest first. Swipe to delete a mistake and the sheet is
   recalculated. If entries contradict each other, a red warning tells you what
@@ -36,10 +38,10 @@ what.
 - **Helper switch** (⋯ menu, on by default): when on, the sheet fills in everything that
   follows from your entries, such as X'ing out the rest of a column once a player's whole
   hand is known. When off, it shows only what you entered, like a paper sheet.
-- **Turn numbers:** each square shows, in small numbers, the turns when that player showed
-  a card that might have been this one. The history is numbered to match.
-  Tap a square to cross out a turn number once you know it wasn't that card. When only
-  one number from a turn is left, that's the card the player showed: check it off
+- **Small numbers:** every column has its own count: 1 for the first card that player
+  showed, 2 for the second. The squares with the same number are the cards it might have
+  been. Tap a square to cross out a number once you know it wasn't that card. When only
+  one square with a number is left, that's the card the player showed: check it off
   yourself, or let the Helper do it.
 - **Tips:** what to ask next and why, which cards players probably hold (a "?" in the
   square), and when few enough answers are left to consider guessing. Tips are good bets,

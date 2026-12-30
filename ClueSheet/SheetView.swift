@@ -121,7 +121,7 @@ struct SheetView: View {
 enum SheetLayout {
     /// Space between the grid and the edge of its pane.
     static let margin: CGFloat = 12
-    /// Tall enough for a mark plus a line of turn numbers.
+    /// Tall enough for a mark plus a line of small numbers.
     static let rowHeight: CGFloat = 44
     static let headerHeight: CGFloat = 54
     /// Space before a card name, inside the grid.
@@ -169,6 +169,9 @@ struct SheetGrid: View {
     @Environment(AppSettings.self) private var settings
     /// The card whose automatic mark is being explained.
     @State private var explaining: Card?
+    /// A turn being logged on the sheet, from tapping the name of whoever is
+    /// asking until the third card.
+    @State private var draft: TurnDraft?
 
     var body: some View {
         GeometryReader { proxy in
@@ -214,6 +217,16 @@ struct SheetGrid: View {
             }
         }
         .cleanTop()
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let draft {
+                TurnBar(game: game, sheet: sheet, draft: draft, finish: finish) { self.draft = nil }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: draft == nil)
+        // An undo, or an entry made some other way, starts it over.
+        .onChange(of: game) { draft = nil }
+        .tapFeedback(draft, enabled: settings.haptics)
         .tapFeedback(sheet, enabled: settings.haptics)
         .tapFeedback(store.nameMarks, enabled: settings.haptics)
         .alert(explaining?.name ?? "", isPresented: isExplaining, presenting: explaining) { _ in
@@ -225,6 +238,23 @@ struct SheetGrid: View {
 
     private var isExplaining: Binding<Bool> {
         Binding(get: { explaining != nil }, set: { if !$0 { explaining = nil } })
+    }
+
+    /// Tapping a name says who is asking; tapping it again calls it off.
+    private func ask(_ player: Int) {
+        guard player != game.pile else { return }
+        draft = draft?.asker == player ? nil : TurnDraft(asker: player)
+    }
+
+    private func pick(_ card: Card, _ owner: Int) {
+        draft?.tap(card: card.name, owner: owner, in: game)
+        // Your own question isn't done until you say which card you saw.
+        if let draft, draft.isComplete, draft.asker != game.me { finish(nil) }
+    }
+
+    private func finish(_ shownCard: String?) {
+        if let turn = draft?.suggestion(shownCard: shownCard) { store.add(.suggestion(turn)) }
+        draft = nil
     }
 
     /// Why a name was circled or crossed out for the player.
@@ -250,7 +280,8 @@ struct SheetGrid: View {
                 let isMe = i == game.me
                 let known = sheet.knownCount(owner: i)
                 VStack(spacing: 2) {
-                    PlayerHeading(name: i == game.pile ? nil : initials(game.ownerName(i)), isMe: isMe)
+                    PlayerHeading(name: i == game.pile ? nil : initials(game.ownerName(i)), isMe: isMe,
+                                  isAsking: draft?.asker == i)
                     // Cards known out of cards held. When they match, the
                     // rest of the column is X'd.
                     Text("\(known)/\(game.handSize(i))")
@@ -258,9 +289,14 @@ struct SheetGrid: View {
                         .foregroundStyle(known == game.handSize(i) ? Theme.primaryText : Theme.secondaryText)
                         .lineLimit(1)
                 }
-                    .frame(width: metrics.square)
+                    .frame(width: metrics.square, height: SheetLayout.headerHeight)
+                    .contentShape(Rectangle())
+                    .onTapGesture { ask(i) }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(game.ownerName(i)), \(known) of \(game.handSize(i)) cards known")
+                    .accessibilityHint(i == game.pile ? "" : "Logs a turn they're asking on")
+                    .accessibilityAddTraits(i == game.pile ? [] : draft?.asker == i ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityAction { ask(i) }
             }
         }
         .frame(height: SheetLayout.headerHeight)
@@ -279,6 +315,9 @@ struct SheetGrid: View {
                      isFirst: Bool, isLast: Bool) -> some View {
         let proven = store.provenMark(for: card.name)
         let mark = store.nameMark(for: card.name)
+        // The cards picked so far, and everyone who couldn't show them.
+        let isPicked = draft?.cards.contains(card.name) == true
+        let passers = isPicked ? draft?.passers(in: game) ?? [] : []
         return HStack(spacing: 0) {
             // Tap the name to cross it out or circle it, like on the paper
             // pad. Once the sheet proves it either way the mark is drawn for
@@ -304,6 +343,8 @@ struct SheetGrid: View {
                 .frame(width: metrics.nameColumn, height: SheetLayout.rowHeight, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture {
+                    // While a turn is being logged, taps are for squares.
+                    guard draft == nil else { return }
                     if proven == nil { store.cycleMark(for: card.name) } else { explaining = card }
                 }
                 .accessibilityAddTraits(.isButton)
@@ -313,20 +354,33 @@ struct SheetGrid: View {
                 let covered = store.coveredNumbers[CellKey(card: card.name, owner: owner)] ?? [:]
                 let turns = marks.filter { !$0.isCrossedOut }
                     .map { TurnNumber(number: $0.number, isFaded: covered[$0.suggestion] != nil) }
-                SquareView(mark: sheet.mark(card: card.name, owner: owner),
-                           turns: settings.showsNumbers ? turns : [],
+                let isShown = isPicked && draft?.shower == owner
+                let known = sheet.mark(card: card.name, owner: owner)
+                SquareView(mark: known == .unknown && passers.contains(owner) ? .lacks : known,
+                           turns: (settings.showsNumbers ? turns : [])
+                               + (isShown ? [TurnNumber(number: game.nextNumber(for: owner), isFaded: false)] : []),
                            isLikely: isLikely(card, owner))
+                    .overlay {
+                        if isShown {
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(Theme.accent.opacity(0.14))
+                                .strokeBorder(Theme.accent, lineWidth: 2)
+                                .padding(0.5)
+                                .allowsHitTesting(false)
+                        }
+                    }
                     .frame(width: metrics.square, height: SheetLayout.rowHeight)
                     .contentShape(Rectangle())
                     .modifier(SquareMenu(game: game, sheet: sheet,
                                          cell: SheetView.Cell(card: card.name, owner: owner),
-                                         marks: marks, numbering: $numbering))
+                                         marks: marks, pick: draft == nil ? nil : { pick(card, owner) },
+                                         numbering: $numbering))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(game.ownerName(owner)), \(card.name)")
                     .accessibilityValue((isLikely(card, owner)
                         ? "Probably has it" : markDescription(sheet.mark(card: card.name, owner: owner)))
                         + (turns.isEmpty ? "" : ", numbered " + turns.map { $0.isFaded ? "\($0.number) faded" : "\($0.number)" }.joined(separator: ", ")))
-                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAddTraits(isShown ? [.isButton, .isSelected] : .isButton)
             }
         }
         .frame(height: SheetLayout.rowHeight)
@@ -369,6 +423,79 @@ struct SheetGrid: View {
     }
 }
 
+/// What to tap next while a turn is being logged on the sheet.
+private struct TurnBar: View {
+    let game: Game
+    let sheet: Sheet
+    let draft: TurnDraft
+    /// Saves the turn, with the card you were shown if you asked.
+    let finish: (String?) -> Void
+    let cancel: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(Theme.heading(.headline))
+                    Text(detail)
+                        .font(Theme.text(.subheadline))
+                        .foregroundStyle(Theme.secondaryText)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 0)
+                Button("Cancel", systemImage: "xmark", action: cancel)
+                    .labelStyle(.iconOnly)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.secondaryText)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+            }
+            if draft.isComplete {
+                ForEach(shownChoices, id: \.self) { card in
+                    Button { finish(card) } label: {
+                        Text(card).font(Theme.text(.body, .medium))
+                    }
+                    .buttonStyle(NoirButtonStyle(isPrimary: false))
+                }
+            }
+        }
+        .foregroundStyle(Theme.primaryText)
+        // The bar mustn't cover the squares it's talking about.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .padding(.leading, 16)
+        .padding(.trailing, 6)
+        .padding(.vertical, 10)
+        .cardBackground()
+        .padding(.horizontal, SheetLayout.margin)
+        .padding(.bottom, 8)
+    }
+
+    private var shower: String {
+        draft.shower.map { $0 == game.me ? "you" : game.ownerName($0) } ?? ""
+    }
+
+    private var title: String {
+        if draft.isComplete { return "Which card did \(shower) show you?" }
+        return draft.asker == game.me ? "You're asking" : "\(game.ownerName(draft.asker)) is asking"
+    }
+
+    private var detail: String {
+        if draft.isComplete { return draft.cards.joined(separator: ", ") }
+        guard draft.shower != nil else { return "Tap the three cards in the column of whoever showed one." }
+        let left = draft.missing(in: game).map { game.edition.word(for: $0).one.lowercased() }
+        return "\(draft.cards.joined(separator: ", ")). Now tap the \(left.joined(separator: " and the "))."
+    }
+
+    /// Not the ones you already know they don't have.
+    private var shownChoices: [String] {
+        guard let owner = draft.shower else { return [] }
+        let possible = draft.cards.filter { sheet.mark(card: $0, owner: owner) != .lacks }
+        return possible.isEmpty ? draft.cards : possible
+    }
+}
+
 /// What tapping a square opens: why it's marked, and ways to change it. Each
 /// square has its own, so unfolded it opens beside the square.
 private struct SquareMenu: ViewModifier {
@@ -377,6 +504,8 @@ private struct SquareMenu: ViewModifier {
     let cell: SheetView.Cell
     /// The numbers in the square, crossed out ones included.
     let marks: [PencilMark]
+    /// While a turn is being logged, a tap picks the card instead.
+    let pick: (() -> Void)?
     @Binding var numbering: SheetView.Cell?
 
     @Environment(GameStore.self) private var store
@@ -385,7 +514,9 @@ private struct SquareMenu: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onTapGesture { isOpen = true }
+            .onTapGesture {
+                if let pick { pick() } else { isOpen = true }
+            }
             .confirmationDialog("\(game.ownerName(cell.owner)) and \(cell.card)", isPresented: $isOpen,
                                 titleVisibility: .visible) {
                 Button("Has it") {
@@ -512,7 +643,7 @@ struct SquareView: View {
                     .padding(.top, showsTurns ? 12 : 0)
             }
             if showsTurns {
-                // Turn numbers, small, like pencil marks in the corner.
+                // The numbers, small, like pencil marks in the corner.
                 Text(numbers)
                     .font(Theme.fixed(11.5, .semibold).monospacedDigit())
                     .lineLimit(2)
@@ -533,6 +664,8 @@ struct SquareView: View {
 struct PlayerHeading: View {
     let name: String?
     let isMe: Bool
+    /// Their turn is being logged.
+    var isAsking = false
 
     var body: some View {
         Group {
@@ -543,10 +676,17 @@ struct PlayerHeading: View {
             }
         }
         .font(Theme.fixed(15, .semibold))
-        .foregroundStyle(isMe ? Theme.accent : Theme.primaryText)
+        .foregroundStyle(isAsking ? Theme.onAccent : isMe ? Theme.accent : Theme.primaryText)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .frame(height: 20)
+        .background {
+            if isAsking {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(Theme.accent)
+                    .padding(.horizontal, -5)
+            }
+        }
     }
 }
 

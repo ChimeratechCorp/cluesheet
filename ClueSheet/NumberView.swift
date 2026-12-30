@@ -28,6 +28,15 @@ struct NumberView: View {
     /// next free one can always be written.
     private var highest: Int { max(10, game.nextNumber(for: player)) }
 
+    /// A logged turn already put this number in their column.
+    private var isLogged: Bool {
+        let numbers = game.shownNumbers()
+        return game.events.contains { event in
+            if case .suggestion(let turn) = event { return turn.shower == player && numbers[turn.id] == number }
+            return false
+        }
+    }
+
     /// Where this player already has the number.
     private var alreadyWritten: [String] {
         for case .numbered(_, number, player, let cards) in game.events { return cards }
@@ -43,7 +52,9 @@ struct NumberView: View {
             Section {
                 CountStepper("Number \(number)", value: $number, in: 1...highest)
             } footer: {
-                if !alreadyWritten.isEmpty {
+                if isLogged {
+                    Text("A turn you logged already uses the \(number). For the next card they show, use \(game.nextNumber(for: player)).")
+                } else if !alreadyWritten.isEmpty {
                     Text("Adds to the \(number) on \(alreadyWritten.formatted(.list(type: .and))). For the next card they show, use \(game.nextNumber(for: player)).")
                 }
             }

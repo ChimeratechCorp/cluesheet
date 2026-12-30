@@ -59,7 +59,7 @@ public enum Event: Sendable, Hashable, Codable, Identifiable {
     /// A player accused these three cards and was wrong, so the envelope
     /// does not hold all three of them.
     case wrongAccusation(id: UUID = UUID(), player: Int, cards: [String])
-    /// A turn number crossed out of a square: on that turn, the player who
+    /// A number crossed out of a square: on that turn, the player who
     /// showed a card didn't show this one.
     case crossedOut(id: UUID = UUID(), suggestion: UUID, card: String)
     /// A number the player wrote by hand next to several cards in one

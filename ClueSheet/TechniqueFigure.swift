@@ -240,7 +240,7 @@ struct TechniqueFigure: View {
         let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
         return shape.fill(Theme.accent.opacity(0.14))
             .overlay { shape.strokeBorder(Theme.accent, lineWidth: 2) }
-            // Clear of the turn numbers in the corner.
+            // Clear of the numbers in the corner.
             .padding(0.5)
             .allowsHitTesting(false)
             .transition(.asymmetric(insertion: .scale(scale: 1.12).combined(with: .opacity), removal: .opacity))

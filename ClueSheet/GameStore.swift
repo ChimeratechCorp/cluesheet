@@ -15,7 +15,7 @@ final class GameStore {
     private(set) var sheet: Sheet?
     /// Tips that go with the sheet. Nil while the Helper is off.
     private(set) var advice: Advice?
-    /// Turn numbers to fade, because something else explains the turn. Empty
+    /// Numbers to fade, because something else explains the turn. Empty
     /// while the Helper is off.
     private(set) var coveredNumbers: [CellKey: [UUID: Cover]] = [:]
 
