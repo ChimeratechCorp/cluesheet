@@ -9,17 +9,19 @@ struct PurchaseView: View {
 
     @State private var isBusy = false
     @State private var notice: String?
+    @State private var height: CGFloat = 560
 
     var body: some View {
-        ViewThatFits(in: .vertical) {
-            content
-            ScrollView { content }
+        ScrollView {
+            content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
+        .scrollBounceBehavior(.basedOnSize)
         .overlay(alignment: .topTrailing) { closeButton }
         .font(Theme.text(.body))
         .foregroundStyle(Theme.primaryText)
         .presentationBackground(Theme.background)
-        .presentationSizing(.form.fitted(horizontal: false, vertical: true))
+        // Only as tall as what's on it. It scrolls where the screen is shorter.
+        .presentationDetents([.height(height)])
         // Not closed by accident while the purchase is going through.
         .interactiveDismissDisabled(isBusy)
         .task { await shop.load() }
@@ -57,7 +59,7 @@ struct PurchaseView: View {
 
             VStack(spacing: 10) {
                 buyButton
-                Text(notice ?? "One-time purchase. No subscription.")
+                Text(notice ?? standingNote)
                     .font(Theme.text(.footnote))
                     .foregroundStyle(notice == nil ? Theme.secondaryText : Theme.primaryText)
                     .multilineTextAlignment(.center)
@@ -75,6 +77,12 @@ struct PurchaseView: View {
         .padding(.top, 36)
         .padding(.bottom, 14)
         .frame(maxWidth: .infinity)
+    }
+
+    private var standingNote: String {
+        shop.customGame == nil && !shop.isLoading
+            ? "Couldn't reach the App Store for the price."
+            : "One-time purchase. No subscription."
     }
 
     private func feature(_ icon: String, _ title: String, _ detail: String) -> some View {
