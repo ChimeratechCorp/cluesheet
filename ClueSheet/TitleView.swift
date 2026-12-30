@@ -10,6 +10,7 @@ struct TitleView: View {
 
     @Environment(GameStore.self) private var store
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.toolbarVerticalEdge) private var barEdge
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -68,8 +69,9 @@ struct TitleView: View {
         .toolbarColorScheme(.dark, for: .navigationBar, .bottomBar)
         .environment(\.colorScheme, .dark)
         .toolbar {
-            // Low by the thumb, like the sheet's own bar.
-            ToolbarItemGroup(placement: .bottomBar) {
+            // Low by the thumb, like the sheet's own bar. A bar across the
+            // bottom can't be kept dark, so there they go on top.
+            ToolbarItemGroup(placement: barEdge == nil ? .primaryAction : .bottomBar) {
                 Button("Help and tips", systemImage: "questionmark") { showingHelp = true }
                 Button("Settings", systemImage: "gearshape") { showingSettings = true }
             }
