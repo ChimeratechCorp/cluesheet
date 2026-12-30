@@ -8,10 +8,15 @@ import Observation
 final class GameStore {
     var game: Game? {
         didSet {
+            if game != oldValue { draft = nil }
             recompute()
             save()
         }
     }
+    /// A turn being logged on the sheet, from tapping the name of whoever is
+    /// asking until the third card. Kept here so it survives folding and a
+    /// trip to the title screen. Any other change to the game drops it.
+    var draft: TurnDraft?
     private(set) var sheet: Sheet?
     /// Tips that go with the sheet. Nil while the Helper is off.
     private(set) var advice: Advice?
@@ -85,10 +90,14 @@ final class GameStore {
 
     /// The game before each change, newest last, so a slip can be undone.
     private var past: [Game] = []
-    var canUndo: Bool { !past.isEmpty }
+    var canUndo: Bool { draft != nil || !past.isEmpty }
 
+    /// Drops the turn being logged, if there is one, before touching anything
+    /// already saved.
     func undo() {
-        if let last = past.popLast() { game = last }
+        if draft != nil {
+            draft = nil
+        } else if let last = past.popLast() { game = last }
     }
 
     /// Every entry goes through here.

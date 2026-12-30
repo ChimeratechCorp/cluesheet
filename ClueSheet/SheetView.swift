@@ -7,6 +7,7 @@ struct SheetView: View {
     @Environment(GameStore.self) private var store
     @Environment(AppSettings.self) private var settings
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dismiss) private var dismiss
     /// Goes to the new-game screens. This game stays until another starts.
     let startNew: () -> Void
 
@@ -17,9 +18,6 @@ struct SheetView: View {
     @State private var showingSettings = false
     @State private var showingHelp = false
     @State private var numbering: Cell?
-    /// A turn being logged on the sheet, from tapping the name of whoever is
-    /// asking until the third card. Kept here so it survives folding.
-    @State private var draft: TurnDraft?
 
     struct Cell: Identifiable {
         let card: String
@@ -28,6 +26,7 @@ struct SheetView: View {
     }
 
     var body: some View {
+        @Bindable var store = store
         if let game = store.game, let sheet = store.sheet {
             // Regular width (the iPhone Duo unfolded, either way up) splits
             // the screen at the fold: notes on the left, the sheet on the
@@ -40,32 +39,47 @@ struct SheetView: View {
                     FoldSplit {
                         SidePanel()
                     } trailing: {
-                        SheetGrid(game: game, sheet: sheet, numbering: $numbering, draft: $draft)
+                        SheetGrid(game: game, sheet: sheet, numbering: $numbering, draft: $store.draft)
                     }
                 } else {
-                    SheetGrid(game: game, sheet: sheet, numbering: $numbering, draft: $draft)
+                    SheetGrid(game: game, sheet: sheet, numbering: $numbering, draft: $store.draft)
                 }
             }
             .background(Theme.background.ignoresSafeArea())
             .coveredWhenHidden()
             .tapFeedback(isHidden, enabled: settings.haptics)
             .noirTitle(isHidden ? "Hidden" : game.edition.name)
+            // Home does this, from where the thumb is.
+            .navigationBarBackButtonHidden()
             .toolbar {
                 // Every item has a title and a symbol, so the system can
-                // show it in a vertical bar on the side (the outer screen,
-                // and the inner screen opened wide) as well as on top.
+                // show it in the vertical bar on the right edge (the outer
+                // screen, and the inner screen opened wide). There, top items
+                // sit at the top and bottom items down by the thumb.
                 ToolbarItem(placement: .primaryAction) {
+                    Button("Undo", systemImage: "arrow.uturn.backward") { store.undo() }
+                        .disabled(isHidden || !store.canUndo)
+                }
+                ToolbarItemGroup(placement: .bottomBar) {
+                    Button("Home", systemImage: "house") { dismiss() }
+                    if !wide {
+                        // Unfolded, these are already on the left half.
+                        Button("Notes", systemImage: "note.text") { showingNotes = true }
+                            .disabled(isHidden)
+                        Button("History", systemImage: "clock.arrow.circlepath") { showingHistory = true }
+                            .disabled(isHidden)
+                    }
+                    // The same button brings the sheet back.
+                    HideButton()
+                }
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+                ToolbarItem(placement: .bottomBar) {
                     Button("Log turn", systemImage: "plus") { showingSuggestion = true }
                         // The one button that matters most here. The plus is
                         // white, so it's on the deeper brass.
                         .buttonStyle(.glassProminent)
                         .tint(Theme.deepAccent)
                         .disabled(isHidden)
-                }
-                // In the bar on the right edge, under a thumb. The same
-                // button brings the sheet back.
-                ToolbarItem(placement: .primaryAction) {
-                    HideButton()
                 }
                 // The system's own overflow menu, as Apple asks for on the
                 // Duo, rather than an ellipsis menu of our own.
@@ -78,13 +92,8 @@ struct SheetView: View {
                             Label("Helper", systemImage: "wand.and.stars")
                         }
                         if !wide {
-                            // Unfolded, these are already on the left half.
-                            Button("Notes", systemImage: "note.text") { showingNotes = true }
-                            Button("History", systemImage: "clock") { showingHistory = true }
                             Button("Tips", systemImage: "lightbulb") { showingTips = true }
                         }
-                        Button("Undo Last Entry", systemImage: "arrow.uturn.backward") { store.undo() }
-                            .disabled(!store.canUndo)
                         Picker(selection: appearance) {
                             ForEach(AppSettings.Appearance.allCases, id: \.self) { Text($0.title).tag($0) }
                         } label: {
@@ -241,8 +250,6 @@ struct SheetGrid: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: draft == nil)
-        // An undo, or an entry made some other way, starts it over.
-        .onChange(of: game) { draft = nil }
         .tapFeedback(draft, enabled: settings.haptics)
         .tapFeedback(sheet, enabled: settings.haptics)
         .tapFeedback(store.nameMarks, enabled: settings.haptics)
