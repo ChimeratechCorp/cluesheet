@@ -63,6 +63,8 @@ struct TitleView: View {
         .background { NightBackdrop().ignoresSafeArea() }
         .containerBackground(Theme.night, for: .navigation)
         // Always night here, whatever the rest of the app is set to.
+        // With nothing at its top the bar counts as hidden, and stays light.
+        .toolbarVisibility(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar, .bottomBar)
         .environment(\.colorScheme, .dark)
         .toolbar {
