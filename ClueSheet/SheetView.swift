@@ -348,7 +348,7 @@ struct SheetGrid: View {
                 let known = sheet.knownCount(owner: i)
                 VStack(spacing: 2) {
                     PlayerHeading(name: i == game.pile ? nil : initials(game.ownerName(i)), isMe: isMe,
-                                  isAsking: draft?.asker == i, color: settings.color(of: i, in: game)?.color,
+                                  isAsking: draft?.asker == i, color: settings.color(of: i, in: game),
                                   scale: metrics.scale)
                     // Cards known out of cards held. When they match, the
                     // rest of the column is X'd.
@@ -358,6 +358,17 @@ struct SheetGrid: View {
                         .lineLimit(1)
                 }
                     .frame(width: metrics.square, height: metrics.headerHeight)
+                    // The color in full along the top: a yellow or white name
+                    // has to be darker than that to read.
+                    .overlay(alignment: .top) {
+                        if let color = settings.color(of: i, in: game) {
+                            Capsule()
+                                .fill(color.fill)
+                                .strokeBorder(Theme.tertiaryText, lineWidth: color == .white ? 0.5 : 0)
+                                .frame(width: min(40, metrics.square - 12), height: 4 * metrics.scale)
+                                .padding(.top, 4)
+                        }
+                    }
                     .contentShape(Rectangle())
                     .onTapGesture { ask(i) }
                     .accessibilityElement(children: .ignore)
@@ -423,7 +434,7 @@ struct SheetGrid: View {
                 let turns = marks.filter { !$0.isCrossedOut }
                     .map { TurnNumber(number: $0.number, isFaded: covered[$0.suggestion] != nil) }
                 let isShown = isPicked && draft?.shower == owner
-                let color = settings.color(of: owner, in: game)?.color ?? Theme.accent
+                let color = settings.color(of: owner, in: game)?.ink ?? Theme.accent
                 let known = sheet.mark(card: card.name, owner: owner)
                 SquareView(mark: known == .unknown && passers.contains(owner) ? .lacks : known,
                            turns: (settings.showsNumbers ? turns : [])
@@ -745,7 +756,7 @@ struct PlayerHeading: View {
     /// Their turn is being logged.
     var isAsking = false
     /// The one picked for them, if any.
-    var color: Color?
+    var color: PlayerColor?
     var scale: CGFloat = 1
 
     var body: some View {
@@ -757,14 +768,15 @@ struct PlayerHeading: View {
             }
         }
         .font(Theme.fixed(15 * scale, .semibold))
-        .foregroundStyle(isAsking ? Theme.onAccent : color ?? (isMe ? Theme.accent : Theme.primaryText))
+        .foregroundStyle(isAsking ? color?.onFill ?? Theme.onAccent : color?.ink ?? (isMe ? Theme.accent : Theme.primaryText))
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .frame(height: 20 * scale)
         .background {
             if isAsking {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(color ?? Theme.accent)
+                    .fill(color?.fill ?? Theme.accent)
+                    .stroke(Theme.tertiaryText, lineWidth: color == .white ? 1 : 0)
                     .padding(.horizontal, -5)
             }
         }

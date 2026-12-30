@@ -2,24 +2,45 @@ import ClueEngine
 import Foundation
 import SwiftUI
 
-/// A color for one player's name and small numbers. All dark enough to read
-/// on a light sheet and light enough on a dark one. Neighbors differ in
-/// lightness too, for anyone who can't tell the hues apart.
+/// A color for one player: the six characters' own, in the order of the pieces.
 enum PlayerColor: String, CaseIterable {
-    case brass, pink, red, slate, green, teal, blue, purple
+    case scarlet, mustard, white, green, peacock, plum
 
-    var name: String { self == .brass ? "Brass, the usual color" : rawValue.capitalized }
-
-    var color: Color {
+    var name: String {
         switch self {
-        case .brass: Theme.accent
-        case .pink: Theme.dynamic(light: 0xA3336F, dark: 0xEE94C2)
-        case .red: Theme.dynamic(light: 0x7A1F1F, dark: 0xE5685C)
-        case .slate: Theme.dynamic(light: 0x6B747D, dark: 0x8E98A4)
-        case .green: Theme.dynamic(light: 0x2C6B45, dark: 0x7CC79A)
-        case .teal: Theme.dynamic(light: 0x1B7F86, dark: 0x5FD6DC)
-        case .blue: Theme.dynamic(light: 0x2F66C4, dark: 0x7FB0F7)
-        case .purple: Theme.dynamic(light: 0x5A2A94, dark: 0xA684EE)
+        case .scarlet: "Scarlet red"
+        case .mustard: "Mustard yellow"
+        case .white: "White"
+        case .green: "Green"
+        case .peacock: "Peacock blue"
+        case .plum: "Plum purple"
+        }
+    }
+
+    /// The color itself, for shapes.
+    var fill: Color {
+        switch self {
+        case .scarlet: Color(Theme.rgb(0xD92B2B))
+        case .mustard: Color(Theme.rgb(0xF2C200))
+        case .white: .white
+        case .green: Color(Theme.rgb(0x1B8F43))
+        case .peacock: Color(Theme.rgb(0x1F6FE0))
+        case .plum: Color(Theme.rgb(0x8A33C4))
+        }
+    }
+
+    /// On top of `fill`.
+    var onFill: Color { self == .mustard || self == .white ? .black : .white }
+
+    /// For names and numbers: as close to it as reads well on the sheet.
+    var ink: Color {
+        switch self {
+        case .scarlet: Theme.dynamic(light: 0xC62828, dark: 0xFF6B60)
+        case .mustard: Theme.dynamic(light: 0x966F00, dark: 0xF5CB2E)
+        case .white: Theme.dynamic(light: 0x6E757D, dark: 0xFFFFFF)
+        case .green: Theme.dynamic(light: 0x1B7F3B, dark: 0x4CD07D)
+        case .peacock: Theme.dynamic(light: 0x1B62CC, dark: 0x5FA5FF)
+        case .plum: Theme.dynamic(light: 0x7B2BB0, dark: 0xC285FF)
         }
     }
 }
@@ -31,8 +52,9 @@ extension AppSettings {
         return playerColors[key(for: player, in: game)].flatMap(PlayerColor.init)
     }
 
-    func setColor(_ color: PlayerColor, of player: Int, in game: Game) {
-        playerColors[key(for: player, in: game)] = color.rawValue
+    /// Nil goes back to the usual brass.
+    func setColor(_ color: PlayerColor?, of player: Int, in game: Game) {
+        playerColors[key(for: player, in: game)] = color?.rawValue
     }
 
     /// You, or a name, so people keep their colors in the next game wherever
@@ -56,10 +78,11 @@ struct ColorWheelButton: View {
     @State private var isOpen = false
 
     var body: some View {
-        let picked = settings.color(of: player, in: game) ?? .brass
+        let picked = settings.color(of: player, in: game)
         Button { isOpen = true } label: {
             Circle()
-                .fill(picked.color)
+                .fill(picked?.fill ?? Theme.accent)
+                .stroke(Theme.separator, lineWidth: picked == .white ? 1 : 0)
                 .padding(5)
                 .overlay {
                     Circle().strokeBorder(AngularGradient(colors: Self.wheel, center: .center), lineWidth: 2.5)
@@ -70,7 +93,7 @@ struct ColorWheelButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Color for \(game.ownerName(player))")
-        .accessibilityValue(picked.name)
+        .accessibilityValue(picked?.name ?? "Not picked")
         .popover(isPresented: $isOpen) {
             ColorRing(name: game.ownerName(player), picked: picked) { color in
                 settings.setColor(color, of: player, in: game)
@@ -82,34 +105,50 @@ struct ColorWheelButton: View {
     }
 
     /// Back to the first at the end, so the ring has no seam.
-    private static let wheel = (PlayerColor.allCases + [.brass]).map(\.color)
+    private static let wheel = [PlayerColor.scarlet, .mustard, .green, .peacock, .plum, .scarlet].map(\.fill)
 }
 
 private struct ColorRing: View {
     let name: String
-    let picked: PlayerColor
-    let pick: (PlayerColor) -> Void
+    let picked: PlayerColor?
+    let pick: (PlayerColor?) -> Void
 
-    private static let radius: CGFloat = 68
+    private static let radius: CGFloat = 66
 
     var body: some View {
         ZStack {
-            Text(name)
-                .font(Theme.fixed(15, .semibold))
-                .foregroundStyle(picked.color)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(width: 74)
-                .accessibilityHidden(true)
+            VStack(spacing: 0) {
+                Text(name)
+                    .font(Theme.fixed(15, .semibold))
+                    .foregroundStyle(picked?.ink ?? Theme.primaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityHidden(true)
+                if picked != nil {
+                    Button { pick(nil) } label: {
+                        Text("Clear")
+                            .font(Theme.fixed(13, .medium))
+                            .foregroundStyle(Theme.secondaryText)
+                            .frame(width: 74, height: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear the color")
+                }
+            }
+            .frame(width: 74)
             ForEach(Array(PlayerColor.allCases.enumerated()), id: \.element) { index, color in
                 let angle = Double(index) / Double(PlayerColor.allCases.count) * 2 * .pi - .pi / 2
                 Button { pick(color) } label: {
                     Circle()
-                        .fill(color.color)
-                        .frame(width: 32, height: 32)
+                        .fill(color.fill)
+                        // White would be lost on the card.
+                        .strokeBorder(Theme.tertiaryText, lineWidth: color == .white ? 1 : 0)
+                        .frame(width: 34, height: 34)
                         .overlay {
                             if color == picked {
-                                Circle().strokeBorder(color.color, lineWidth: 2).padding(-5)
+                                Circle().strokeBorder(color == .white ? Theme.tertiaryText : color.fill, lineWidth: 2.5)
+                                    .padding(-6)
                             }
                         }
                         .frame(width: 46, height: 46)
