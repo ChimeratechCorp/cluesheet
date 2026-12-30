@@ -25,7 +25,12 @@ private struct WidePopUp<PopUp: View>: ViewModifier {
             .fullScreenCover(isPresented: Binding { isCovered } set: { if !$0 { isPresented = false } }) {
                 WideCard(isUp: isUp, close: { isPresented = false }, content: popUp)
                     .presentationBackground(.clear)
-                    .onAppear { withAnimation(motion) { isUp = true } }
+                    .task {
+                        // Laid out first, or its words would stretch into
+                        // place on the way up.
+                        try? await Task.sleep(for: .milliseconds(20))
+                        if isPresented { withAnimation(motion) { isUp = true } }
+                    }
             }
             .onChange(of: isPresented, initial: true) { _, isPresented in
                 if isPresented {
@@ -68,6 +73,7 @@ private struct WideCard<Content: View>: View {
                     .onTapGesture(perform: close)
                     .accessibilityHidden(true)
                 screens
+                    .transaction(value: isUp) { $0.animation = nil }
                     .background(Theme.background)
                     .clipShape(shape)
                     // On black the edge would be lost.
