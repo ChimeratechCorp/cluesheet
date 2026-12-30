@@ -147,7 +147,7 @@ public struct Technique: Sendable, Identifiable, Hashable {
             owner: owner,
             mark: isBlank ? .unknown : solved.sheet.mark(card: card, owner: owner),
             turns: (solved.numbers[key] ?? []).map {
-                Picture.Turn(number: $0.turn, isFaded: !isBlank && solved.covered[key]?[$0.suggestion] != nil)
+                Picture.Turn(number: $0.number, isFaded: !isBlank && solved.covered[key]?[$0.suggestion] != nil)
             },
             isLikely: !isBlank && solved.likely[key] != nil,
             isFound: isRevealed && found.contains(key))
@@ -245,8 +245,8 @@ extension Technique {
                   caption: "Their last 2 cards are a 1 and a 2. X the rest.",
                   players: .six, steps: [
                       Step("Player 2 has the Lounge, so 2 cards are left.", has(1, "Lounge")),
-                      Step("Turn 1: they show Green, Rope or Hall. Each gets a 1.", turn(5, "Mr. Green", "Rope", "Hall", shownBy: 1)),
-                      Step("Turn 2: White, Wrench or Study. Each gets a 2.", turn(5, "Mrs. White", "Wrench", "Study", shownBy: 1)),
+                      Step("They show Green, Rope or Hall. Each gets a 1.", turn(5, "Mr. Green", "Rope", "Hall", shownBy: 1)),
+                      Step("Next time, White, Wrench or Study. Each gets a 2.", turn(5, "Mrs. White", "Wrench", "Study", shownBy: 1)),
                   ],
                   owners: [1, 2], cards: ["Mrs. White", "Mr. Green", "Mrs. Peacock", "Lead Pipe", "Rope", "Wrench", "Hall", "Library", "Lounge", "Study"],
                   found: squares("Mrs. Peacock", "Lead Pipe", "Library", of: 1)),
@@ -302,7 +302,7 @@ extension Technique {
                   "When a player shows one of three cards and two of them turn out to be X's, they have the third. This is what the small numbers are for.",
                   caption: "Only the Rope is left, so that's the card they showed.",
                   players: .six, steps: [
-                      Step("Turn 1: Player 2 shows Plum, Rope or Hall.", turn(5, "Prof. Plum", "Rope", "Hall", shownBy: 1)),
+                      Step("Player 2 shows Plum, Rope or Hall. Each gets a 1.", turn(5, "Prof. Plum", "Rope", "Hall", shownBy: 1)),
                       Step("Later, you learn they don't have Plum.", lacks(1, "Prof. Plum")),
                       Step("They don't have the Hall either.", lacks(1, "Hall")),
                   ],
@@ -314,11 +314,11 @@ extension Technique {
         Technique("twoThree", in: "Narrow down what was shown", icon: "circle.lefthalf.filled",
                   "The 2-3 rule",
                   "Say a player showed one of three cards, and you also know they have one of just two of those. The second fact already explains the first turn, so its number on the third card doesn't matter anymore. Don't put an X there, because they could still have it. The Helper fades that number but never erases it.",
-                  caption: "Either one explains turn 1 too, so the 1 on the Wrench fades.",
+                  caption: "Either one explains the 1s too, so the 1 on the Wrench fades.",
                   players: .six, steps: [
                       Step("Player 3 doesn't have the Candlestick.", lacks(2, "Candlestick")),
-                      Step("Turn 1: they show Plum, Wrench or Study.", turn(1, "Prof. Plum", "Wrench", "Study", shownBy: 2)),
-                      Step("Turn 2: Plum, Candlestick or Study. So it was Plum or the Study.", turn(5, "Prof. Plum", "Candlestick", "Study", shownBy: 2)),
+                      Step("They show Plum, Wrench or Study. Each gets a 1.", turn(1, "Prof. Plum", "Wrench", "Study", shownBy: 2)),
+                      Step("Next time, Plum, Candlestick or Study. So Plum and the Study get a 2.", turn(5, "Prof. Plum", "Candlestick", "Study", shownBy: 2)),
                   ],
                   owners: [2, 3], cards: ["Prof. Plum", "Candlestick", "Wrench", "Study"],
                   found: squares("Wrench", of: 2)),
@@ -327,8 +327,8 @@ extension Technique {
                   "If a player has 1 card left to find but showed a card on two different turns, it has to be a card both turns share. If they share just one, that's it. This only works if you don't already know they have one of the cards from either turn.",
                   caption: "Only Green fits both turns, so they have it.",
                   players: .six, steps: [
-                      Step("Turn 1: Player 2 shows Green, Rope or Hall.", turn(4, "Mr. Green", "Rope", "Hall", shownBy: 1)),
-                      Step("Turn 2: they show Green, Wrench or Study.", turn(5, "Mr. Green", "Wrench", "Study", shownBy: 1)),
+                      Step("Player 2 shows Green, Rope or Hall. Each gets a 1.", turn(4, "Mr. Green", "Rope", "Hall", shownBy: 1)),
+                      Step("Next time, Green, Wrench or Study. Each gets a 2.", turn(5, "Mr. Green", "Wrench", "Study", shownBy: 1)),
                       Step("They also have the Library and Lounge, so just 1 card is left.", has(1, "Library", "Lounge")),
                   ],
                   then: "That fills their hand, so X the rest. Nobody else has Green.",
@@ -342,8 +342,8 @@ extension Technique {
                   caption: "Players 2 and 3 have Plum and the Rope between them, so nobody else does.",
                   players: .six, steps: [
                       Step("Players 2 and 3 don't have the Hall.", lacks(1, "Hall") + lacks(2, "Hall")),
-                      Step("Turn 1: Player 2 shows Plum, Rope or Hall. So it's Plum or the Rope.", turn(5, "Prof. Plum", "Rope", "Hall", shownBy: 1)),
-                      Step("Turn 2: Player 3 shows one of the same two.", turn(1, "Prof. Plum", "Rope", "Hall", shownBy: 2)),
+                      Step("Player 2 shows Plum, Rope or Hall. So it's Plum or the Rope.", turn(5, "Prof. Plum", "Rope", "Hall", shownBy: 1)),
+                      Step("Player 3 shows one of the same two. It's their first, so it's a 1 too.", turn(1, "Prof. Plum", "Rope", "Hall", shownBy: 2)),
                   ],
                   owners: [1, 2, 3, 4], cards: ["Prof. Plum", "Rope", "Hall"],
                   found: squares("Prof. Plum", "Rope", of: 3, 4),
@@ -353,10 +353,10 @@ extension Technique {
                   "Say you think a player probably has the Rope. If another player showed either the Rope or Plum, they probably have Plum. It's still a guess, so mark it with a ? and never an X. If the first guess turns out wrong, drop the second one too.",
                   caption: "Player 5 probably has the Rope, so Player 3 probably showed Plum.",
                   players: .six, steps: [
-                      Step("Turn 1: Player 5 shows Green, Rope or Hall.", turn(2, "Mr. Green", "Rope", "Hall", shownBy: 4)),
-                      Step("Turn 2: White, Rope or Study. It's probably the Rope, so that gets a question mark.", turn(3, "Mrs. White", "Rope", "Study", shownBy: 4)),
+                      Step("Player 5 shows Green, Rope or Hall. Each gets a 1.", turn(2, "Mr. Green", "Rope", "Hall", shownBy: 4)),
+                      Step("Next time, White, Rope or Study. It's probably the Rope, so that gets a question mark.", turn(3, "Mrs. White", "Rope", "Study", shownBy: 4)),
                       Step("Player 3 doesn't have the Library.", lacks(2, "Library")),
-                      Step("Turn 3: Player 3 shows Plum, Rope or Library.", turn(5, "Prof. Plum", "Rope", "Library", shownBy: 2)),
+                      Step("Player 3 shows Plum, Rope or Library. It's their first, so it's a 1.", turn(5, "Prof. Plum", "Rope", "Library", shownBy: 2)),
                   ],
                   owners: [2, 4], cards: ["Mrs. White", "Mr. Green", "Prof. Plum", "Rope", "Hall", "Library", "Study"],
                   found: squares("Prof. Plum", of: 2)),
@@ -376,7 +376,7 @@ extension Technique {
                   caption: "That would fill their hand with no room for a 1. So no Rope.",
                   players: .six, steps: [
                       Step("Player 2 has the Library and the Lounge, so 1 card is left.", has(1, "Library", "Lounge")),
-                      Step("Turn 1: they show Green, Wrench or Hall. Could they have the Rope?", turn(5, "Mr. Green", "Wrench", "Hall", shownBy: 1)),
+                      Step("They show Green, Wrench or Hall. Could they have the Rope?", turn(5, "Mr. Green", "Wrench", "Hall", shownBy: 1)),
                   ],
                   owners: [1, 2, 3], cards: ["Mr. Green", "Rope", "Wrench", "Hall", "Library", "Lounge"],
                   found: squares("Rope", of: 1)),

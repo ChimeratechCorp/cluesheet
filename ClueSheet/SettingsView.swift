@@ -38,7 +38,7 @@ struct SettingsView: View {
             } header: {
                 Text("Sheet")
             } footer: {
-                Text("The Helper fills in everything your entries prove, and circles or crosses out names to match. Likely cards show as an orange ? and are only a good guess. Small numbers are the turns when a player may have shown that card.")
+                Text("The Helper fills in everything your entries prove, and circles or crosses out names to match. Likely cards show as an orange ? and are only a good guess. Small numbers count the cards each player has shown: 1 for their first, 2 for their second. They have at least one of the cards with the same number.")
             }
             Section("You") {
                 ValueRow("Your name") {

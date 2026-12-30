@@ -5,7 +5,7 @@ import XCTest
 /// own solver, so two separate solvers have to agree on every square.
 final class TechniqueTests: XCTestCase {
     /// O circled, - crossed out; H has it, x doesn't, ? likely; digits are
-    /// turns, with faded ones in brackets.
+    /// small numbers, with faded ones in brackets.
     private func draw(_ picture: Technique.Picture) -> [String] {
         picture.rows.map { row in
             let name = row.name == .has ? "O" : row.name == .lacks ? "-" : "."
@@ -148,15 +148,15 @@ final class TechniqueTests: XCTestCase {
             "Study: . x . .",
         ]),
         ("twoByTwo", [
-            "Prof. Plum: - .1 .2 x x",
-            "Rope: - .1 .2 x x",
+            "Prof. Plum: - .1 .1 x x",
+            "Rope: - .1 .1 x x",
             "Hall: . x x . .",
         ]),
         ("reflection", [
             "Mrs. White: . . .2",
             "Mr. Green: . . .1",
-            "Prof. Plum: . ?3 .",
-            "Rope: . .3 ?12",
+            "Prof. Plum: . ?1 .",
+            "Rope: . .1 ?12",
             "Library: . x .",
             "Hall: . . .1",
             "Study: . . .2",

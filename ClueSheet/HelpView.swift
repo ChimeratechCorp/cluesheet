@@ -97,7 +97,7 @@ struct HelpView: View {
             row("xmark", Theme.secondaryText, "Doesn't have it", "Tap the square to see why.")
             row("questionmark", Theme.likely, "Probably has it", "A good guess, not proof.")
             row("number", Theme.accent, "Small numbers",
-                "On that turn, the player showed one of the cards with the number. Tap a square to write your own.")
+                "Each player's column has its own count: 1 for the first card they showed, 2 for the second. The card they showed is one of the squares with that number. Tap a square to write your own.")
         }
         Section("During the game") {
             row("plus", Theme.accent, "Log each turn", "Pick the three cards and who showed one. The rest is worked out for you.")

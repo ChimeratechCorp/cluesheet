@@ -202,6 +202,7 @@ private struct Engine {
     mutating func applyEvents() throws {
         let crossed = game.crossedOutCards()
         let turns = game.turnNumbers()
+        let numbers = game.shownNumbers()
         for event in game.events {
             switch event {
             case .hasCard(_, let player, let card):
@@ -231,7 +232,7 @@ private struct Engine {
                             .map { try index(of: $0) }
                         atLeastOne.append(AtLeastOne(owner: shower, cards: remaining,
                             reason: "\(subject(shower)) showed a card for \(s.cards.joined(separator: ", ")) but can't hold any of them.",
-                            why: "\(subject(shower)) showed a card on turn \(turn) and can't have the others."))
+                            why: "\(subject(shower)) showed one of the cards numbered \(numbers[s.id] ?? 0) and can't have the others."))
                     }
                 }
             case .wrongAccusation(_, _, let cards):

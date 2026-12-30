@@ -175,19 +175,31 @@ public struct CellKey: Sendable, Hashable {
 }
 
 extension Game {
-    /// Turn numbers for the suggestions in the log, counting from 1 and
-    /// carrying on after any higher number written by hand, so a new turn
-    /// never reuses one.
+    /// Where each suggestion comes in the log, counting from 1. The history
+    /// and the reasons go by these; the numbers in the squares don't.
     public func turnNumbers() -> [UUID: Int] {
         var numbers: [UUID: Int] = [:]
-        var highest = 0
+        for case .suggestion(let s) in events { numbers[s.id] = numbers.count + 1 }
+        return numbers
+    }
+
+    /// The small number for each suggestion someone showed a card for. Every
+    /// player's column has its own count: a 2 is the second time that player
+    /// showed a card, however many turns went by in between. Showing one to
+    /// you counts too. The count carries on after any higher number written
+    /// by hand in that column.
+    public func shownNumbers() -> [UUID: Int] {
+        var numbers: [UUID: Int] = [:]
+        var highest: [Int: Int] = [:]
         for event in events {
             switch event {
             case .suggestion(let s):
-                highest += 1
-                numbers[s.id] = highest
-            case .numbered(_, let number, _, _):
-                highest = max(highest, number)
+                guard let shower = s.shower else { continue }
+                let next = highest[shower, default: 0] + 1
+                highest[shower] = next
+                numbers[s.id] = next
+            case .numbered(_, let number, let player, _):
+                highest[player] = max(highest[player, default: 0], number)
             default:
                 break
             }
@@ -195,13 +207,16 @@ extension Game {
         return numbers
     }
 
-    /// The next unused number, for writing one by hand.
-    public var nextNumber: Int {
-        let written = events.compactMap { event -> Int? in
-            if case .numbered(_, let number, _, _) = event { return number }
-            return nil
-        }
-        return max(turnNumbers().values.max() ?? 0, written.max() ?? 0) + 1
+    /// The next unused number in a player's column, for writing one by hand.
+    public func nextNumber(for player: Int) -> Int {
+        let logged = shownNumbers()
+        return events.reduce(0) { highest, event in
+            switch event {
+            case .suggestion(let s) where s.shower == player: return max(highest, logged[s.id] ?? 0)
+            case .numbered(_, let number, player, _): return max(highest, number)
+            default: return highest
+            }
+        } + 1
     }
 
     /// The number to offer when writing one next to a card. Right after a
@@ -218,7 +233,7 @@ extension Game {
         }
         if case .numbered(_, let number, player, let cards) = lastTurn, cards.count < Category.allCases.count,
            !cards.contains(where: { category($0) == category(card) }) { return number }
-        return nextNumber
+        return nextNumber(for: player)
     }
 
     /// Write a number next to cards in a player's column. Cards given the
@@ -265,24 +280,24 @@ extension Game {
     }
 
     /// Pencil marks, like the small numbers written on a paper sheet: for
-    /// each square, the turns in which that player showed a card that might
-    /// have been this one (or, when you saw it, was this one).
+    /// each square, which of the cards that player showed might have been this
+    /// one (or, when you saw it, was this one).
     public func pencilMarks() -> [CellKey: [PencilMark]] {
-        let turns = turnNumbers()
+        let numbers = shownNumbers()
         let crossed = crossedOutCards()
         var marks: [CellKey: [PencilMark]] = [:]
         for event in events {
             if case .numbered(let id, let number, let player, let cards) = event {
                 for card in cards {
                     marks[CellKey(card: card, owner: player), default: []].append(
-                        PencilMark(turn: number, suggestion: id, card: card,
+                        PencilMark(number: number, suggestion: id, card: card,
                                    isCrossedOut: false, isSeen: false, isHandwritten: true))
                 }
                 continue
             }
-            guard case .suggestion(let s) = event, let shower = s.shower, let turn = turns[s.id] else { continue }
+            guard case .suggestion(let s) = event, let shower = s.shower, let number = numbers[s.id] else { continue }
             for card in s.shownCard.map({ [$0] }) ?? s.cards {
-                let mark = PencilMark(turn: turn, suggestion: s.id, card: card,
+                let mark = PencilMark(number: number, suggestion: s.id, card: card,
                                       isCrossedOut: crossed[s.id]?.contains(card) ?? false,
                                       isSeen: s.shownCard != nil, isHandwritten: false)
                 marks[CellKey(card: card, owner: shower), default: []].append(mark)
@@ -292,9 +307,10 @@ extension Game {
     }
 }
 
-/// A turn number written in a square.
+/// A small number written in a square: 1 for the first card that player
+/// showed, 2 for the second.
 public struct PencilMark: Sendable, Hashable {
-    public let turn: Int
+    public let number: Int
     public let suggestion: UUID
     public let card: String
     /// Crossed out by the player: this wasn't the card shown that turn.

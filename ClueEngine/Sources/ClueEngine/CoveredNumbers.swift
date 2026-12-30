@@ -28,7 +28,7 @@ extension Game {
             let owner: Int
             let cards: Set<String>
         }
-        let turns = turnNumbers()
+        let numbers = shownNumbers()
         let crossed = crossedOutCards()
         var groups: [Group] = []
         var covered: [CellKey: [UUID: Cover]] = [:]
@@ -46,7 +46,7 @@ extension Game {
             switch event {
             case .suggestion(let s):
                 guard let shower = s.shower, s.shownCard == nil else { continue }
-                add(s.id, turns[s.id] ?? 0, shower, s.cards.filter { crossed[s.id]?.contains($0) != true })
+                add(s.id, numbers[s.id] ?? 0, shower, s.cards.filter { crossed[s.id]?.contains($0) != true })
             case .numbered(let id, let number, let player, let cards) where cards.count > 1:
                 add(id, number, player, cards)
             default:

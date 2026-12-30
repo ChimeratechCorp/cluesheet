@@ -26,7 +26,7 @@ struct NumberView: View {
 
     /// Games seldom pass ten turns. One that does gets more numbers, so the
     /// next free one can always be written.
-    private var highest: Int { max(10, game.nextNumber) }
+    private var highest: Int { max(10, game.nextNumber(for: player)) }
 
     /// Where this player already has the number.
     private var alreadyWritten: [String] {
@@ -44,7 +44,7 @@ struct NumberView: View {
                 CountStepper("Number \(number)", value: $number, in: 1...highest)
             } footer: {
                 if !alreadyWritten.isEmpty {
-                    Text("Adds to the \(number) on \(alreadyWritten.formatted(.list(type: .and))). For a new turn, use \(game.nextNumber).")
+                    Text("Adds to the \(number) on \(alreadyWritten.formatted(.list(type: .and))). For the next card they show, use \(game.nextNumber(for: player)).")
                 }
             }
             Section {

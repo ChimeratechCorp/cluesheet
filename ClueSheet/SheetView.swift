@@ -312,7 +312,7 @@ struct SheetGrid: View {
                 let marks = pencilMarks[CellKey(card: card.name, owner: owner)] ?? []
                 let covered = store.coveredNumbers[CellKey(card: card.name, owner: owner)] ?? [:]
                 let turns = marks.filter { !$0.isCrossedOut }
-                    .map { TurnNumber(number: $0.turn, isFaded: covered[$0.suggestion] != nil) }
+                    .map { TurnNumber(number: $0.number, isFaded: covered[$0.suggestion] != nil) }
                 SquareView(mark: sheet.mark(card: card.name, owner: owner),
                            turns: settings.showsNumbers ? turns : [],
                            isLikely: isLikely(card, owner))
@@ -402,18 +402,18 @@ private struct SquareMenu: ViewModifier {
                 }
                 ForEach(marks, id: \.self) { mark in
                     if mark.isHandwritten {
-                        Button("Erase number \(mark.turn)") {
+                        Button("Erase number \(mark.number)") {
                             store.erase(entry: mark.suggestion, card: mark.card)
                         }
                         if let entry = game.events.first(where: { $0.id == mark.suggestion }),
                            case .numbered(_, _, _, let cards) = entry, cards.count > 1 {
                             // One at a time, the last one left could look like proof.
-                            Button("Erase \(mark.turn) from all \(cards.count) cards") { store.remove(entry) }
+                            Button("Erase \(mark.number) from all \(cards.count) cards") { store.remove(entry) }
                         }
                     } else if mark.isCrossedOut, let entry = game.crossOut(suggestion: mark.suggestion, card: mark.card) {
-                        Button("Put back turn \(mark.turn)") { store.remove(entry) }
+                        Button("Put back number \(mark.number)") { store.remove(entry) }
                     } else if !mark.isSeen {
-                        Button("Cross out turn \(mark.turn)") {
+                        Button("Cross out number \(mark.number)") {
                             store.add(.crossedOut(suggestion: mark.suggestion, card: mark.card))
                         }
                     }
@@ -437,11 +437,11 @@ private struct SquareMenu: ViewModifier {
         return marks.compactMap { mark in
             guard !mark.isCrossedOut, let by = covered[mark.suggestion] else { return nil }
             let cause = switch by {
-            case .number(mark.turn): "the other \(mark.turn)s already explain that turn"
-            case .number(let number): "the \(number)s already explain that turn"
-            case .card(let card): "\(card) already explains that turn"
+            case .number(mark.number): "the other \(mark.number)s already explain it"
+            case .number(let number): "the \(number)s already explain it"
+            case .card(let card): "\(card) already explains it"
             }
-            return " The \(mark.turn) is faded because \(cause). They could still have this card."
+            return " The \(mark.number) is faded because \(cause). They could still have this card."
         }.joined()
     }
 

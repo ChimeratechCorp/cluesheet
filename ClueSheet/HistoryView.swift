@@ -96,8 +96,10 @@ struct HistoryView: View {
             guard let shower = s.shower else {
                 return "\(turn)\(name(s.suggester)) suggested \(cards). Nobody showed a card."
             }
+            // The small number it put in their column.
+            let number = game.shownNumbers()[s.id].map { ", number \($0) in \(shower == game.me ? "your" : "their") column" } ?? ""
             let shown = s.shownCard.map { " (\($0))" } ?? ""
-            return "\(turn)\(name(s.suggester)) suggested \(cards). \(name(shower)) showed a card\(shown)."
+            return "\(turn)\(name(s.suggester)) suggested \(cards). \(name(shower)) showed a card\(shown)\(number)."
         case .wrongAccusation(_, let p, let cards):
             return "\(name(p)) wrongly accused \(cards.joined(separator: ", "))."
         case .numbered(_, let number, let p, let cards):
@@ -107,8 +109,11 @@ struct HistoryView: View {
                 ? "You wrote \(number) for \(whom): \(list). \(has(p)) at least one of these."
                 : "You wrote \(number) for \(whom): \(list). Give another card the same number to make it count."
         case .crossedOut(_, let suggestion, let card):
-            let turn = game.turnNumbers()[suggestion].map { "turn \($0)" } ?? "a deleted turn"
-            return "Crossed out \(card) for \(turn)."
+            guard let number = game.shownNumbers()[suggestion],
+                  case .suggestion(let s)? = game.events.first(where: { $0.id == suggestion }), let shower = s.shower else {
+                return "Crossed out a number on \(card) for a deleted turn."
+            }
+            return "Crossed out \(shower == game.me ? "your" : "\(game.ownerName(shower))'s") \(number) on \(card)."
         }
     }
 }

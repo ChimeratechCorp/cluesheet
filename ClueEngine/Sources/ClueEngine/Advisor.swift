@@ -33,7 +33,8 @@ public enum Advisor {
     private struct OpenTurn {
         /// Nil when the player wrote the number by hand.
         let suggestion: Suggestion?
-        let turn: Int
+        /// The small number in that player's column.
+        let number: Int
         let owner: Int
         let cards: [String]
     }
@@ -51,6 +52,7 @@ public enum Advisor {
         if advice.isSolved { return advice }
 
         let turns = game.turnNumbers()
+        let numbers = game.shownNumbers()
         let crossed = game.crossedOutCards()
         let count = game.players.count
         func name(_ p: Int) -> String { game.players[p].name }
@@ -61,7 +63,7 @@ public enum Advisor {
         for event in game.events {
             if case .numbered(_, let number, let player, let cards) = event, cards.count > 1, player != game.me,
                !cards.contains(where: { sheet.mark(card: $0, owner: player) == .has }) {
-                openTurns.append(OpenTurn(suggestion: nil, turn: number, owner: player,
+                openTurns.append(OpenTurn(suggestion: nil, number: number, owner: player,
                                           cards: cards.filter { sheet.mark(card: $0, owner: player) == .unknown }))
             }
             guard case .suggestion(let s) = event else { continue }
@@ -73,7 +75,7 @@ public enum Advisor {
             let open = s.cards.filter {
                 sheet.mark(card: $0, owner: shower) == .unknown && crossed[s.id]?.contains($0) != true
             }
-            openTurns.append(OpenTurn(suggestion: s, turn: turns[s.id] ?? 0, owner: shower, cards: open))
+            openTurns.append(OpenTurn(suggestion: s, number: numbers[s.id] ?? 0, owner: shower, cards: open))
         }
 
         findLikely(&advice, game: game, openTurns: openTurns)
@@ -104,7 +106,7 @@ public enum Advisor {
             if left.count == 1 {
                 advice.evidence[CellKey(card: left[0], owner: open.owner)] = suggestion.id
                 advice.likely[CellKey(card: left[0], owner: open.owner)] =
-                    "\(name(open.owner)) showed \(name(asker)) a card on turn \(open.turn). \(name(asker)) has asked about the others again since."
+                    "\(name(open.owner)) showed \(name(asker)) one of the cards numbered \(open.number). \(name(asker)) has asked about the others again since."
             }
         }
 
@@ -119,7 +121,7 @@ public enum Advisor {
                 guard both.count == 1 else { continue }
                 let key = CellKey(card: both[0], owner: a.owner)
                 if advice.likely[key] == nil {
-                    advice.likely[key] = "It fits both cards \(name(a.owner)) showed, on turns \(a.turn) and \(b.turn)."
+                    advice.likely[key] = "It fits both the \(a.number) and the \(b.number) in \(name(a.owner))'s column."
                 }
             }
         }
@@ -132,7 +134,7 @@ public enum Advisor {
                 let otherKey = CellKey(card: other, owner: open.owner)
                 if advice.likely[otherKey] == nil {
                     advice.likely[otherKey] =
-                        "\(name(key.owner)) probably has \(key.card), the other card \(name(open.owner)) could have shown on turn \(open.turn)."
+                        "\(name(key.owner)) probably has \(key.card), the only other card that could be \(name(open.owner))'s \(open.number)."
                 }
             }
         }

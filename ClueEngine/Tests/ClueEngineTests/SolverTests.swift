@@ -80,23 +80,24 @@ final class SolverTests: XCTestCase {
         XCTAssertEqual(Solver.solve(game).mark(card: "Rope", owner: 2), .unknown, "one card alone proves nothing")
         game.write(number: 4, player: 2, cards: ["Hall", "Mr. Green"])
         XCTAssertEqual(game.events.count, 4, "same number, same player: one entry")
-        XCTAssertEqual(game.pencilMarks()[CellKey(card: "Rope", owner: 2)]?.map(\.turn), [4])
-        XCTAssertEqual(game.nextNumber, 5)
+        XCTAssertEqual(game.pencilMarks()[CellKey(card: "Rope", owner: 2)]?.map(\.number), [4])
+        XCTAssertEqual(game.nextNumber(for: 2), 5)
+        XCTAssertEqual(game.nextNumber(for: 1), 1, "every column has its own count")
 
         game.events.append(.lacksCard(player: 2, card: "Hall"))
         game.events.append(.lacksCard(player: 2, card: "Mr. Green"))
         XCTAssertEqual(Solver.solve(game).mark(card: "Rope", owner: 2), .has)
 
-        // The next logged turn carries on from the handwritten number.
-        let turn = Suggestion(suggester: 0, cards: ["Prof. Plum", "Wrench", "Study"], shower: 1)
+        // The next card they show carries on from the handwritten number.
+        let turn = Suggestion(suggester: 0, cards: ["Prof. Plum", "Wrench", "Study"], shower: 2)
         game.events.append(.suggestion(turn))
-        XCTAssertEqual(game.turnNumbers()[turn.id], 5)
+        XCTAssertEqual(game.shownNumbers()[turn.id], 5)
         XCTAssertEqual(try JSONDecoder().decode(Game.self, from: JSONEncoder().encode(game)), game)
 
         let entry = try XCTUnwrap(game.pencilMarks()[CellKey(card: "Rope", owner: 2)]?.first)
         XCTAssertTrue(entry.isHandwritten)
         for card in ["Rope", "Hall", "Mr. Green"] { game.erase(entry: entry.suggestion, card: card) }
-        XCTAssertEqual(game.turnNumbers()[turn.id], 1)
+        XCTAssertEqual(game.shownNumbers()[turn.id], 1)
     }
 
     // MARK: Deductions from the six-player strategy guide
@@ -241,18 +242,50 @@ final class SolverTests: XCTestCase {
         XCTAssertEqual(Solver.solve(game).mark(card: "Wrench", owner: 0), .lacks)
     }
 
-    func testPencilMarksNumberTheTurns() {
+    func testPencilMarksNumberTheCardsShown() {
         var game = makeGame(myCards: myHand)
         game.events.append(.suggestion(Suggestion(suggester: 1, cards: ["Prof. Plum", "Wrench", "Study"], shower: 2)))
         game.events.append(.hasCard(player: 1, card: "Lounge"))
         game.events.append(.suggestion(Suggestion(suggester: 0, cards: ["Prof. Plum", "Lead Pipe", "Lounge"], shower: 2, shownCard: "Lead Pipe")))
         game.events.append(.suggestion(Suggestion(suggester: 2, cards: ["Prof. Plum", "Wrench", "Library"], shower: 0)))
-        let marks = game.pencilMarks().mapValues { $0.map(\.turn) }
+        let marks = game.pencilMarks().mapValues { $0.map(\.number) }
         XCTAssertEqual(marks[CellKey(card: "Prof. Plum", owner: 2)], [1])
         XCTAssertEqual(marks[CellKey(card: "Wrench", owner: 2)], [1])
         XCTAssertEqual(marks[CellKey(card: "Lead Pipe", owner: 2)], [2])
         XCTAssertNil(marks[CellKey(card: "Lounge", owner: 2)], "only the card I saw is marked")
-        XCTAssertEqual(marks[CellKey(card: "Wrench", owner: 0)], [3])
+        XCTAssertEqual(marks[CellKey(card: "Wrench", owner: 0)], [1], "my own first")
+    }
+
+    /// Every column has its own count: a player's number only goes up when
+    /// that player shows a card, whatever happens in between.
+    func testEachColumnCountsItsOwnCards() {
+        var game = makeGame(handSizes: [3, 3, 3, 3, 3, 3], myCards: ["Miss Scarlet", "Knife", "Kitchen"])
+        let first = turn(1, "Prof. Plum", "Rope", "Hall", by: 2), other = turn(2, "Mr. Green", "Wrench", "Study", by: 3)
+        game.events += [first, other]
+        game.events.append(.suggestion(Suggestion(suggester: 3, cards: ["Mrs. White", "Rope", "Library"], shower: nil)))
+        game.events.append(.wrongAccusation(player: 5, cards: ["Mrs. White", "Rope", "Library"]))
+        game.events.append(.lacksCard(player: 2, card: "Lounge"))
+        XCTAssertEqual(game.nextNumber(for: 2), 2)
+        let second = turn(4, "Mr. Green", "Lead Pipe", "Study", by: 2)
+        game.events.append(second)
+        game.events.append(.suggestion(Suggestion(suggester: 0, cards: ["Mr. Green", "Lead Pipe", "Study"], shower: 3, shownCard: "Study")))
+        let numbers = game.shownNumbers()
+        XCTAssertEqual(numbers[first.id], 1)
+        XCTAssertEqual(numbers[other.id], 1, "someone else's first")
+        XCTAssertEqual(numbers[second.id], 2)
+        XCTAssertEqual(numbers.count, 4, "nobody showed a card on one turn")
+        let marks = game.pencilMarks().mapValues { $0.map(\.number) }
+        XCTAssertEqual(marks[CellKey(card: "Rope", owner: 2)], [1])
+        XCTAssertEqual(marks[CellKey(card: "Lead Pipe", owner: 2)], [2])
+        XCTAssertEqual(marks[CellKey(card: "Wrench", owner: 3)], [1])
+        XCTAssertEqual(marks[CellKey(card: "Study", owner: 3)], [1, 2], "showing one to me counts")
+        XCTAssertEqual((1...5).map { game.nextNumber(for: $0) }, [1, 3, 3, 1, 1])
+        // The history still goes by every suggestion.
+        XCTAssertEqual(game.turnNumbers()[second.id], 4)
+        // Deleting the first one moves only that column back.
+        game.events.removeAll { $0.id == first.id }
+        XCTAssertEqual(game.shownNumbers()[second.id], 1)
+        XCTAssertEqual(game.shownNumbers()[other.id], 1)
     }
 
     func testCrossingOutTwoNumbersChecksTheThird() {
@@ -309,8 +342,8 @@ final class SolverTests: XCTestCase {
         XCTAssertEqual(game.coveredNumbers(sheet: Solver.solve(game)), [wrench: [seven: .number(8), wide.id: .number(8)]],
                        "only one number covers a turn")
         // Nothing is erased, and erasing the narrower number brings them back.
-        XCTAssertEqual(game.pencilMarks()[wrench]?.map(\.turn), [7, 9, 10])
-        let eight = try XCTUnwrap(game.pencilMarks()[study]?.first { $0.turn == 8 }).suggestion
+        XCTAssertEqual(game.pencilMarks()[wrench]?.map(\.number), [7, 9, 10])
+        let eight = try XCTUnwrap(game.pencilMarks()[study]?.first { $0.number == 8 }).suggestion
         for card in ["Prof. Plum", "Study"] { game.erase(entry: eight, card: card) }
         XCTAssertEqual(game.coveredNumbers(sheet: Solver.solve(game))[wrench], nil)
         // A card they're known to have explains a handwritten number too.
@@ -328,11 +361,11 @@ final class SolverTests: XCTestCase {
         XCTAssertEqual(game.numberToOffer(player: 2, card: "Rope"), 2, "that turn is full")
         game.write(number: 2, player: 2, cards: ["Rope"])
         XCTAssertEqual(game.numberToOffer(player: 2, card: "Wrench"), 3, "a turn names one weapon")
-        XCTAssertEqual(game.numberToOffer(player: 3, card: "Hall"), 3, "someone else's turn")
+        XCTAssertEqual(game.numberToOffer(player: 3, card: "Hall"), 1, "someone else's column")
         game.events.append(.lacksCard(player: 4, card: "Hall"))
         XCTAssertEqual(game.numberToOffer(player: 2, card: "Hall"), 2, "an X in between isn't a new turn")
         game.events.append(turn(0, "Prof. Plum", "Rope", "Hall", by: 1))
-        XCTAssertEqual(game.numberToOffer(player: 2, card: "Hall"), 4, "a logged turn is")
+        XCTAssertEqual(game.numberToOffer(player: 2, card: "Hall"), 3, "a logged turn is")
     }
 
     /// A "?" from other turns doesn't bring a faded number back.
