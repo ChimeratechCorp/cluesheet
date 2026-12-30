@@ -76,34 +76,14 @@ struct PickRow<Value: Hashable, Options: View>: View {
             // The largest text needs a line for each.
             VStack(alignment: .leading, spacing: 4) {
                 label
-                // The system's own menu button cuts off a second line.
-                Menu {
-                    Picker(title, selection: $selection) { options }
-                        .pickerStyle(.inline)
-                        .labelsHidden()
-                } label: {
-                    HStack(spacing: 8) {
-                        Text(value)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.footnote)
-                            .accessibilityHidden(true)
-                    }
-                    .foregroundStyle(Theme.accent)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .accessibilityLabel(title)
-                .accessibilityValue(value)
+                menu(alignment: .leading)
             }
         } else {
             HStack(spacing: 12) {
                 label
+                    .layoutPriority(1)
                 Spacer(minLength: 0)
-                // The menu button's own padding would push it off the edge.
-                picker
-                    .padding(.trailing, -12)
+                menu(alignment: .trailing)
                     .padding(.vertical, -6)
             }
         }
@@ -113,11 +93,29 @@ struct PickRow<Value: Hashable, Options: View>: View {
         Text(title).accessibilityHidden(true)
     }
 
-    private var picker: some View {
-        Picker(title, selection: $selection) { options }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .tint(Theme.accent)
+    /// The system's own menu button always uses the system font, and cuts
+    /// off a second line.
+    private func menu(alignment: Alignment) -> some View {
+        Menu {
+            Picker(title, selection: $selection) { options }
+                .pickerStyle(.inline)
+                .labelsHidden()
+        } label: {
+            HStack(spacing: 6) {
+                Text(value)
+                    .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
+                    .fixedSize(horizontal: false, vertical: true)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.footnote)
+                    .accessibilityHidden(true)
+            }
+            .font(Theme.text(.body))
+            .foregroundStyle(Theme.accent)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: alignment)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
     }
 }
 
