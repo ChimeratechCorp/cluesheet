@@ -63,13 +63,13 @@ struct TitleView: View {
             }
         }
         .sheet(isPresented: $showingSettings) {
-            NavigationStack { SettingsView() }
+            PopUp { SettingsView() }
         }
         .sheet(isPresented: $showingHelp) {
-            NavigationStack { HelpView() }
+            PopUp { HelpView() }
         }
         .sheet(isPresented: $showingAbout) {
-            NavigationStack {
+            PopUp {
                 AboutView()
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {

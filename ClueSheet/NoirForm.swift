@@ -169,6 +169,17 @@ struct CountStepper: View {
     }
 }
 
+/// A screen that slides up over the rest. The color goes on the pop-up itself,
+/// so no white shows at its edges while the phone folds or turns.
+struct PopUp<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        NavigationStack { content }
+            .presentationBackground(Theme.background)
+    }
+}
+
 /// The check mark that closes or saves a pop-up. White has to stand out on
 /// it, so in dark mode it's a deeper brass than the rest.
 struct ConfirmButton: View {

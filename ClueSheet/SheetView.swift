@@ -78,25 +78,25 @@ struct SheetView: View {
                 }
             }
             .sheet(isPresented: $showingSuggestion) {
-                NavigationStack { SuggestionView(game: game) }
+                PopUp { SuggestionView(game: game) }
             }
             .sheet(isPresented: $showingHistory) {
-                NavigationStack { HistoryView() }
+                PopUp { HistoryView() }
             }
             .sheet(isPresented: $showingNotes) {
-                NavigationStack { NotesView() }
+                PopUp { NotesView() }
             }
             .sheet(item: $numbering) { cell in
-                NavigationStack { NumberView(game: game, player: cell.owner, card: cell.card) }
+                PopUp { NumberView(game: game, player: cell.owner, card: cell.card) }
             }
             .sheet(isPresented: $showingTips) {
-                NavigationStack { TipsView() }
+                PopUp { TipsView() }
             }
             .sheet(isPresented: $showingSettings) {
-                NavigationStack { SettingsView() }
+                PopUp { SettingsView() }
             }
             .sheet(isPresented: $showingHelp) {
-                NavigationStack { HelpView() }
+                PopUp { HelpView() }
             }
             .onAppear { UIApplication.shared.isIdleTimerDisabled = settings.keepsAwake }
             .onChange(of: settings.keepsAwake) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
