@@ -309,6 +309,12 @@ final class SolverTests: XCTestCase {
         draft.tap(card: "Prof. Plum", owner: 2, in: game)
         draft.tap(card: "Rope", owner: 2, in: game)
         draft.tap(card: "Hall", owner: 2, in: game)
+        var other = draft
+        other.change(asker: 1)
+        XCTAssertEqual(other.cards, draft.cards, "correcting who asked keeps the cards")
+        XCTAssertEqual(other.passers(in: game), [])
+        other.change(asker: 2)
+        XCTAssertEqual(other, TurnDraft(asker: 2), "but nobody shows a card to themselves")
         guard let turn = draft.suggestion() else { return XCTFail("all three are picked") }
         game.events.append(.suggestion(turn))
         let sheet = Solver.solve(game, deduce: false)

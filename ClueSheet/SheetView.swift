@@ -17,6 +17,9 @@ struct SheetView: View {
     @State private var showingSettings = false
     @State private var showingHelp = false
     @State private var numbering: Cell?
+    /// A turn being logged on the sheet, from tapping the name of whoever is
+    /// asking until the third card. Kept here so it survives folding.
+    @State private var draft: TurnDraft?
 
     struct Cell: Identifiable {
         let card: String
@@ -37,10 +40,10 @@ struct SheetView: View {
                     FoldSplit {
                         SidePanel()
                     } trailing: {
-                        SheetGrid(game: game, sheet: sheet, numbering: $numbering)
+                        SheetGrid(game: game, sheet: sheet, numbering: $numbering, draft: $draft)
                     }
                 } else {
-                    SheetGrid(game: game, sheet: sheet, numbering: $numbering)
+                    SheetGrid(game: game, sheet: sheet, numbering: $numbering, draft: $draft)
                 }
             }
             .background(Theme.background.ignoresSafeArea())
@@ -169,9 +172,8 @@ struct SheetGrid: View {
     @Environment(AppSettings.self) private var settings
     /// The card whose automatic mark is being explained.
     @State private var explaining: Card?
-    /// A turn being logged on the sheet, from tapping the name of whoever is
-    /// asking until the third card.
-    @State private var draft: TurnDraft?
+    /// The turn being logged on the sheet, if any.
+    @Binding var draft: TurnDraft?
 
     var body: some View {
         GeometryReader { proxy in
@@ -243,12 +245,23 @@ struct SheetGrid: View {
     /// Tapping a name says who is asking; tapping it again calls it off.
     private func ask(_ player: Int) {
         guard player != game.pile else { return }
-        draft = draft?.asker == player ? nil : TurnDraft(asker: player)
+        if draft == nil {
+            draft = TurnDraft(asker: player)
+        } else if draft?.asker == player {
+            draft = nil
+        } else {
+            draft?.change(asker: player)
+            finishIfDone()
+        }
     }
 
     private func pick(_ card: Card, _ owner: Int) {
         draft?.tap(card: card.name, owner: owner, in: game)
-        // Your own question isn't done until you say which card you saw.
+        finishIfDone()
+    }
+
+    /// Your own question isn't done until you say which card you saw.
+    private func finishIfDone() {
         if let draft, draft.isComplete, draft.asker != game.me { finish(nil) }
     }
 
@@ -459,6 +472,8 @@ private struct TurnBar: View {
                     }
                     .buttonStyle(NoirButtonStyle(isPrimary: false))
                 }
+                // The bar leaves less room on the right, for the cancel button.
+                .padding(.trailing, 10)
             }
         }
         .foregroundStyle(Theme.primaryText)

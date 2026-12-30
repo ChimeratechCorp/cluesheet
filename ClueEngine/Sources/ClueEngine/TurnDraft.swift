@@ -3,13 +3,20 @@
 /// entered until all three are picked, so half a turn never counts.
 public struct TurnDraft: Sendable, Hashable {
     /// Index into `Game.players`.
-    public let asker: Int
+    public private(set) var asker: Int
     public private(set) var shower: Int?
     /// One of each kind at most, in the order suspect, weapon, room.
     public private(set) var cards: [String] = []
 
     public init(asker: Int) {
         self.asker = asker
+    }
+
+    /// Someone else was asking. The cards stay picked, unless they're in that
+    /// player's own column.
+    public mutating func change(asker: Int) {
+        self.asker = asker
+        if shower == asker { self = TurnDraft(asker: asker) }
     }
 
     /// Pick a card in a column, or take it back. Another card of the same
