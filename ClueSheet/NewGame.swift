@@ -13,18 +13,19 @@ final class NewGame {
     private(set) var hand: Set<String> = []
     private(set) var faceUp: Set<String> = []
 
-    /// Starts from the last game's players, since it's usually the same
-    /// table. You go by `name`, the one in Settings.
+    /// Starts with as many players as the last game, and you in the same
+    /// seat. You go by `name`, the one in Settings; the others are always
+    /// P2, P3 and so on until they're named.
     init(name: String, last: Game? = nil, edition: Edition = .classic) {
         self.edition = edition
         leftovers = edition.leftovers
         me = last?.me ?? 0
-        players = last?.players ?? (0..<4).map { Player(name: Self.standIn($0), handSize: 0) }
+        players = (0..<(last?.players.count ?? 4)).map { Player(name: Self.standIn($0), handSize: 0) }
         players[me].name = name.allSatisfy(\.isWhitespace) ? "Me" : name
         redeal()
     }
 
-    private static func standIn(_ index: Int) -> String { "Player \(index + 1)" }
+    private static func standIn(_ index: Int) -> String { "P\(index + 1)" }
 
     /// Another version brings its own cards, so nothing picked from the old
     /// ones may stay.

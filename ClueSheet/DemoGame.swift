@@ -5,9 +5,9 @@ import Foundation
 /// Launch with the `-demoGame` argument to load it instead of the saved game.
 ///
 /// The hidden deal: the envelope is Col. Mustard, Wrench, Library.
-/// Ann: Miss Scarlet, Knife, Ballroom, Dining Room, Hall.
-/// Bo: Mrs. White, Lead Pipe, Rope, Billiard Room.
-/// Cy: Mrs. Peacock, Prof. Plum, Lounge, Study.
+/// P2: Miss Scarlet, Knife, Ballroom, Dining Room, Hall.
+/// P3: Mrs. White, Lead Pipe, Rope, Billiard Room.
+/// P4: Mrs. Peacock, Prof. Plum, Lounge, Study.
 enum DemoGame {
     static let launchArgument = "-demoGame"
     /// With `-demoGame`, seats six players, the most the game allows.
@@ -52,7 +52,7 @@ enum DemoGame {
     }
 
     static var starWarsGame: Game {
-        let players = ["Me", "Ann", "Bo", "Cy"].map { Player(name: $0, handSize: 4) }
+        let players = ["Me", "P2", "P3", "P4"].map { Player(name: $0, handSize: 4) }
         var game = Game(edition: .starWars, players: players, me: 0,
                         myCards: ["Bespin", "X-Wing", "Throne Room", "Tractor Beam Generator"],
                         aside: 2, asideCards: ["Endor", "Escape Pod"])
@@ -70,7 +70,7 @@ enum DemoGame {
 
     /// Six players, for checking the tightest grid.
     static var sixPlayerGame: Game {
-        let names = ["Me", "Ann", "Bo", "Cy", "Dee", "Eli"]
+        let names = ["Me", "P2", "P3", "P4", "P5", "P6"]
         let players = zip(names, Game.defaultHandSizes(playerCount: 6)).map { Player(name: $0, handSize: $1) }
         var game = Game(players: players, me: 0, myCards: ["Mr. Green", "Candlestick", "Kitchen"])
         game.events += [
@@ -83,9 +83,9 @@ enum DemoGame {
     static var game: Game {
         let players = [
             Player(name: "Me", handSize: 5),
-            Player(name: "Ann", handSize: 5),
-            Player(name: "Bo", handSize: 4),
-            Player(name: "Cy", handSize: 4),
+            Player(name: "P2", handSize: 5),
+            Player(name: "P3", handSize: 4),
+            Player(name: "P4", handSize: 4),
         ]
         var game = Game(players: players, me: 0,
                         myCards: ["Mr. Green", "Candlestick", "Revolver", "Kitchen", "Conservatory"])
@@ -112,9 +112,9 @@ enum DemoGame {
     ]
 
     static let notes = """
-        Ann keeps asking about the Library. Does she need it too?
+        P2 keeps asking about the Library. Do they need it too?
 
-        Bo showed me Rope, then Lead Pipe.
+        P3 showed me Rope, then Lead Pipe.
 
         Nobody has shown Mustard yet.
 

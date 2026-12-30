@@ -26,7 +26,7 @@ public struct Sheet: Sendable, Hashable {
         return marks[c * ownerCount + owner]
     }
 
-    /// Why a square is marked, such as "Bo couldn't show it on turn 2."
+    /// Why a square is marked, such as "P3 couldn't show it on turn 2."
     /// Nil while it's unknown.
     public func reason(card: String, owner: Int) -> String? {
         guard let c = cards.firstIndex(where: { $0.name == card }) else { return nil }
