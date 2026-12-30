@@ -19,6 +19,10 @@ final class GameStore {
     /// while the Helper is off.
     private(set) var coveredNumbers: [CellKey: [UUID: Cover]] = [:]
 
+    /// Covered up, so nobody at the table can peek. It stays that way through
+    /// folding, turning, and a trip to the title screen.
+    var isHidden = false
+
     /// Free-form notes for this game. Kept apart from `game` so typing
     /// doesn't re-run the solver on every keystroke.
     var notes: String = "" {
@@ -130,6 +134,7 @@ final class GameStore {
     func start(_ newGame: Game) {
         notes = ""
         nameMarks = [:]
+        isHidden = false
         past = []
         game = newGame
     }

@@ -20,9 +20,6 @@ struct SheetView: View {
     /// A turn being logged on the sheet, from tapping the name of whoever is
     /// asking until the third card. Kept here so it survives folding.
     @State private var draft: TurnDraft?
-    /// Covered up, so nobody at the table can peek. Stays that way while the
-    /// phone folds or turns.
-    @State private var isHidden = false
 
     struct Cell: Identifiable {
         let card: String
@@ -50,15 +47,8 @@ struct SheetView: View {
                 }
             }
             .background(Theme.background.ignoresSafeArea())
-            .allowsHitTesting(!isHidden)
-            .accessibilityHidden(isHidden)
-            .overlay {
-                if isHidden {
-                    SheetCover { isHidden = false }
-                }
-            }
+            .coveredWhenHidden()
             .tapFeedback(isHidden, enabled: settings.haptics)
-            .toolbarColorScheme(isHidden ? .dark : nil, for: .navigationBar)
             .noirTitle(isHidden ? "Hidden" : game.edition.name)
             .toolbar {
                 // Every item has a title and a symbol, so the system can
@@ -75,15 +65,15 @@ struct SheetView: View {
                 // In the bar on the right edge, under a thumb. The same
                 // button brings the sheet back.
                 ToolbarItem(placement: .primaryAction) {
-                    Button(isHidden ? "Show sheet" : "Hide sheet", systemImage: isHidden ? "eye" : "eye.slash") {
-                        hideOrShow()
-                    }
+                    HideButton()
                 }
                 // The system's own overflow menu, as Apple asks for on the
                 // Duo, rather than an ellipsis menu of our own.
                 ToolbarOverflowMenu {
                     // Nothing in here may show the game while it's hidden.
-                    if !isHidden {
+                    if isHidden {
+                        Button("Show Sheet", systemImage: "eye") { store.isHidden = false }
+                    } else {
                         Toggle(isOn: helperOn) {
                             Label("Helper", systemImage: "wand.and.stars")
                         }
@@ -108,19 +98,19 @@ struct SheetView: View {
                 }
             }
             .sheet(isPresented: $showingSuggestion) {
-                PopUp { SuggestionView(game: game) }
+                PopUp(canHide: true) { SuggestionView(game: game) }
             }
             .sheet(isPresented: $showingHistory) {
-                PopUp { HistoryView() }
+                PopUp(canHide: true) { HistoryView() }
             }
             .sheet(isPresented: $showingNotes) {
-                PopUp { NotesView() }
+                PopUp(canHide: true) { NotesView() }
             }
             .sheet(item: $numbering) { cell in
-                PopUp { NumberView(game: game, player: cell.owner, card: cell.card) }
+                PopUp(canHide: true) { NumberView(game: game, player: cell.owner, card: cell.card) }
             }
             .sheet(isPresented: $showingTips) {
-                PopUp { TipsView() }
+                PopUp(canHide: true) { TipsView() }
             }
             .sheet(isPresented: $showingSettings) {
                 PopUp { SettingsView() }
@@ -134,11 +124,7 @@ struct SheetView: View {
         }
     }
 
-    /// The keyboard goes too, or the word being typed would still show.
-    private func hideOrShow() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        isHidden.toggle()
-    }
+    private var isHidden: Bool { store.isHidden }
 
     private var helperOn: Binding<Bool> {
         Binding(get: { store.helperOn }, set: { store.helperOn = $0 })
@@ -146,34 +132,6 @@ struct SheetView: View {
 
     private var appearance: Binding<AppSettings.Appearance> {
         Binding(get: { settings.appearance }, set: { settings.appearance = $0 })
-    }
-}
-
-/// Over the sheet and the notes while they're hidden. Tap anywhere to go back.
-private struct SheetCover: View {
-    let show: () -> Void
-
-    var body: some View {
-        Button(action: show) {
-            ZStack {
-                NightBackdrop()
-                VStack(spacing: 4) {
-                    Text("Sheet hidden").font(Theme.heading(.title2))
-                    Text("Tap anywhere to show it")
-                        .font(Theme.text(.subheadline))
-                        .foregroundStyle(Theme.secondaryText)
-                }
-                .foregroundStyle(Theme.primaryText)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 16)
-                .background(Theme.night, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .ignoresSafeArea()
-        .environment(\.colorScheme, .dark)
-        .accessibilityLabel("Sheet hidden. Show it")
     }
 }
 

@@ -174,10 +174,21 @@ struct CountStepper: View {
 /// A screen that slides up over the rest. The color goes on the pop-up itself,
 /// so no white shows at its edges while the phone folds or turns.
 struct PopUp<Content: View>: View {
+    /// It shows part of the game, so it can be hidden like the sheet. What
+    /// was typed or picked is still there afterwards.
+    var canHide = false
     @ViewBuilder var content: Content
 
     var body: some View {
-        NavigationStack { content }
+        NavigationStack {
+            content
+                .coveredWhenHidden(canHide)
+                .toolbar {
+                    if canHide {
+                        ToolbarItem(placement: .primaryAction) { HideButton() }
+                    }
+                }
+        }
             .font(Theme.text(.body))
             .presentationBackground(Theme.background)
     }
