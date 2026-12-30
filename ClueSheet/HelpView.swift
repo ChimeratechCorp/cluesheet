@@ -105,6 +105,7 @@ struct HelpView: View {
                 "Tap the name of whoever is asking. Then tap the three cards in the column of whoever showed one. Everyone in between gets X's.")
             row("lightbulb.fill", Theme.likely, "Tips", "What to ask next in this game, and why.")
             row("clock", Theme.accent, "History", "Swipe an entry to delete a mistake.")
+            row("eye.slash", Theme.accent, "Hide the sheet", "Tap the eye to cover everything when someone leans over. Tap anywhere to bring it back.")
             row("arrow.uturn.backward", Theme.accent, "Undo", "Take back your last entry from the ⋯ menu.")
             row("scribble", Theme.primaryText, "Card names", "The Helper circles a name once it must be the answer and crosses it out once it can't be. Tap any other name to mark it yourself: cross out, circle, then clear.")
         }

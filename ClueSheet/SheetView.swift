@@ -20,6 +20,9 @@ struct SheetView: View {
     /// A turn being logged on the sheet, from tapping the name of whoever is
     /// asking until the third card. Kept here so it survives folding.
     @State private var draft: TurnDraft?
+    /// Covered up, so nobody at the table can peek. Stays that way while the
+    /// phone folds or turns.
+    @State private var isHidden = false
 
     struct Cell: Identifiable {
         let card: String
@@ -47,7 +50,16 @@ struct SheetView: View {
                 }
             }
             .background(Theme.background.ignoresSafeArea())
-            .noirTitle(game.edition.name)
+            .allowsHitTesting(!isHidden)
+            .accessibilityHidden(isHidden)
+            .overlay {
+                if isHidden {
+                    SheetCover { isHidden = false }
+                }
+            }
+            .tapFeedback(isHidden, enabled: settings.haptics)
+            .toolbarColorScheme(isHidden ? .dark : nil, for: .navigationBar)
+            .noirTitle(isHidden ? "Hidden" : game.edition.name)
             .toolbar {
                 // Every item has a title and a symbol, so the system can
                 // show it in a vertical bar on the side (the outer screen,
@@ -58,30 +70,41 @@ struct SheetView: View {
                         // white, so it's on the deeper brass.
                         .buttonStyle(.glassProminent)
                         .tint(Theme.deepAccent)
+                        .disabled(isHidden)
+                }
+                // In the bar on the right edge, under a thumb. The same
+                // button brings the sheet back.
+                ToolbarItem(placement: .primaryAction) {
+                    Button(isHidden ? "Show sheet" : "Hide sheet", systemImage: isHidden ? "eye" : "eye.slash") {
+                        hideOrShow()
+                    }
                 }
                 // The system's own overflow menu, as Apple asks for on the
                 // Duo, rather than an ellipsis menu of our own.
                 ToolbarOverflowMenu {
-                    Toggle(isOn: helperOn) {
-                        Label("Helper", systemImage: "wand.and.stars")
+                    // Nothing in here may show the game while it's hidden.
+                    if !isHidden {
+                        Toggle(isOn: helperOn) {
+                            Label("Helper", systemImage: "wand.and.stars")
+                        }
+                        if !wide {
+                            // Unfolded, these are already on the left half.
+                            Button("Notes", systemImage: "note.text") { showingNotes = true }
+                            Button("History", systemImage: "clock") { showingHistory = true }
+                            Button("Tips", systemImage: "lightbulb") { showingTips = true }
+                        }
+                        Button("Undo Last Entry", systemImage: "arrow.uturn.backward") { store.undo() }
+                            .disabled(!store.canUndo)
+                        Picker(selection: appearance) {
+                            ForEach(AppSettings.Appearance.allCases, id: \.self) { Text($0.title).tag($0) }
+                        } label: {
+                            Label("Appearance", systemImage: "circle.lefthalf.filled")
+                        }
+                        .pickerStyle(.menu)
+                        Button("New Game", systemImage: "plus.square.on.square", action: startNew)
+                        Button("Help", systemImage: "questionmark.circle") { showingHelp = true }
+                        Button("Settings", systemImage: "gearshape") { showingSettings = true }
                     }
-                    if !wide {
-                        // Unfolded, these are already on the left half.
-                        Button("Notes", systemImage: "note.text") { showingNotes = true }
-                        Button("History", systemImage: "clock") { showingHistory = true }
-                        Button("Tips", systemImage: "lightbulb") { showingTips = true }
-                    }
-                    Button("Undo Last Entry", systemImage: "arrow.uturn.backward") { store.undo() }
-                        .disabled(!store.canUndo)
-                    Picker(selection: appearance) {
-                        ForEach(AppSettings.Appearance.allCases, id: \.self) { Text($0.title).tag($0) }
-                    } label: {
-                        Label("Appearance", systemImage: "circle.lefthalf.filled")
-                    }
-                    .pickerStyle(.menu)
-                    Button("New Game", systemImage: "plus.square.on.square", action: startNew)
-                    Button("Help", systemImage: "questionmark.circle") { showingHelp = true }
-                    Button("Settings", systemImage: "gearshape") { showingSettings = true }
                 }
             }
             .sheet(isPresented: $showingSuggestion) {
@@ -111,12 +134,46 @@ struct SheetView: View {
         }
     }
 
+    /// The keyboard goes too, or the word being typed would still show.
+    private func hideOrShow() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        isHidden.toggle()
+    }
+
     private var helperOn: Binding<Bool> {
         Binding(get: { store.helperOn }, set: { store.helperOn = $0 })
     }
 
     private var appearance: Binding<AppSettings.Appearance> {
         Binding(get: { settings.appearance }, set: { settings.appearance = $0 })
+    }
+}
+
+/// Over the sheet and the notes while they're hidden. Tap anywhere to go back.
+private struct SheetCover: View {
+    let show: () -> Void
+
+    var body: some View {
+        Button(action: show) {
+            ZStack {
+                NightBackdrop()
+                VStack(spacing: 4) {
+                    Text("Sheet hidden").font(Theme.heading(.title2))
+                    Text("Tap anywhere to show it")
+                        .font(Theme.text(.subheadline))
+                        .foregroundStyle(Theme.secondaryText)
+                }
+                .foregroundStyle(Theme.primaryText)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 16)
+                .background(Theme.night, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .ignoresSafeArea()
+        .environment(\.colorScheme, .dark)
+        .accessibilityLabel("Sheet hidden. Show it")
     }
 }
 

@@ -217,3 +217,20 @@ struct FingerprintBackdrop: View {
         .accessibilityHidden(true)
     }
 }
+
+/// The print on the dark, running off the edges, whichever way the phone is
+/// held: behind the title screen, and over a hidden sheet.
+struct NightBackdrop: View {
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            if size.width > size.height {
+                FingerprintBackdrop(center: CGPoint(x: size.width * 0.242, y: size.height * 0.374),
+                                    scale: size.height * 1.25 / 669)
+            } else {
+                FingerprintBackdrop(center: CGPoint(x: size.width * 0.6, y: size.height * 0.44),
+                                    scale: size.width * 1.2 / 466)
+            }
+        }
+    }
+}

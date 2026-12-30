@@ -31,6 +31,8 @@ what.
   Wrong accusations can be logged too.
 - **Log a turn on the sheet:** tap the name of whoever is asking, then the three cards in
   the column of whoever showed one. Players in between get an X on all three.
+- **Hide the sheet:** the eye in the toolbar covers the sheet and notes at once. Tap
+  anywhere to bring them back.
 - **Name marks:** tap a card name to cross it out, again to circle it, again to clear it.
 - **History:** every entry, newest first. Swipe to delete a mistake and the sheet is
   recalculated. If entries contradict each other, a red warning tells you what

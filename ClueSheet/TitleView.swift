@@ -60,7 +60,7 @@ struct TitleView: View {
                 }
             }
         }
-        .background { backdrop.ignoresSafeArea() }
+        .background { NightBackdrop().ignoresSafeArea() }
         .containerBackground(Theme.night, for: .navigation)
         // Always night here, whatever the rest of the app is set to.
         .toolbarColorScheme(.dark, for: .navigationBar)
@@ -96,20 +96,6 @@ struct TitleView: View {
         content()
             .padding(.horizontal, 28)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    /// The print runs off the edges, behind the name.
-    private var backdrop: some View {
-        GeometryReader { proxy in
-            let size = proxy.size
-            if size.width > size.height {
-                FingerprintBackdrop(center: CGPoint(x: size.width * 0.242, y: size.height * 0.374),
-                                    scale: size.height * 1.25 / 669)
-            } else {
-                FingerprintBackdrop(center: CGPoint(x: size.width * 0.6, y: size.height * 0.44),
-                                    scale: size.width * 1.2 / 466)
-            }
-        }
     }
 
     /// The name, on two lines set close together.
