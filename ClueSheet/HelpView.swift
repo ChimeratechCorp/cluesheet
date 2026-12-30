@@ -140,6 +140,7 @@ struct HelpView: View {
             row("questionmark", Theme.likely, "Probably has it", "A good guess, not proof.")
             row("number", Theme.accent, "Small numbers",
                 "Each player's column has its own count: 1 for the first card they showed, 2 for the second. The card they showed is one of the squares with that number. Tap a square to write your own.")
+            row("scribble", Theme.primaryText, "Card names", "The Helper circles a name once it must be the answer and crosses it out once it can't be. Tap any other name to mark it yourself: cross out, circle, then clear.")
         }
     }
 
@@ -153,7 +154,6 @@ struct HelpView: View {
             row("clock", Theme.accent, "History", "Swipe an entry to delete a mistake.")
             row("eye.slash", Theme.accent, "Hide the sheet", "Tap the eye to cover everything when someone leans over. Tap anywhere to bring it back.")
             row("arrow.uturn.backward", Theme.accent, "Undo", "Take back your last entry with the curved arrow.")
-            row("scribble", Theme.primaryText, "Card names", "The Helper circles a name once it must be the answer and crosses it out once it can't be. Tap any other name to mark it yourself: cross out, circle, then clear.")
         }
     }
 
