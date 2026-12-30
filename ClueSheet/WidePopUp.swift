@@ -121,7 +121,7 @@ private struct WideCard<Content: View>: View {
                 .gesture(pull)
                 .accessibilityHidden(true)
         }
-        .environment(\.closeCard, isWide ? close : nil)
+        .environment(\.closeCard, isWide ? CloseCard(action: close) : nil)
     }
 
     /// Pulling the title down closes it, like the system's.
@@ -150,9 +150,17 @@ private struct WideCard<Content: View>: View {
     }
 }
 
+/// Closes the wide card it was made for. That never changes while the card is
+/// open, so any two count as equal and don't redraw what's on the card.
+struct CloseCard: Equatable {
+    let action: () -> Void
+
+    static func == (_: CloseCard, _: CloseCard) -> Bool { true }
+}
+
 extension EnvironmentValues {
     /// Closes the wide card this is on, if it's on one.
-    @Entry var closeCard: (() -> Void)?
+    @Entry var closeCard: CloseCard?
     /// Opened from a card's first screen, so it goes back rather than closes.
     @Entry var isPushedInCard = false
 }
@@ -183,7 +191,7 @@ struct CardHeader: ViewModifier {
                                 Spacer()
                             } else {
                                 Spacer()
-                                ConfirmButton("Done", action: closeCard)
+                                ConfirmButton("Done", action: closeCard.action)
                                     .buttonStyle(.glassProminent)
                             }
                         }
