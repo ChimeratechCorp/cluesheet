@@ -27,7 +27,7 @@ struct NameMarkView: View {
     var body: some View {
         shape
             .trim(from: 0, to: drawn)
-            .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            .stroke(color, style: StrokeStyle(lineWidth: ScribbledLoop.lineWidth, lineCap: .round, lineJoin: .round))
             .allowsHitTesting(false)
             .onAppear {
                 withAnimation(.easeOut(duration: 0.3)) { drawn = 1 }
@@ -43,7 +43,7 @@ struct NameMarkView: View {
     }
 
     private var color: Color {
-        mark == .circled ? Theme.accent : Theme.ink.opacity(0.85)
+        mark == .circled ? Theme.accent : Theme.primaryText.opacity(0.75)
     }
 }
 
@@ -68,33 +68,49 @@ struct Jitter {
 }
 
 /// A quick pen stroke through the text: starts a little before it, ends a
-/// little after, slightly tilted and never quite straight.
+/// little after, slightly tilted and never quite straight. A name on two
+/// lines gets a stroke through each.
 struct ScribbledLine: Shape {
     let jitter: Jitter
 
     func path(in rect: CGRect) -> Path {
-        let y = rect.midY + 1
-        let start = CGPoint(x: rect.minX - 4 - 2 * jitter[0], y: y + 2.5 * jitter[1])
-        let end = CGPoint(x: rect.maxX + 4 + 2 * jitter[2], y: y + 2.5 * jitter[3])
+        let lines: [CGFloat] = rect.height > 28 ? [0.25, 0.75] : [0.5]
         var path = Path()
-        path.move(to: start)
-        path.addCurve(to: end,
-                      control1: CGPoint(x: rect.minX + rect.width * 0.3, y: y + 3 * jitter[4]),
-                      control2: CGPoint(x: rect.minX + rect.width * 0.7, y: y + 3 * jitter[5]))
+        for line in lines {
+            let y = rect.minY + rect.height * line + 1
+            let start = CGPoint(x: rect.minX - 4 - 2 * jitter[0], y: y + 2.5 * jitter[1])
+            let end = CGPoint(x: rect.maxX + 4 + 2 * jitter[2], y: y + 2.5 * jitter[3])
+            path.move(to: start)
+            path.addCurve(to: end,
+                          control1: CGPoint(x: rect.minX + rect.width * 0.3, y: y + 3 * jitter[4]),
+                          control2: CGPoint(x: rect.minX + rect.width * 0.7, y: y + 3 * jitter[5]))
+        }
         return path
     }
 }
 
 /// A loop drawn around the text in one go: a little lopsided, tilted, and
 /// overshooting where it started rather than closing neatly.
+///
+/// It reaches at most `overshoot` points past each side of the text, so the
+/// name column keeps that much space clear and the loop never touches the
+/// first square.
 struct ScribbledLoop: Shape {
     let jitter: Jitter
 
+    static let lineWidth: CGFloat = 2
+    /// The farthest the loop reaches past the left or right of the text,
+    /// stroke included: (half width + 7) × the widest wobble (1 + 0.035 +
+    /// 0.05), plus tilt and half the stroke, for names up to 120 pt wide.
+    /// Wider names wobble no more than that.
+    static let overshoot: CGFloat = 15
+
     func path(in rect: CGRect) -> Path {
         let center = CGPoint(x: rect.midX, y: rect.midY)
-        let rx = rect.width / 2 + 8
-        let ry = rect.height / 2 + 5
-        let tilt = 0.05 * jitter[0]
+        let rx = rect.width / 2 + 7
+        // A name on two lines nearly fills its row, so stay inside it.
+        let ry = min(rect.height / 2 + 6, 19)
+        let tilt = 0.04 * jitter[0]
         let start = -2.4 + 0.4 * jitter[1]
         let sweep = 2 * CGFloat.pi + 0.5 + 0.2 * jitter[2]
         let phase = 3 * jitter[3]
@@ -106,8 +122,8 @@ struct ScribbledLoop: Shape {
             let angle = start + sweep * t
             // Wobble a little, and widen as the pen goes round so the end
             // passes outside the start.
-            let r = 1 + 0.035 * sin(3 * angle + phase) + 0.07 * t
-            let x = rx * r * cos(angle)
+            let r = 1 + 0.035 * sin(3 * angle + phase) + 0.05 * t
+            let x = (rx + min(rx, 67) * (r - 1)) * cos(angle)
             let y = ry * r * sin(angle)
             let point = CGPoint(x: center.x + x * cos(tilt) - y * sin(tilt),
                                 y: center.y + x * sin(tilt) + y * cos(tilt))

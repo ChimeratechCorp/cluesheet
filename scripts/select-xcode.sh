@@ -4,9 +4,11 @@
 # installed. Used by CI; needs sudo for xcode-select.
 set -euo pipefail
 
-# Runner images name it Xcode_27.1.app or Xcode_27.1_Release_Candidate.app;
-# the plain name sorts first, so a final release wins over a candidate.
-XCODE=$(ls -d /Applications/Xcode_27.[1-9]*.app 2>/dev/null | grep -vi beta | sort | head -1 || true)
+# The newest finished release (names like Xcode_27.2.app), or failing that
+# the newest release candidate (Xcode_27.2_Release_Candidate.app).
+ALL=$(ls -d /Applications/Xcode_27.[1-9]*.app 2>/dev/null | grep -vi beta | sort -V || true)
+XCODE=$(echo "$ALL" | grep -vi candidate | tail -1 || true)
+[ -n "$XCODE" ] || XCODE=$(echo "$ALL" | tail -1)
 if [ -z "$XCODE" ]; then
   echo "No Xcode 27.1 or later on this machine. Installed:" >&2
   ls -d /Applications/Xcode*.app >&2

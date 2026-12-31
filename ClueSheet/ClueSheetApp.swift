@@ -1,26 +1,88 @@
+import ClueEngine
 import SwiftUI
 
 @main
 struct ClueSheetApp: App {
     @State private var store = GameStore()
+    @State private var settings = AppSettings.shared
+    @State private var versions = CustomVersions()
+    @State private var shop = Shop()
+
+    init() { Theme.styleControls() }
 
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .environment(store)
-                .tint(Theme.accent)
+                .environment(settings)
+                .environment(versions)
+                .environment(shop)
+                .font(Theme.text(.body))
+                .onAppear { settings.applyAppearance() }
+                .task(priority: .utility) { await TechniqueCache.shared.warmUp() }
         }
     }
 }
 
+/// The screens after the title screen.
+enum Route: String, Hashable {
+    case versions, custom, players, hand, sheet
+}
+
 struct ContentView: View {
     @Environment(GameStore.self) private var store
+    @Environment(AppSettings.self) private var settings
+    @Environment(CustomVersions.self) private var versions
+
+    /// The app opens on the title screen; everything else is a step on from it.
+    @State private var path: [Route] = DemoGame.startingPath
+    @State private var newGame = NewGame(name: "Me", edition: DemoGame.startingEdition)
+
+    @State private var draft = DemoGame.startingDraft
 
     var body: some View {
-        if store.game == nil {
-            NavigationStack { SetupView() }
-        } else {
-            NavigationStack { SheetView() }
+        NavigationStack(path: $path) {
+            TitleView(resume: { path = [.sheet] }, startNew: startNew)
+                .navigationDestination(for: Route.self) { route in
+                    switch route {
+                    case .versions:
+                        VersionsView(selected: newGame.edition) { edition in
+                            newGame.choose(edition)
+                            path.append(.players)
+                        } customize: { edition in
+                            draft.start(editing: edition)
+                            path.append(.custom)
+                        }
+                    case .custom:
+                        CustomView(draft: draft) {
+                            let edition = draft.edition
+                            versions.save(edition, replacing: draft.original)
+                            draft.didSave()
+                            newGame.choose(edition)
+                            path.append(.players)
+                        } delete: {
+                            if let name = draft.original { versions.delete(named: name) }
+                            path.removeLast()
+                        }
+                    case .players:
+                        PlayersView(newGame: newGame) { path.append(.hand) }
+                    case .hand:
+                        HandView(newGame: newGame) {
+                            settings.name = newGame.players[newGame.me].name
+                            store.start(newGame.game)
+                            path = [.sheet]
+                        }
+                    case .sheet:
+                        SheetView(startNew: startNew)
+                    }
+                }
         }
+        .tint(Theme.accent)
+    }
+
+    /// The game in progress stays until the new one starts.
+    private func startNew() {
+        newGame.start(name: settings.name, last: store.game, edition: store.game?.edition ?? .classic)
+        path.append(.versions)
     }
 }
