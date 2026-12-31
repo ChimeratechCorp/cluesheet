@@ -21,9 +21,7 @@ private struct SheetCover: View {
     let show: () -> Void
 
     /// Seconds.
-    private static let hold = 1.5
-    /// Points a finger may drift.
-    private static let drift = 40.0
+    private static let hold = 0.75
     @State private var pressedAt: Date?
     private var isHolding: Bool { pressedAt != nil }
     @Environment(\.scenePhase) private var scenePhase
@@ -49,9 +47,8 @@ private struct SheetCover: View {
             }
         }
         .contentShape(Rectangle())
-        .onLongPressGesture(minimumDuration: Self.hold, maximumDistance: Self.drift, perform: show) { pressedAt = $0 ? .now : nil }
-        // Too far ends the hold, but it only says so once the finger lifts.
-        .simultaneousGesture(DragGesture(minimumDistance: Self.drift).onChanged { _ in pressedAt = nil })
+        // However far the thumb wanders, only lifting it starts over.
+        .onLongPressGesture(minimumDuration: Self.hold, maximumDistance: .infinity, perform: show) { pressedAt = $0 ? .now : nil }
         .onChange(of: scenePhase) { pressedAt = nil }
         .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
