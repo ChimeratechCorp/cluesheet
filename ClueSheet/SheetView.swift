@@ -263,6 +263,7 @@ struct SheetGrid: View {
     @Binding var draft: TurnDraft?
     @State private var scroll = ScrollPosition()
     @State private var place = SheetPlace()
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let pencilMarks = game.pencilMarks()
@@ -382,6 +383,15 @@ struct SheetGrid: View {
             ? "This is the answer. \(why)" : "This can't be the answer. \(why)"
     }
 
+    /// Lightly over the whole column of whoever is asking, in their color.
+    private func highlight(of player: Int) -> some View {
+        let color = settings.color(of: player, in: game)
+        // White wouldn't show on the light sheet.
+        return (color == .white ? Theme.primaryText : color?.fill ?? Theme.accent)
+            .opacity(colorScheme == .dark ? 0.2 : 0.13)
+            .transition(.opacity)
+    }
+
     private func header(category: ClueEngine.Category, metrics: SheetLayout.Metrics) -> some View {
         HStack(spacing: 0) {
             Text(game.edition.word(for: category).many)
@@ -409,6 +419,7 @@ struct SheetGrid: View {
                         .lineLimit(1)
                 }
                     .frame(width: metrics.square, height: metrics.headerHeight)
+                    .background { if draft?.asker == i { highlight(of: i) } }
                     // The color in full along the top: a yellow or white name
                     // has to be darker than that to read. The highlight of whoever
                     // is asking already has it, and would touch the bar.
@@ -503,6 +514,7 @@ struct SheetGrid: View {
                         }
                     }
                     .frame(width: metrics.square, height: metrics.rowHeight)
+                    .background { if draft?.asker == owner { highlight(of: owner) } }
                     .contentShape(Rectangle())
                     .modifier(SquareMenu(game: game, sheet: sheet,
                                          cell: SheetView.Cell(card: card.name, owner: owner),
