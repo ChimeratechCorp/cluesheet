@@ -386,9 +386,11 @@ struct SheetGrid: View {
     /// Lightly over the whole column of whoever is asking, in their color.
     private func highlight(of player: Int) -> some View {
         let color = settings.color(of: player, in: game)
-        // White wouldn't show on the light sheet.
-        let tint = color == .white ? Theme.primaryText.opacity(0.08)
-            : (color?.fill ?? Theme.accent).opacity(colorScheme == .dark ? 0.2 : 0.13)
+        // White wouldn't show on the light sheet, and on the dark one, brass and
+        // yellow are far brighter than the rest.
+        let tint = color == .white ? Theme.primaryText.opacity(colorScheme == .dark ? 0.08 : 0.1)
+            : (color?.fill ?? Theme.accent)
+                .opacity(colorScheme == .light ? 0.13 : color == nil || color == .mustard ? 0.12 : 0.2)
         return tint
             .transition(.opacity)
     }
