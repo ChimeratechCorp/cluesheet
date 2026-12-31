@@ -387,8 +387,9 @@ struct SheetGrid: View {
     private func highlight(of player: Int) -> some View {
         let color = settings.color(of: player, in: game)
         // White wouldn't show on the light sheet.
-        return (color == .white ? Theme.primaryText : color?.fill ?? Theme.accent)
-            .opacity(colorScheme == .dark ? 0.2 : 0.13)
+        let tint = color == .white ? Theme.primaryText.opacity(0.08)
+            : (color?.fill ?? Theme.accent).opacity(colorScheme == .dark ? 0.2 : 0.13)
+        return tint
             .transition(.opacity)
     }
 
