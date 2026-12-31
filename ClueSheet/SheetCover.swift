@@ -21,7 +21,7 @@ private struct SheetCover: View {
     let show: () -> Void
 
     /// Seconds.
-    private static let hold = 0.75
+    private static let hold = 0.5
     @State private var pressedAt: Date?
     private var isHolding: Bool { pressedAt != nil }
     @Environment(\.scenePhase) private var scenePhase
