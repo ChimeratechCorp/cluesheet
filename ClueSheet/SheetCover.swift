@@ -48,7 +48,12 @@ private struct SheetCover: View {
         }
         .contentShape(Rectangle())
         // However far the thumb wanders, only lifting it starts over.
-        .onLongPressGesture(minimumDuration: Self.hold, maximumDistance: .infinity, perform: show) { pressedAt = $0 ? .now : nil }
+        .gesture(PressGesture(pressedAt: $pressedAt))
+        .task(id: pressedAt) {
+            guard pressedAt != nil else { return }
+            try? await Task.sleep(for: .seconds(Self.hold))
+            if !Task.isCancelled { show() }
+        }
         .onChange(of: scenePhase) { pressedAt = nil }
         .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
@@ -89,6 +94,27 @@ private struct SheetCover: View {
         }
         .frame(width: 76, height: 76)
         .animation(.easeOut(duration: 0.25), value: isHolding)
+    }
+}
+
+/// When a finger went down, until it lifts. It has the touch from the start, or
+/// a pop-up would take a thumb sliding down for a swipe to close it.
+private struct PressGesture: UIGestureRecognizerRepresentable {
+    @Binding var pressedAt: Date?
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let press = UILongPressGestureRecognizer()
+        press.minimumPressDuration = 0
+        press.allowableMovement = .infinity
+        return press
+    }
+
+    func handleUIGestureRecognizerAction(_ press: UILongPressGestureRecognizer, context: Context) {
+        switch press.state {
+        case .began: pressedAt = .now
+        case .ended, .cancelled, .failed: pressedAt = nil
+        default: break
+        }
     }
 }
 
